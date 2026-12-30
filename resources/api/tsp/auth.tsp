@@ -20,6 +20,9 @@ model Me {
   permissions: string[];
 
   has_password: boolean;
+
+  @doc("How this session signed in")
+  method: "password" | "oidc";
 }
 
 model User {
@@ -68,6 +71,7 @@ model RoleList {
 
 model AuthStatus {
   setup_required: boolean;
+  password_login_enabled: boolean;
   oidc: OIDCStatus;
 }
 
@@ -226,6 +230,7 @@ model OIDCSettings {
   client_id: string;
   client_secret_set: boolean;
   redirect_url: string;
+  disable_password_login: boolean;
   auto_create_users: boolean;
 
   @doc("Absent if there is no role to give")
@@ -244,6 +249,7 @@ model OIDCSettingsRequest {
   client_secret?: string;
 
   redirect_url: string;
+  disable_password_login: boolean;
   auto_create_users: boolean;
   default_role_id?: integer;
   allowed_domains: string[];

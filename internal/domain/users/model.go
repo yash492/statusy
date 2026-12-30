@@ -39,6 +39,7 @@ type Session struct {
 type CurrentSession struct {
 	ID     string
 	UserID int
+	Method string
 }
 
 // How a session signed in.

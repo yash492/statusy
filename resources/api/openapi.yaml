@@ -2923,9 +2923,12 @@ components:
       type: object
       required:
         - setup_required
+        - password_login_enabled
         - oidc
       properties:
         setup_required:
+          type: boolean
+        password_login_enabled:
           type: boolean
         oidc:
           $ref: '#/components/schemas/OIDCStatus'
@@ -3164,6 +3167,7 @@ components:
         - role
         - permissions
         - has_password
+        - method
       properties:
         id:
           type: integer
@@ -3180,6 +3184,12 @@ components:
           description: Every permission the user holds
         has_password:
           type: boolean
+        method:
+          type: string
+          enum:
+            - password
+            - oidc
+          description: How this session signed in
       description: The signed-in user
     OIDCSettings:
       type: object
@@ -3190,6 +3200,7 @@ components:
         - client_id
         - client_secret_set
         - redirect_url
+        - disable_password_login
         - auto_create_users
         - allowed_domains
       properties:
@@ -3205,6 +3216,8 @@ components:
           type: boolean
         redirect_url:
           type: string
+        disable_password_login:
+          type: boolean
         auto_create_users:
           type: boolean
         default_role_id:
@@ -3222,6 +3235,7 @@ components:
         - provider_url
         - client_id
         - redirect_url
+        - disable_password_login
         - auto_create_users
         - allowed_domains
       properties:
@@ -3238,6 +3252,8 @@ components:
           description: Absent or blank keeps the current one
         redirect_url:
           type: string
+        disable_password_login:
+          type: boolean
         auto_create_users:
           type: boolean
         default_role_id:

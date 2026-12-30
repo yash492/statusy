@@ -8,15 +8,16 @@ import (
 
 // OIDC is the single sign-on settings.
 type OIDC struct {
-	Enabled         bool     `json:"enabled"`
-	ProviderName    string   `json:"provider_name"`
-	ProviderURL     string   `json:"provider_url"`
-	ClientID        string   `json:"client_id"`
-	ClientSecret    string   `json:"client_secret"`
-	RedirectURL     string   `json:"redirect_url"`
-	AutoCreateUsers bool     `json:"auto_create_users"`
-	DefaultRoleID   int      `json:"default_role_id"` // 0: the Viewer role
-	AllowedDomains  []string `json:"allowed_domains"`
+	Enabled              bool     `json:"enabled"`
+	ProviderName         string   `json:"provider_name"`
+	ProviderURL          string   `json:"provider_url"`
+	ClientID             string   `json:"client_id"`
+	ClientSecret         string   `json:"client_secret"`
+	RedirectURL          string   `json:"redirect_url"`
+	DisablePasswordLogin bool     `json:"disable_password_login"`
+	AutoCreateUsers      bool     `json:"auto_create_users"`
+	DefaultRoleID        int      `json:"default_role_id"` // 0: the Viewer role
+	AllowedDomains       []string `json:"allowed_domains"`
 }
 
 type Repository interface {

@@ -7,6 +7,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +20,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/yash492/statusy/internal/applications"
 	"github.com/yash492/statusy/internal/config"
 )
 
@@ -194,6 +197,7 @@ func TestSSO(t *testing.T) {
 	// Off: the button is hidden and the route only bounces.
 	status := e.client().expect(200, "GET", "/api/auth/status", nil).json(t)
 	assert.Equal(t, map[string]any{"enabled": false, "provider_name": ""}, status["oidc"])
+	assert.Equal(t, true, status["password_login_enabled"])
 	assert.Equal(t, "/login?error=sso", e.client().noFollow().expect(302, "GET", "/api/auth/oidc/login", nil).header.Get("Location"))
 
 	defaults := admin.expect(200, "GET", path, nil).json(t)
@@ -212,9 +216,11 @@ func TestSSO(t *testing.T) {
 		"super admin":  {"default_role_id": 1},
 		"no such role": {"default_role_id": 999},
 		"bad redirect": {"redirect_url": "/callback"},
+		"lockout":      {"enabled": false, "disable_password_login": true},
 	} {
 		assert.Equal(t, 400, admin.do("PUT", path, p.settings(bad)).status, name)
 	}
+	admin.expect(403, "PUT", path, p.settings(map[string]any{"disable_password_login": true}))
 
 	saved := admin.expect(200, "PUT", path, p.settings())
 	assert.NotContains(t, saved.body, clientSecret)
@@ -232,6 +238,7 @@ func TestSSO(t *testing.T) {
 	assert.Equal(t, "/views/abc?tab=1", location[:len("/views/abc?tab=1")])
 	me := known.expect(200, "GET", "/api/profile", nil).json(t)
 	assert.Equal(t, "known@example.com", me["email"])
+	assert.Equal(t, "oidc", me["method"])
 	assert.Equal(t, "", known.cookie("oidc_state"), "flow cookies are cleared")
 
 	for _, next := range []string{"https://evil.example", "//evil.example", `/\evil.example`, "/\t/evil.example", "javascript:alert(1)", "evil", ""} {
@@ -320,6 +327,24 @@ func TestSSO(t *testing.T) {
 
 	// With SSO on, users can be created without a password.
 	admin.expect(200, "POST", "/api/users", map[string]any{"name": "S", "email": "sso-only@example.com", "password": "", "role_id": 3, "status": "enabled"})
+
+	// Password sign-in can only be turned off from an SSO session.
+	admin.expect(403, "PUT", path, p.settings(map[string]any{"disable_password_login": true}))
+	p.as("admin@example.com")
+	ssoAdmin, _ := p.sso(e, "/")
+	ssoAdmin.expect(200, "PUT", path, p.settings(map[string]any{"disable_password_login": true}))
+	assert.Equal(t, false, e.client().expect(200, "GET", "/api/auth/status", nil).json(t)["password_login_enabled"])
+	e.client().expect(403, "POST", "/api/auth/login", map[string]any{"email": "admin@example.com", "password": password})
+	admin.expect(403, "PUT", "/api/profile/password", map[string]any{"current_password": password, "new_password": "another password"})
+	admin.expect(403, "POST", "/api/users", userBody("pw@example.com", 3))
+	// Already off: any Super Admin session may keep it that way.
+	admin.expect(200, "PUT", path, p.settings(map[string]any{"disable_password_login": true}))
+
+	// The server command restores it.
+	lg := slog.New(slog.NewTextHandler(io.Discard, nil))
+	require.Error(t, applications.RunCommand(t.Context(), lg, e.db, e.db, []string{"nope"}))
+	require.NoError(t, applications.RunCommand(t.Context(), lg, e.db, e.db, []string{"enable-password-login"}))
+	e.login("admin@example.com", password)
 
 	// Neither the secret nor a code reaches the log, even when the provider
 	// echoes the secret back.
