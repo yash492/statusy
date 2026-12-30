@@ -31,7 +31,7 @@ Later, not in either: MCP, audit log, emailed password reset, per-view roles (li
 | Change password | From the profile page. Ends the user's other sessions. |
 | Sessions | Users see their own sessions (browser, OS, IP, last active) and can end them. `users:manage` can do it for anyone. |
 
-- Passwords: bcrypt computed in Postgres (`pgcrypto`: `CRYPT($1, GEN_SALT('bf'))`); 8–72 characters (bcrypt ignores anything past 72 bytes).
+- Passwords: bcrypt computed in Postgres (`pgcrypto`: `CRYPT($1, GEN_SALT('bf', 12))`); 8–72 characters (bcrypt ignores anything past 72 bytes).
 - Login throttle: 10 attempts per email per minute, in memory.
 - Disabled users are rejected on their next request.
 
@@ -61,7 +61,49 @@ As listmonk does them.
 
 SAML is not covered. Removing someone at the SSO provider does not end their Statusy session; disable the user for that.
 
-TOTP, passkeys and API users: detail to be written before they are built.
+### TOTP 2FA
+
+- Turned on from the profile, by users who have a password: enter the current password, scan the code, confirm with one code. Turning it off needs the current password.
+- Password login with TOTP on returns `202 {two_factor_required: true}` and a short-lived `HttpOnly` cookie holding a random token. No session exists until `POST /api/auth/login/totp` succeeds. The pending login is kept in memory (bounded), lasts 5 minutes and allows 5 attempts. Code attempts are also throttled per user, so restarting the login does not reset the limit.
+- A code works once: the last accepted time step is stored, and that step or an earlier one is refused.
+- SSO and passkey logins do not ask for a code.
+- The secret is never returned after setup. It is stored unencrypted, like the OIDC secret.
+- No recovery codes. A user manager resets it, or `statusy reset-sign-in <email>` on the server.
+
+### Passkeys
+
+- `go-webauthn`, discoverable credentials, user verification required. Challenges are single-use, kept on the server and expire after 5 minutes.
+- Needs `auth.root_url` in the config (for example `https://status.example.com`), which fixes the allowed origin. Never taken from the `Host` header. Unset → passkeys are hidden and their routes return 404.
+- Added, named and removed from the profile. Adding one needs the current password if the user has one.
+- Disabled users are refused. A sign counter that goes backwards is refused.
+- Still work when password login is turned off.
+
+### API users
+
+- A user with `type: api`: a name and a role, no email or password. Cannot log in, and cannot use the profile, 2FA or passkey routes.
+- The token is random (32 bytes), returned once when the user is created or the token is regenerated, and stored as SHA-256. Sent as `Authorization: Bearer <token>`. A request with that header never falls back to the cookie.
+- Permissions, disabling and the escalation rules work as for other users.
+- An API user does not count as the last Super Admin.
+
+### Resetting someone's sign-in
+
+`DELETE /api/users/{id}/sign-in-methods` (`users:manage`, same escalation rules) removes the user's TOTP and passkeys and ends their sessions.
+
+### API (PR 2)
+
+| Method and path | Needs |
+|---|---|
+| `GET /api/auth/status` adds `password_login_enabled`, `passkeys_enabled`, `oidc: {enabled, provider_name}` | public |
+| `GET /api/auth/oidc/login?next=`, `GET /api/auth/oidc/callback` | public, redirects; `next` must be a local path; failure → `/login?error=sso` |
+| `POST /api/auth/login/totp` `{code}` | public |
+| `POST /api/auth/passkey/begin`, `POST /api/auth/passkey/finish` | public |
+| `POST /api/profile/totp` `{current_password}` → `{secret, otpauth_url}`; `POST /api/profile/totp/confirm` `{code}`; `DELETE /api/profile/totp` `{current_password}` | signed in |
+| `GET /api/profile/passkeys` → `[{id, name, created_at, last_used_at?}]`; `POST .../begin` `{current_password?}`; `POST .../finish` `{name, credential}`; `DELETE .../{id}` | signed in |
+| `GET /api/settings/oidc` | `settings:get` |
+| `PUT /api/settings/oidc` | Super Admin |
+| `POST /api/users` accepts `type`; for `api` the response has `token` once. `POST /api/users/{id}/token` → `{token}`. `DELETE /api/users/{id}/sign-in-methods` | `users:manage` |
+
+`Me` adds `totp_enabled` and `method`. `User` adds `type`, `totp_enabled` and `passkey_count`; `email` is absent for API users. The WebAuthn payloads are the library's JSON, passed through.
 
 ### SSO (OIDC)
 
@@ -103,7 +145,7 @@ redirect_url, disable_password_login,
 auto_create_users (default true), default_role_id, allowed_domains
 ```
 
-- `GET /api/settings/oidc` needs `settings:get`; `PUT` needs `settings:manage`. Both are new permissions.
+- `GET /api/settings/oidc` needs `settings:get`, a new permission. `PUT` needs a Super Admin: whoever controls the provider can sign in as any user, so a lesser permission would allow taking over a Super Admin.
 - The client secret is never returned; leaving it blank on save keeps the current one.
 - Saving with SSO enabled first fetches the provider's discovery document and fails if it cannot.
 - Changes apply without a restart.
@@ -118,6 +160,9 @@ auto_create_users (default true), default_role_id, allowed_domains
 - Against a test provider: an existing user signs in; disabled and unverified emails are rejected.
 - Unknown email: created with the default role when auto-creation is on; rejected when it is off or the domain is not allowed.
 - A wrong or missing state, nonce or PKCE verifier is rejected.
+- A pending TOTP login cannot reach any signed-in route; a used code is refused; attempts are limited.
+- A passkey can be added and used in Chrome (virtual authenticator), and is refused for a disabled user or another origin.
+- An API token works, stops working at once when regenerated or the user is disabled, and is never shown again.
 - The secret never appears in a response or log.
 - With password login off, password login is refused, and the server command restores it.
 
@@ -133,7 +178,7 @@ Each user has one role. A role is a list of permission strings. Each route names
 | `notifications:manage` | create, edit, delete, send test |
 | `users:get` / `users:manage` | read / manage users and their sessions |
 | `roles:get` / `roles:manage` | read / manage roles |
-| `settings:get` / `settings:manage` | read / change SSO settings (PR 2) |
+| `settings:get` | read SSO settings (PR 2). Only a Super Admin can change them |
 
 - Any signed-in user can read statuspages, services, incidents and maintenances, and edit their own profile.
 - Three roles are created at setup: `Super Admin`, `Member` (`views:*`, `notifications:*`) and `Viewer` (`views:get`). Member and Viewer are ordinary roles that can be edited or deleted.
