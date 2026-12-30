@@ -4,6 +4,7 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Shield from '@lucide/svelte/icons/shield';
 	import User from '@lucide/svelte/icons/user';
+	import Users from '@lucide/svelte/icons/users';
 	import { toast } from 'svelte-sonner';
 	import { errorMessage } from '#lib/api.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -13,6 +14,13 @@
 	const links = $derived(
 		[
 			{ href: resolve('/profile'), label: 'Profile', icon: User, show: true, desktopOnly: false },
+			{
+				href: resolve('/users'),
+				label: 'Users',
+				icon: Users,
+				show: can('users:get'),
+				desktopOnly: true
+			},
 			{
 				href: resolve('/roles'),
 				label: 'Roles',
