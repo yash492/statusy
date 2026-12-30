@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/slack-go/slack"
@@ -14,10 +15,12 @@ type SlackConfig struct {
 	WebhookURL string `json:"webhook_url"`
 }
 
-type SlackDispatcher struct{}
+type SlackDispatcher struct {
+	client *http.Client
+}
 
 func newSlackDispatcher() *SlackDispatcher {
-	return &SlackDispatcher{}
+	return &SlackDispatcher{client: &http.Client{Timeout: sendTimeout}}
 }
 
 // Ensure SlackDispatcher implements ChannelDispatcher interface
@@ -64,7 +67,7 @@ func (s *SlackDispatcher) Send(
 		Blocks: &msg.Blocks,
 	}
 
-	if err := slack.PostWebhookContext(ctx, cfg.WebhookURL, payload); err != nil {
+	if err := slack.PostWebhookCustomHTTPContext(ctx, cfg.WebhookURL, s.client, payload); err != nil {
 		return "", fmt.Errorf("failed to send Slack message: %w", err)
 	}
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	_ "embed"
 	"errors"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/yash492/statusy/internal/common/apperrors"
@@ -18,7 +17,7 @@ var updateViewNotificationQuery string
 func (r *PostgresNotificationsRepository) Update(ctx context.Context, vn notifications.ViewNotification) (notifications.ViewNotification, error) {
 	rows, err := r.writeDB.Query(ctx, updateViewNotificationQuery, vn.ID, vn.Name, vn.Type, vn.Config, vn.ViewID)
 	if err != nil {
-		return notifications.ViewNotification{}, fmt.Errorf("failed to update view notification: %w", err)
+		return notifications.ViewNotification{}, saveError(err)
 	}
 	defer rows.Close()
 
@@ -27,7 +26,7 @@ func (r *PostgresNotificationsRepository) Update(ctx context.Context, vn notific
 		return notifications.ViewNotification{}, apperrors.NotFoundError("notification not found", err)
 	}
 	if err != nil {
-		return notifications.ViewNotification{}, fmt.Errorf("failed to collect updated view notification: %w", err)
+		return notifications.ViewNotification{}, saveError(err)
 	}
 
 	return notifications.ViewNotification{

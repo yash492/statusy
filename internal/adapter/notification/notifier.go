@@ -13,6 +13,9 @@ import (
 	"resty.dev/v3"
 )
 
+// sendTimeout is per attempt, so that one silent receiver does not hold up the others.
+const sendTimeout = 10 * time.Second
+
 type ChannelDispatcher interface {
 	Send(ctx context.Context, config json.RawMessage, data AlertData, prevExtID string) (string, error)
 }
@@ -25,7 +28,7 @@ type HttpNotifier struct {
 
 func NewHttpNotifier(lg *slog.Logger) *HttpNotifier {
 	client := resty.New()
-	client.SetTimeout(10 * time.Second)
+	client.SetTimeout(sendTimeout)
 	client.SetRetryCount(3)
 	client.SetRetryWaitTime(1 * time.Second)
 	client.SetRetryMaxWaitTime(5 * time.Second)
