@@ -13,6 +13,11 @@
 		[
 			{ label: 'Services', href: resolve('/views/[viewId]', params), show: true },
 			{
+				label: 'Notifications',
+				href: resolve('/views/[viewId]/notifications', params),
+				show: can('notifications:get')
+			},
+			{
 				label: 'Settings',
 				href: resolve('/views/[viewId]/settings', params),
 				show: can('views:manage')

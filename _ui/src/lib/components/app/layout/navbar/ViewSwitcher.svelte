@@ -22,9 +22,10 @@
 
 	function pick(viewId: string) {
 		open = false;
-		const tab = page.route.id?.match(/\[viewId\]\/(settings)$/)?.[1];
+		const tab = page.route.id?.match(/\[viewId\]\/(notifications|settings)$/)?.[1];
 		const params = { viewId };
-		if (tab === 'settings') void goto(resolve('/views/[viewId]/settings', params));
+		if (tab === 'notifications') void goto(resolve('/views/[viewId]/notifications', params));
+		else if (tab === 'settings') void goto(resolve('/views/[viewId]/settings', params));
 		else void goto(resolve('/views/[viewId]', params));
 	}
 </script>
