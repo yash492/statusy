@@ -15,7 +15,9 @@ type Repository interface {
 
 	List(ctx context.Context) ([]User, error)
 	Get(ctx context.Context, id int) (User, error)
-	Create(ctx context.Context, user User, password string) (User, error)
+	// Create stores a user; password is nil for none.
+	Create(ctx context.Context, user User, password *string) (User, error)
+	GetByEmail(ctx context.Context, email string) (User, error)
 	// Update ends the user's sessions when a password is given or the user is disabled.
 	Update(ctx context.Context, user User, password *string) (User, error)
 	UpdateName(ctx context.Context, id int, name string) error

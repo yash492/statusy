@@ -206,6 +206,9 @@ var publicRoutes = map[string]bool{
 	"GET /api/auth/status": true,
 	"POST /api/auth/setup": true,
 	"POST /api/auth/login": true,
+
+	"GET /api/auth/oidc/login":    true,
+	"GET /api/auth/oidc/callback": true,
 }
 
 // permissionFor is written out independently of the server's own table.

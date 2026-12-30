@@ -38,7 +38,7 @@ func (h Handler) CreateUser(ctx context.Context, request api.CreateUserRequestOb
 		Email:    request.Body.Email,
 		RoleID:   request.Body.RoleId,
 		Status:   users.Status(request.Body.Status),
-		Password: &request.Body.Password,
+		Password: nonEmpty(request.Body.Password),
 	})
 	if err != nil {
 		return nil, err
@@ -46,20 +46,25 @@ func (h Handler) CreateUser(ctx context.Context, request api.CreateUserRequestOb
 	return api.CreateUser200JSONResponse(toUser(user)), nil
 }
 
+// nonEmpty treats a blank form field as absent.
+func nonEmpty(s *string) *string {
+	if s != nil && *s == "" {
+		return nil
+	}
+	return s
+}
+
 // (PUT /api/users/{userId})
 func (h Handler) UpdateUser(ctx context.Context, request api.UpdateUserRequestObject) (api.UpdateUserResponseObject, error) {
-	password := request.Body.Password
-	// A blank field on the form keeps the current password.
-	if password != nil && *password == "" {
-		password = nil
+	params := command.UserParams{
+		Name:   request.Body.Name,
+		RoleID: request.Body.RoleId,
+		Status: users.Status(request.Body.Status),
+		// A blank field on the form keeps the current password.
+		Password: nonEmpty(request.Body.Password),
 	}
-	user, err := h.UsersCmd.Update(ctx, current(ctx).user, request.UserId, command.UserParams{
-		Name:     request.Body.Name,
-		Email:    request.Body.Email,
-		RoleID:   request.Body.RoleId,
-		Status:   users.Status(request.Body.Status),
-		Password: password,
-	})
+	params.Email = request.Body.Email
+	user, err := h.UsersCmd.Update(ctx, current(ctx).user, request.UserId, params)
 	if err != nil {
 		return nil, err
 	}

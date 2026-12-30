@@ -2,10 +2,129 @@ package httphandler
 
 import (
 	"context"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+	"unicode"
 
 	"github.com/yash492/statusy/internal/domain/signin"
+	"github.com/yash492/statusy/internal/domain/users"
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
 )
+
+// Short-lived cookies that carry a sign-in from one request to the next.
+const (
+	stateCookie    = "oidc_state"
+	nonceCookie    = "oidc_nonce"
+	verifierCookie = "oidc_verifier"
+	nextCookie     = "oidc_next"
+
+	flowLifetime = 5 * time.Minute
+	ssoFailed    = "/login?error=sso"
+)
+
+func (h Handler) flowCookie(name, value string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name: name, Value: value, Path: "/api/auth", MaxAge: maxAge,
+		HttpOnly: true, Secure: h.SecureCookies, SameSite: http.SameSiteLaxMode,
+	}
+}
+
+func (h Handler) setFlowCookie(ctx context.Context, name, value string) {
+	http.SetCookie(current(ctx).w, h.flowCookie(name, value, int(flowLifetime.Seconds())))
+}
+
+func (h Handler) clearFlowCookie(ctx context.Context, name string) {
+	http.SetCookie(current(ctx).w, h.flowCookie(name, "", -1))
+}
+
+func cookieValue(ctx context.Context, name string) string {
+	c, err := current(ctx).r.Cookie(name)
+	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+// localPath returns next if it names a page of this site, and / if not.
+func localPath(next string) string {
+	// Browsers drop control characters and read \ as /, so either could turn a
+	// path into another site's address.
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") ||
+		strings.ContainsFunc(next, func(r rune) bool { return r == '\\' || unicode.IsControl(r) }) {
+		return "/"
+	}
+	u, err := url.Parse(next)
+	if err != nil || u.IsAbs() || u.Host != "" {
+		return "/"
+	}
+	return next
+}
+
+// (GET /api/auth/oidc/login)
+func (h Handler) OidcLogin(ctx context.Context, request api.OidcLoginRequestObject) (api.OidcLoginResponseObject, error) {
+	to, flow, err := h.SSOCmd.Start(ctx)
+	if err != nil {
+		h.Logger.WarnContext(ctx, "SSO sign-in could not start", slog.Any("err", err))
+		return redirectTo(ssoFailed), nil
+	}
+	next := "/"
+	if request.Params.Next != nil {
+		next = localPath(*request.Params.Next)
+	}
+	h.setFlowCookie(ctx, stateCookie, flow.State)
+	h.setFlowCookie(ctx, nonceCookie, flow.Nonce)
+	h.setFlowCookie(ctx, verifierCookie, flow.Verifier)
+	// Escaped: a cookie value cannot hold every character a path can.
+	h.setFlowCookie(ctx, nextCookie, url.QueryEscape(next))
+	return redirectTo(to), nil
+}
+
+func redirectTo(location string) api.OidcLogin302Response {
+	return api.OidcLogin302Response{Headers: api.OidcLogin302ResponseHeaders{Location: location}}
+}
+
+func callbackRedirect(location string) api.OidcCallback302Response {
+	return api.OidcCallback302Response{Headers: api.OidcCallback302ResponseHeaders{Location: location}}
+}
+
+// (GET /api/auth/oidc/callback)
+func (h Handler) OidcCallback(ctx context.Context, request api.OidcCallbackRequestObject) (api.OidcCallbackResponseObject, error) {
+	flow := signin.Flow{
+		State:    cookieValue(ctx, stateCookie),
+		Nonce:    cookieValue(ctx, nonceCookie),
+		Verifier: cookieValue(ctx, verifierCookie),
+	}
+	next, _ := url.QueryUnescape(cookieValue(ctx, nextCookie))
+	for _, name := range []string{stateCookie, nonceCookie, verifierCookie, nextCookie} {
+		h.clearFlowCookie(ctx, name)
+	}
+
+	deref := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
+	// The browser only hears that it failed; why is in the log.
+	fail := func(reason any) (api.OidcCallbackResponseObject, error) {
+		h.Logger.WarnContext(ctx, "SSO sign-in failed", slog.Any("reason", reason))
+		return callbackRedirect(ssoFailed), nil
+	}
+	if reason := deref(request.Params.Error); reason != "" {
+		return fail("provider returned " + reason)
+	}
+	user, err := h.SSOCmd.Finish(ctx, flow, deref(request.Params.State), deref(request.Params.Code))
+	if err != nil {
+		return fail(err.Error())
+	}
+	if err := h.signIn(ctx, user, users.MethodOIDC); err != nil {
+		return fail(err.Error())
+	}
+	return callbackRedirect(localPath(next)), nil
+}
 
 func toOIDCSettings(s signin.OIDC) api.OIDCSettings {
 	result := api.OIDCSettings{

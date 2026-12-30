@@ -2,6 +2,8 @@ package command
 
 import (
 	"context"
+	"crypto/subtle"
+	"errors"
 	"log/slog"
 	"net/url"
 	"slices"
@@ -16,16 +18,17 @@ import (
 // The role auto-created users get until one is chosen.
 const defaultRoleName = "Viewer"
 
-// SSOCmd is the single sign-on settings.
+// SSOCmd is single sign-on and its settings.
 type SSOCmd struct {
 	lg       *slog.Logger
+	users    users.Repository
 	roles    roles.Repository
 	settings signin.Repository
 	provider signin.Provider
 }
 
-func NewSSOCmd(lg *slog.Logger, rolesRepo roles.Repository, settings signin.Repository, provider signin.Provider) SSOCmd {
-	return SSOCmd{lg: lg, roles: rolesRepo, settings: settings, provider: provider}
+func NewSSOCmd(lg *slog.Logger, repo users.Repository, rolesRepo roles.Repository, settings signin.Repository, provider signin.Provider) SSOCmd {
+	return SSOCmd{lg: lg, users: repo, roles: rolesRepo, settings: settings, provider: provider}
 }
 
 // Settings includes the client secret: callers must not return it.
@@ -117,4 +120,95 @@ func (c SSOCmd) Save(ctx context.Context, actor users.User, next signin.OIDC) (s
 func isWebURL(raw string) bool {
 	u, err := url.Parse(raw)
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
+
+// Start returns where to send the browser and what to remember until it is back.
+func (c SSOCmd) Start(ctx context.Context) (string, signin.Flow, error) {
+	s, err := c.settings.OIDC(ctx)
+	if err != nil {
+		return "", signin.Flow{}, err
+	}
+	if !s.Enabled {
+		return "", signin.Flow{}, errors.New("SSO is off")
+	}
+	flow := signin.Flow{State: randomToken(), Nonce: randomToken(), Verifier: randomToken()}
+	to, err := c.provider.AuthURL(ctx, s, flow)
+	return to, flow, err
+}
+
+// Finish signs in whoever the provider vouches for. flow comes from the
+// browser's cookies and state from the provider's redirect.
+func (c SSOCmd) Finish(ctx context.Context, flow signin.Flow, state, code string) (users.User, error) {
+	var none users.User
+	s, err := c.settings.OIDC(ctx)
+	if err != nil {
+		return none, err
+	}
+	if !s.Enabled {
+		return none, errors.New("SSO is off")
+	}
+	if flow.State == "" || subtle.ConstantTimeCompare([]byte(flow.State), []byte(state)) != 1 {
+		return none, errors.New("state does not match")
+	}
+	if flow.Nonce == "" || flow.Verifier == "" || code == "" {
+		return none, errors.New("sign-in cookies or code are missing")
+	}
+
+	identity, err := c.provider.Exchange(ctx, s, flow, code)
+	if err != nil {
+		return none, err
+	}
+	if !identity.EmailVerified {
+		return none, errors.New("the provider has not verified the email")
+	}
+	email, err := validEmail(identity.Email)
+	if err != nil {
+		return none, errors.New("the provider sent no usable email")
+	}
+
+	user, err := c.users.GetByEmail(ctx, email)
+	if appErr, ok := errors.AsType[*apperrors.AppError](err); ok && appErr.Type == apperrors.TypeNotFound {
+		user, err = c.create(ctx, email, identity.Name)
+	}
+	if err != nil {
+		return none, err
+	}
+	if user.Status != users.StatusEnabled {
+		return none, errors.New("user may not sign in")
+	}
+	return user, c.users.RecordLogin(ctx, user.ID)
+}
+
+func (c SSOCmd) create(ctx context.Context, email, name string) (users.User, error) {
+	var none users.User
+	s, err := c.Settings(ctx)
+	if err != nil {
+		return none, err
+	}
+	if !s.AutoCreateUsers {
+		return none, errors.New("no account for this email and auto-creation is off")
+	}
+	_, domain, _ := strings.Cut(email, "@")
+	if len(s.AllowedDomains) > 0 && !slices.Contains(s.AllowedDomains, domain) {
+		return none, errors.New("email domain is not allowed")
+	}
+	if s.DefaultRoleID == 0 || s.DefaultRoleID == roles.SuperAdminID {
+		return none, errors.New("there is no default role")
+	}
+	if name, err = validName(name); err != nil {
+		name, _, _ = strings.Cut(email, "@")
+	}
+
+	c.lg.InfoContext(ctx, "creating user from SSO", slog.Int("role_id", s.DefaultRoleID))
+	user, err := c.users.Create(ctx, users.User{
+		Email:  email,
+		Name:   name,
+		Status: users.StatusEnabled,
+		Role:   roles.Role{ID: s.DefaultRoleID},
+	}, nil)
+	// Two sign-ins at once: the other one made the account.
+	if appErr, ok := errors.AsType[*apperrors.AppError](err); ok && appErr.Type == apperrors.TypeConflict {
+		return c.users.GetByEmail(ctx, email)
+	}
+	return user, err
 }
