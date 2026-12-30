@@ -40,6 +40,11 @@ var routePermissions = map[string]string{
 	// Ways of signing in, so public by nature.
 	"GET /api/auth/oidc/login":    public,
 	"GET /api/auth/oidc/callback": public,
+	"POST /api/auth/login/totp":   public,
+
+	"POST /api/profile/totp":         signedIn,
+	"POST /api/profile/totp/confirm": signedIn,
+	"DELETE /api/profile/totp":       signedIn,
 
 	"GET /api/settings/oidc": roles.SettingsGet,
 	"PUT /api/settings/oidc": superAdmin,
@@ -57,6 +62,8 @@ var routePermissions = map[string]string{
 	"DELETE /api/users/{userId}":          roles.UsersManage,
 	"GET /api/users/{userId}/sessions":    roles.UsersManage,
 	"DELETE /api/users/{userId}/sessions": roles.UsersManage,
+
+	"DELETE /api/users/{userId}/sign-in-methods": roles.UsersManage,
 
 	"GET /api/roles":             roles.RolesGet,
 	"POST /api/roles":            roles.RolesManage,

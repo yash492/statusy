@@ -14,6 +14,8 @@ const (
 )
 
 type User struct {
+	TOTPEnabled bool
+	UpdatedAt   time.Time
 	ID          int
 	Email       string
 	Name        string
@@ -47,3 +49,8 @@ const (
 	MethodPassword = "password"
 	MethodOIDC     = "oidc"
 )
+
+type TOTP struct {
+	Secret    string
+	Confirmed bool
+}

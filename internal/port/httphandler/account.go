@@ -45,14 +45,18 @@ func (h Handler) Setup(ctx context.Context, request api.SetupRequestObject) (api
 
 // (POST /api/auth/login)
 func (h Handler) Login(ctx context.Context, request api.LoginRequestObject) (api.LoginResponseObject, error) {
-	user, err := h.AccountCmd.Login(ctx, request.Body.Email, request.Body.Password)
+	result, err := h.AccountCmd.Login(ctx, request.Body.Email, request.Body.Password)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.signIn(ctx, user, users.MethodPassword); err != nil {
+	if result.Pending != "" {
+		h.setFlowCookie(ctx, totpCookie, result.Pending)
+		return api.Login202JSONResponse{TwoFactorRequired: true}, nil
+	}
+	if err := h.signIn(ctx, result.User, users.MethodPassword); err != nil {
 		return nil, err
 	}
-	return api.Login200JSONResponse(toMe(user, users.MethodPassword)), nil
+	return api.Login200JSONResponse(toMe(result.User, users.MethodPassword)), nil
 }
 
 func (h Handler) signIn(ctx context.Context, user users.User, method string) error {
@@ -124,6 +128,7 @@ func toMe(u users.User, method string) api.Me {
 		Role:        api.RoleRef{Id: u.Role.ID, Name: u.Role.Name},
 		Permissions: permissions,
 		HasPassword: u.HasPassword,
+		TotpEnabled: u.TOTPEnabled,
 		Method:      api.MeMethod(method),
 	}
 }

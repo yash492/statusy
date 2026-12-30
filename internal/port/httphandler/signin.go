@@ -16,6 +16,7 @@ import (
 
 // Short-lived cookies that carry a sign-in from one request to the next.
 const (
+	totpCookie     = "totp_login"
 	stateCookie    = "oidc_state"
 	nonceCookie    = "oidc_nonce"
 	verifierCookie = "oidc_verifier"
@@ -124,6 +125,44 @@ func (h Handler) OidcCallback(ctx context.Context, request api.OidcCallbackReque
 		return fail(err.Error())
 	}
 	return callbackRedirect(localPath(next)), nil
+}
+
+// (POST /api/auth/login/totp)
+func (h Handler) LoginTotp(ctx context.Context, request api.LoginTotpRequestObject) (api.LoginTotpResponseObject, error) {
+	user, err := h.AccountCmd.LoginTOTP(ctx, cookieValue(ctx, totpCookie), request.Body.Code)
+	if err != nil {
+		return nil, err
+	}
+	h.clearFlowCookie(ctx, totpCookie)
+	if err := h.signIn(ctx, user, users.MethodPassword); err != nil {
+		return nil, err
+	}
+	return api.LoginTotp200JSONResponse(toMe(user, users.MethodPassword)), nil
+}
+
+// (POST /api/profile/totp)
+func (h Handler) SetupTotp(ctx context.Context, request api.SetupTotpRequestObject) (api.SetupTotpResponseObject, error) {
+	setup, err := h.AccountCmd.SetupTOTP(ctx, current(ctx).user, request.Body.CurrentPassword)
+	if err != nil {
+		return nil, err
+	}
+	return api.SetupTotp200JSONResponse{Secret: setup.Secret, OtpauthUrl: setup.URL}, nil
+}
+
+// (POST /api/profile/totp/confirm)
+func (h Handler) ConfirmTotp(ctx context.Context, request api.ConfirmTotpRequestObject) (api.ConfirmTotpResponseObject, error) {
+	if err := h.AccountCmd.ConfirmTOTP(ctx, current(ctx).user, request.Body.Code); err != nil {
+		return nil, err
+	}
+	return api.ConfirmTotp204Response{}, nil
+}
+
+// (DELETE /api/profile/totp)
+func (h Handler) DisableTotp(ctx context.Context, request api.DisableTotpRequestObject) (api.DisableTotpResponseObject, error) {
+	if err := h.AccountCmd.DisableTOTP(ctx, current(ctx).user, request.Body.CurrentPassword); err != nil {
+		return nil, err
+	}
+	return api.DisableTotp204Response{}, nil
 }
 
 func toOIDCSettings(s signin.OIDC) api.OIDCSettings {

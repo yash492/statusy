@@ -24,12 +24,20 @@ type AccountCmd struct {
 	lg       *slog.Logger
 	users    users.Repository
 	sessions users.SessionRepository
+	totp     users.TOTPRepository
 	settings signin.Repository
 	throttle *loginThrottle
+	// Wrong codes count against the user, however often they start again.
+	codeThrottle *loginThrottle
+	pending      *pendingStore[pendingLogin]
 }
 
-func NewAccountCmd(lg *slog.Logger, repo users.Repository, sessions users.SessionRepository, settings signin.Repository) AccountCmd {
-	return AccountCmd{lg: lg, users: repo, sessions: sessions, settings: settings, throttle: newLoginThrottle()}
+func NewAccountCmd(lg *slog.Logger, repo users.Repository, sessions users.SessionRepository, totp users.TOTPRepository, settings signin.Repository) AccountCmd {
+	return AccountCmd{
+		lg: lg, users: repo, sessions: sessions, totp: totp, settings: settings,
+		throttle: newLoginThrottle(), codeThrottle: newLoginThrottle(),
+		pending: newPendingStore[pendingLogin](),
+	}
 }
 
 func (c AccountCmd) SetupRequired(ctx context.Context) (bool, error) {
@@ -74,10 +82,17 @@ func (c AccountCmd) Setup(ctx context.Context, p SetupParams) (users.User, error
 	return user, c.users.RecordLogin(ctx, user.ID)
 }
 
+// LoginResult is a signed-in user, or, when they have two-factor on, the token
+// of a sign-in waiting for its code.
+type LoginResult struct {
+	User    users.User
+	Pending string
+}
+
 // Login gives the same error for an unknown email, a wrong password and a
 // disabled user.
-func (c AccountCmd) Login(ctx context.Context, email, password string) (users.User, error) {
-	var none users.User
+func (c AccountCmd) Login(ctx context.Context, email, password string) (LoginResult, error) {
+	var none LoginResult
 	invalid := apperrors.UnauthorizedError("invalid email or password", nil)
 
 	if err := c.passwordLoginAllowed(ctx); err != nil {
@@ -89,7 +104,7 @@ func (c AccountCmd) Login(ctx context.Context, email, password string) (users.Us
 		return none, invalid
 	}
 	if !c.throttle.allow(email) {
-		return none, apperrors.RateLimitedError("too many attempts, try again in a minute", nil)
+		return none, errTooManyAttempts()
 	}
 
 	user, ok, err := c.users.Authenticate(ctx, email, password)
@@ -99,7 +114,16 @@ func (c AccountCmd) Login(ctx context.Context, email, password string) (users.Us
 	if !ok || user.Status != users.StatusEnabled {
 		return none, invalid
 	}
-	return user, c.users.RecordLogin(ctx, user.ID)
+	if user.TOTPEnabled {
+		token := randomToken()
+		c.pending.put(token, pendingLogin{userID: user.ID, updatedAt: user.UpdatedAt})
+		return LoginResult{Pending: token}, nil
+	}
+	return LoginResult{User: user}, c.users.RecordLogin(ctx, user.ID)
+}
+
+func errTooManyAttempts() error {
+	return apperrors.RateLimitedError("too many attempts, try again in a minute", nil)
 }
 
 func (c AccountCmd) passwordLoginAllowed(ctx context.Context) error {
@@ -148,14 +172,28 @@ func (c AccountCmd) ChangePassword(ctx context.Context, user users.User, current
 	if err := c.passwordLoginAllowed(ctx); err != nil {
 		return err
 	}
-	if !c.throttle.allow(user.Email) {
-		return apperrors.RateLimitedError("too many attempts, try again in a minute", nil)
+	if err := c.checkCurrentPassword(ctx, user, current); err != nil {
+		return err
 	}
+	if err := validPassword(next); err != nil {
+		return err
+	}
+	return c.users.SetPassword(ctx, user.ID, next, sessionID)
+}
 
+// checkCurrentPassword confirms who is at the keyboard before a sensitive change.
+func (c AccountCmd) checkCurrentPassword(ctx context.Context, user users.User, current string) error {
+	return checkCurrentPassword(ctx, c.users, c.throttle, user, current)
+}
+
+func checkCurrentPassword(ctx context.Context, repo users.Repository, throttle *loginThrottle, user users.User, current string) error {
+	if !throttle.allow(user.Email) {
+		return errTooManyAttempts()
+	}
 	ok := len(current) <= maxPasswordBytes && !strings.ContainsRune(current, 0)
 	if ok {
 		var err error
-		if ok, err = c.users.CheckPassword(ctx, user.ID, current); err != nil {
+		if ok, err = repo.CheckPassword(ctx, user.ID, current); err != nil {
 			return err
 		}
 	}
@@ -163,10 +201,7 @@ func (c AccountCmd) ChangePassword(ctx context.Context, user users.User, current
 		// Not 401: the session itself is fine.
 		return apperrors.InvalidInputError("current password is incorrect", nil)
 	}
-	if err := validPassword(next); err != nil {
-		return err
-	}
-	return c.users.SetPassword(ctx, user.ID, next, sessionID)
+	return nil
 }
 
 func (c AccountCmd) Sessions(ctx context.Context, userID int) ([]users.Session, error) {
