@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import User from '@lucide/svelte/icons/user';
@@ -7,6 +8,12 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { session, signOut } from '#lib/session.svelte.js';
+
+	const links = $derived(
+		[
+			{ href: resolve('/profile'), label: 'Profile', icon: User, show: true, desktopOnly: false }
+		].filter((link) => link.show)
+	);
 </script>
 
 <DropdownMenu.Root>
@@ -25,6 +32,19 @@
 				<p class="truncate text-sm text-foreground">{session.me?.name}</p>
 				<p class="truncate">{session.me?.role.name}</p>
 			</DropdownMenu.Label>
+		</DropdownMenu.Group>
+		<DropdownMenu.Separator />
+		<DropdownMenu.Group>
+			{#each links as link (link.href)}
+				<DropdownMenu.Item class={link.desktopOnly ? 'hidden sm:flex' : ''}>
+					{#snippet child({ props })}
+						<a href={link.href} {...props}>
+							<link.icon />
+							{link.label}
+						</a>
+					{/snippet}
+				</DropdownMenu.Item>
+			{/each}
 		</DropdownMenu.Group>
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item onSelect={() => signOut().catch((e) => toast.error(errorMessage(e)))}>
