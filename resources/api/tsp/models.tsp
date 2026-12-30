@@ -27,6 +27,21 @@ model BadRequestResponse {
   @body body: ErrorResponse;
 }
 
+model UnauthorizedResponse {
+  @statusCode statusCode: 401;
+  @body body: ErrorResponse;
+}
+
+model ForbiddenResponse {
+  @statusCode statusCode: 403;
+  @body body: ErrorResponse;
+}
+
+model TooManyRequestsResponse {
+  @statusCode statusCode: 429;
+  @body body: ErrorResponse;
+}
+
 model NotFoundResponse {
   @statusCode statusCode: 404;
   @body body: ErrorResponse;
@@ -44,6 +59,8 @@ model InternalServerErrorResponse {
 
 union StandardErrors {
   BadRequestResponse,
+  UnauthorizedResponse,
+  ForbiddenResponse,
   NotFoundResponse,
   ConflictResponse,
   InternalServerErrorResponse,

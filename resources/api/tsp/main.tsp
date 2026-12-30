@@ -5,6 +5,7 @@ import "./models.tsp";
 import "./statuspage.tsp";
 import "./incident.tsp";
 import "./views.tsp";
+import "./auth.tsp";
 
 using Http;
 
