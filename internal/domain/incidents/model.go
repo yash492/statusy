@@ -15,7 +15,20 @@ type IncidentUpdate struct {
 	StatusTime     time.Time
 }
 
+// Severity is how much an incident counts in status and uptime.
+type Severity string
+
+const (
+	// SeverityUnknown counts in full, for providers without a clear scale.
+	SeverityUnknown Severity = ""
+	// SeverityMinor does not lower uptime.
+	SeverityMinor Severity = "minor"
+	// SeverityMajor counts for the component groups it affects.
+	SeverityMajor Severity = "major"
+)
+
 type Incident struct {
+	Severity          Severity
 	Name              string
 	Link              string
 	ServiceID         uint

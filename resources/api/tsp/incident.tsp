@@ -120,6 +120,9 @@ model AffectedComponent {
   id: integer;
   name: string;
   group_name?: string;
+
+  @doc("Whether the component is fine again while the incident goes on for others")
+  recovered: boolean;
 }
 
 model IncidentDetail {

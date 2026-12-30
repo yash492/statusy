@@ -24,6 +24,7 @@
 	import { poll } from '#lib/poll.js';
 	import { resource } from '#lib/resource.svelte.js';
 	import { can } from '#lib/session.svelte.js';
+	import { cn } from '#lib/utils.js';
 	import { views } from '#lib/views.svelte.js';
 
 	// The layout remounts this page when the view changes, and only renders it once the view is known.
@@ -77,7 +78,7 @@
 				title: latest.title,
 				subtitle: latest.service.name + (list.length > 1 ? ` · +${list.length - 1} more` : ''),
 				meta: formatDuration(latest.started_at),
-				tone: 'down',
+				tone: latest.service_status === 'partial' ? 'warning' : 'down',
 				href:
 					list.length > 1
 						? resolve('/views/[viewId]/services/[serviceId]', ids)
@@ -119,9 +120,11 @@
 <ViewHeader {view}>
 	{#snippet pill()}
 		{#if overview.data?.total_count}
-			{@const { down_count, up_count, total_count } = overview.data}
+			{@const { down_count, partial_count, up_count, total_count } = overview.data}
 			<Badge variant={down_count ? 'destructive' : 'outline'}>
-				{down_count ? `${down_count} down · ` : ''}{up_count} of {total_count} up
+				{down_count ? `${down_count} down · ` : ''}{partial_count
+					? `${partial_count} partial · `
+					: ''}{up_count} of {total_count} up
 			</Badge>
 		{/if}
 	{/snippet}
@@ -207,7 +210,12 @@
 						<span class="min-w-0 flex-1">
 							<span class="block truncate font-medium">{service.name}</span>
 							{#if service.monitor_incidents && service.last_incident}
-								<span class="block truncate text-sm text-destructive">{service.last_incident}</span>
+								<span
+									class={cn(
+										'block truncate text-sm',
+										service.status === 'down' ? 'text-destructive' : 'text-muted-foreground'
+									)}>{service.last_incident}</span
+								>
 							{:else if service.monitor_scheduled_maintenances && service.upcoming_maintenance}
 								<span class="block truncate text-sm text-muted-foreground">
 									{service.upcoming_maintenance}

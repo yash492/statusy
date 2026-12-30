@@ -8,6 +8,7 @@ import (
 )
 
 type IncidentParams struct {
+	Severity          Severity
 	Title             string
 	Link              string
 	ProviderImpact    nullable.Nullable[string]

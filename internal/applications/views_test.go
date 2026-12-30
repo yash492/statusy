@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -237,6 +238,11 @@ func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
 		assert.Len(t, details.Components, want, "update %d", i)
 	}
 
+	detail := admin.expect(200, "GET", fmt.Sprintf("/api/incidents/%d", incident), nil).json(t)
+	for _, c := range list(detail["components"]) {
+		assert.Equal(t, c["name"] == "cloudfront", c["recovered"], c["name"])
+	}
+
 	for name, want := range map[string]struct {
 		status string
 		active int
@@ -252,6 +258,71 @@ func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
 		days := list(status["days"])
 		assert.Equal(t, "down", days[len(days)-1-15]["status"], name)
 		assert.Equal(t, want.day5, days[len(days)-1-5]["status"], name)
+	}
+}
+
+func TestIncidentSeverityWeighsStatusAndUptime(t *testing.T) {
+	e := newEnv(t)
+	e.exec("TRUNCATE services RESTART IDENTITY CASCADE")
+	admin := e.setup()
+	now := time.Now().UTC().Truncate(time.Second)
+
+	service := e.insert("INSERT INTO services (name, slug, created_at) VALUES ('aws', 'aws', $1)", now.Add(-200*24*time.Hour))
+	var groups, components []int
+	for i := range 4 {
+		group := e.insert("INSERT INTO component_groups (name, service_id, provider_id) VALUES ($1, $2, $1)", fmt.Sprintf("r%d", i), service)
+		groups = append(groups, group)
+		components = append(components, e.insert("INSERT INTO components (name, service_id, component_group_id, provider_id) VALUES ($1, $2, $3, $1)", fmt.Sprintf("ec2-r%d", i), service, group))
+	}
+	incident := func(name, severity string, component int) {
+		id := e.insert("INSERT INTO incidents (title, link, service_id, provider_id, provider_created_at, severity) VALUES ($1, 'https://x', $2, $1, $3, $4)", name, service, now.Add(-300*24*time.Hour), severity)
+		e.exec("INSERT INTO incident_updates (incident_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', '3', 'investigating', $2, $3)", id, now, name)
+		e.exec("INSERT INTO incident_components (incident_id, component_id) VALUES ($1, $2)", id, component)
+	}
+	incident("outage", "major", components[0])
+	incident("slow", "minor", components[1])
+
+	view := func(name string, all bool, group, component int) {
+		id := e.insert("INSERT INTO views (name, public_id) VALUES ($1, $1)", name)
+		row := e.insert("INSERT INTO view_services (view_id, service_id, include_all_components) VALUES ($1, $2, $3)", id, service, all)
+		if group != 0 {
+			e.exec("INSERT INTO view_service_component_groups (view_service_id, component_group_id) VALUES ($1, $2)", row, group)
+		}
+		if component != 0 {
+			e.exec("INSERT INTO view_service_components (view_service_id, component_id) VALUES ($1, $2)", row, component)
+		}
+	}
+	view("all", true, 0, 0)
+	view("hit region", false, groups[0], 0)
+	view("hit component", false, 0, components[0])
+	view("hit and quiet", false, groups[0], components[2])
+	view("slow region", false, groups[1], 0)
+	view("quiet", false, groups[3], 0)
+
+	for name, want := range map[string]struct {
+		status string
+		uptime float64
+	}{
+		"all": {"partial", 75}, "hit region": {"down", 0}, "hit component": {"down", 0},
+		"hit and quiet": {"partial", 50}, "slow region": {"partial", 100}, "quiet": {"up", 100},
+	} {
+		path := "/api/views/" + strings.ReplaceAll(name, " ", "%20")
+		overview := admin.expect(200, "GET", path+"/overview", nil).json(t)
+		assert.EqualValues(t, 1, overview[want.status+"_count"], name)
+		assert.EqualValues(t, 1, overview["total_count"], name)
+		for _, i := range list(overview["active_incidents"]) {
+			assert.Equal(t, want.status, i["service_status"], name)
+		}
+		page := admin.expect(200, "GET", path+"/view-services", nil).json(t)
+		assert.EqualValues(t, 1, page[want.status+"_count"], name)
+		row := list(page["services"])[0]
+		assert.Equal(t, want.status, row["status"], name)
+		assert.InDelta(t, want.uptime, row["uptime_90d"], 0.01, name)
+		status := admin.expect(200, "GET", fmt.Sprintf("%s/services/%d/status", path, service), nil).json(t)
+		assert.Equal(t, want.status, status["status"], name)
+		assert.Equal(t, want.status, list(status["days"])[89]["status"], name)
+		none := admin.expect(200, "GET", path+"/view-services?search=nope", nil).json(t)
+		assert.EqualValues(t, 0, none["total_count"], name)
 	}
 }
 

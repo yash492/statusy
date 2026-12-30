@@ -5,11 +5,25 @@ SELECT
   s.created_at,
   (SELECT MIN(provider_created_at) FROM incidents WHERE service_id = s.id AND deleted_at IS NULL) AS first_incident_at,
   h.started_at,
-  h.resolved_at
+  h.resolved_at,
+  COALESCE(h.severity, '') AS severity,
+  COALESCE(h.groups, '{}') AS groups,
+  -- Only a major incident is weighed by the groups it leaves out.
+  CASE WHEN h.severity = 'major' THEN (
+    SELECT COUNT(DISTINCT COALESCE(c.component_group_id, 0))
+    FROM components c
+    WHERE c.service_id = s.id
+      AND c.deleted_at IS NULL
+      AND (
+        vs.include_all_components
+        OR c.id IN (SELECT component_id FROM view_service_components WHERE view_service_id = vs.id AND deleted_at IS NULL)
+        OR c.component_group_id IN (SELECT component_group_id FROM view_service_component_groups WHERE view_service_id = vs.id AND deleted_at IS NULL)
+      )
+  ) ELSE 0 END AS group_count
 FROM view_services vs
 JOIN services s ON s.id = vs.service_id AND s.deleted_at IS NULL
 LEFT JOIN LATERAL (
-  SELECT i.provider_created_at AS started_at, e.ended_at AS resolved_at
+  SELECT i.provider_created_at AS started_at, e.ended_at AS resolved_at, i.severity, a.groups
   FROM incidents i
   LEFT JOIN LATERAL (
     -- The first of the trailing resolved updates: a later postmortem does not move it.
@@ -51,6 +65,20 @@ LEFT JOIN LATERAL (
       ELSE LEAST(r.resolved_at, m.last_recovered_at)
     END AS ended_at
   ) e
+  CROSS JOIN LATERAL (
+    -- The groups affected, without those that recovered before the end.
+    SELECT array_agg(DISTINCT COALESCE(c.component_group_id, 0)) AS groups
+    FROM incident_components ic
+    JOIN components c ON c.id = ic.component_id AND c.deleted_at IS NULL
+    WHERE i.severity = 'major'
+      AND ic.incident_id = i.id
+      AND (ic.recovered_at IS NULL OR ic.recovered_at >= e.ended_at)
+      AND (
+        vs.include_all_components
+        OR c.id IN (SELECT component_id FROM view_service_components WHERE view_service_id = vs.id AND deleted_at IS NULL)
+        OR c.component_group_id IN (SELECT component_group_id FROM view_service_component_groups WHERE view_service_id = vs.id AND deleted_at IS NULL)
+      )
+  ) a
   WHERE vs.monitor_incidents
     AND i.service_id = s.id
     AND i.deleted_at IS NULL
@@ -58,5 +86,10 @@ LEFT JOIN LATERAL (
     AND ((NOT i.is_resolved AND e.ended_at IS NULL) OR GREATEST(e.ended_at, i.provider_created_at) >= @since)
 ) h ON true
 WHERE vs.view_id = @view_id
-  AND vs.service_id = ANY(@service_ids::bigint[])
+  AND (@service_ids::bigint[] IS NULL OR vs.service_id = ANY(@service_ids::bigint[]))
+  AND (
+    @search::text = ''
+    OR s.name ILIKE '%' || @search || '%'
+    OR s.slug ILIKE '%' || @search || '%'
+  )
   AND vs.deleted_at IS NULL;

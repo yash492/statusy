@@ -5,4 +5,5 @@ type Affected struct {
 	ID        uint
 	Name      string
 	GroupName *string
+	Recovered bool // while the incident goes on for others
 }

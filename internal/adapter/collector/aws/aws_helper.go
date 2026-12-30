@@ -31,6 +31,13 @@ var awsImpacts = map[string]string{
 	"3": "disrupted",
 }
 
+// awsSeverities maps the AWS event status to how much it counts. Only a disruption is an outage.
+var awsSeverities = map[string]incidents.Severity{
+	"1": incidents.SeverityMinor,
+	"2": incidents.SeverityMinor,
+	"3": incidents.SeverityMajor,
+}
+
 // ServicesReq represents services.json: one row per service and region.
 type ServicesReq []ServiceRow
 
@@ -112,11 +119,12 @@ func fetchComponentsHelper(req ServicesReq) components.AggregateComponents {
 	}
 }
 
-// fetchIncidentsHelper also returns an error for each event it had to skip.
-func fetchIncidentsHelper(req HistoryEventsReq) ([]incidents.Incident, []error) {
+// fetchIncidentsHelper names the service and region in each title when services lists them. It also returns an error for each event it had to skip.
+func fetchIncidentsHelper(req HistoryEventsReq, services ServicesReq) ([]incidents.Incident, []error) {
 	var skipped []error
 	incidentList := []incidents.Incident{}
 	seen := map[string]struct{}{}
+	names := serviceNames(services)
 
 	// Map iteration order is random, so walk the keys sorted to keep the output stable.
 	keys := lo.Keys(req)
@@ -147,7 +155,8 @@ func fetchIncidentsHelper(req HistoryEventsReq) ([]incidents.Incident, []error) 
 			impact, hasImpact := awsImpacts[event.Status.String()]
 
 			incident := incidents.Incident{
-				Name:              title,
+				Name:              names[key] + title,
+				Severity:          awsSeverities[event.Status.String()],
 				Link:              fmt.Sprintf("%s?eventID=%s", statusPageUrl, url.QueryEscape(event.ARN)),
 				ProviderImpact:    nullable.SetValue(event.Status.String(), hasImpact),
 				Impact:            nullable.SetValue(impact, hasImpact),
@@ -178,6 +187,22 @@ func fetchIncidentsHelper(req HistoryEventsReq) ([]incidents.Incident, []error) 
 	}
 
 	return incidentList, skipped
+}
+
+// serviceNames maps the key of an event to the start of its title, like "Amazon S3 (Zurich): ".
+func serviceNames(rows ServicesReq) map[string]string {
+	names := make(map[string]string, len(rows))
+	for _, row := range rows {
+		if row.ServiceName == "" {
+			continue
+		}
+		name := row.ServiceName
+		if region := lo.FromPtr(row.RegionName); region != "" {
+			name = fmt.Sprintf("%s (%s)", name, region)
+		}
+		names[row.Service] = name + ": "
+	}
+	return names
 }
 
 func decodeEvent(raw json.RawMessage) (HistoryEvent, error) {

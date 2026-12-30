@@ -26,14 +26,32 @@
 	const TAG =
 		/<(?=!--|\/?(?:a|b|blockquote|br|code|div|em|font|h[1-6]|hr|i|img|li|ol|p|pre|small|span|strong|sub|sup|table|tbody|td|th|thead|tr|u|ul)(?=[\s/>]))/i;
 
-	/** Some providers send HTML. Only its text is shown. */
-	function plainText(html: string): string {
-		if (!TAG.test(html) && !/&#?\w+;/.test(html)) return html;
+	type Part = { text: string; href?: string };
+
+	/** Some providers send HTML. Only its text and web links are shown. */
+	function parts(html: string): Part[] {
+		if (!TAG.test(html) && !/&#?\w+;/.test(html)) return [{ text: html }];
 		const escaped = html.replace(/</g, (bracket, at) =>
 			TAG.test(html.slice(at, at + 16)) ? bracket : '&lt;'
 		);
 		const spaced = escaped.replace(/<(br|\/p|\/li|\/div)[^>]*>/gi, '$&\n');
-		return new DOMParser().parseFromString(spaced, 'text/html').body.textContent?.trim() ?? '';
+		const { body } = new DOMParser().parseFromString(spaced, 'text/html');
+
+		const result: Part[] = [];
+		const texts = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+		while (texts.nextNode()) {
+			const { parentElement, textContent } = texts.currentNode;
+			const href = parentElement?.closest('a')?.getAttribute('href')?.trim() ?? '';
+			result.push({
+				text: textContent ?? '',
+				href: /^https?:\/\//i.test(href) ? href : undefined
+			});
+		}
+		if (result.length) {
+			result[0].text = result[0].text.trimStart();
+			result[result.length - 1].text = result[result.length - 1].text.trimEnd();
+		}
+		return result;
 	}
 
 	async function copyLink() {
@@ -91,7 +109,10 @@
 				<h3 class="mb-1 text-sm text-muted-foreground">{name} ({components.length})</h3>
 				<ul class="flex flex-wrap gap-2">
 					{#each components as component (component.id)}
-						<li class="rounded-md border px-2 py-1 text-sm">{component.name}</li>
+						<li class="rounded-md border px-2 py-1 text-sm">
+							{component.name}
+							{#if component.recovered}<span class="text-success">· Recovered</span>{/if}
+						</li>
 					{/each}
 				</ul>
 			</div>
@@ -116,7 +137,12 @@
 					<time class="font-mono text-muted-foreground">{formatDateTime(update.status_time)}</time>
 				</div>
 				<p class="mt-1 text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
-					{plainText(update.description)}
+					{#each parts(update.description) as part, j (j)}{#if part.href}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve --><a
+								href={part.href}
+								target="_blank"
+								rel="noreferrer"
+								class="underline underline-offset-4 hover:text-foreground">{part.text}</a
+							>{:else}{part.text}{/if}{/each}
 				</p>
 			</li>
 		{:else}

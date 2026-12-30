@@ -107,6 +107,7 @@ export type ViewIncident = {
 	status: string;
 	started_at: string;
 	service: ServiceRef;
+	service_status: 'partial' | 'down';
 };
 
 export type ViewMaintenance = {
@@ -121,6 +122,7 @@ export type ViewMaintenance = {
 export type ViewOverview = {
 	total_count: number;
 	up_count: number;
+	partial_count: number;
 	down_count: number;
 	active_incidents: ViewIncident[];
 	upcoming_maintenances: ViewMaintenance[];
@@ -136,7 +138,7 @@ export type ViewServiceConfig = {
 
 export type ViewServiceRow = ViewServiceConfig &
 	ServiceRef & {
-		status: 'up' | 'down';
+		status: 'up' | 'partial' | 'down';
 		last_incident: string;
 		upcoming_maintenance: string;
 		uptime_90d: number;
@@ -149,14 +151,15 @@ export type ViewServicePage = {
 	services: ViewServiceRow[];
 	total_count: number;
 	up_count: number;
+	partial_count: number;
 	down_count: number;
 };
 
-export type Day = { date: string; status: 'up' | 'down' | 'no_data' };
+export type Day = { date: string; status: 'up' | 'partial' | 'down' | 'no_data' };
 
 export type ServiceStatus = {
 	service: ServiceRef;
-	status: 'up' | 'down';
+	status: 'up' | 'partial' | 'down';
 	uptime_90d: number;
 	days: Day[];
 };
@@ -187,7 +190,7 @@ export type EventDetail = {
 	provider_created_at: string;
 	service: ServiceRef;
 	updates: { status: string; provider_status: string; description: string; status_time: string }[];
-	components: { id: number; name: string; group_name?: string }[];
+	components: { id: number; name: string; group_name?: string; recovered: boolean }[];
 };
 
 export type IncidentDetail = EventDetail & { incident_url: string; resolved_at?: string };
@@ -198,7 +201,7 @@ export type MaintenanceDetail = EventDetail & {
 };
 
 export type Statuspage = ServiceRef & { url: string };
-export type Component = { id: number; name: string };
+export type Component = { id: number; name: string; provider_id: string };
 export type ServiceComponents = {
 	service_id: number;
 	grouped_components: { id: number; name: string; components: Component[] }[];

@@ -553,10 +553,11 @@ func (h Handler) GetViewServices(ctx context.Context, request api.GetViewService
 	}
 
 	return api.GetViewServices200JSONResponse{
-		Services:   services,
-		TotalCount: int(result.TotalCount),
-		UpCount:    int(result.UpCount),
-		DownCount:  int(result.DownCount),
+		Services:     services,
+		TotalCount:   result.Counts.Total,
+		UpCount:      result.Counts.Up,
+		PartialCount: result.Counts.Partial,
+		DownCount:    result.Counts.Down,
 	}, nil
 }
 

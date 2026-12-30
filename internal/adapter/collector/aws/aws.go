@@ -39,17 +39,22 @@ var _ statuspage.StatusPageProvider = aws{}
 
 // ScrapComponents implements statuspage.StatusPageProvider.
 func (a aws) ScrapComponents() (components.AggregateComponents, error) {
+	req, err := a.services()
+	if err != nil {
+		return components.AggregateComponents{}, err
+	}
+
+	return fetchComponentsHelper(req), nil
+}
+
+func (a aws) services() (ServicesReq, error) {
 	var req ServicesReq
 	_, err := a.RestyClient.
 		R().
 		SetResult(&req).
 		EnableRetryDefaultConditions().
 		Get(servicesUrl)
-	if err != nil {
-		return components.AggregateComponents{}, err
-	}
-
-	return fetchComponentsHelper(req), nil
+	return req, err
 }
 
 // Slug implements statuspage.StatusPageProvider.
@@ -68,7 +73,13 @@ func (a aws) ScrapIncidents() ([]incidents.Incident, error) {
 		return nil, err
 	}
 
-	result, skipped := fetchIncidentsHelper(req)
+	// Only used to name the service in titles, so carry on without it.
+	services, err := a.services()
+	if err != nil {
+		slog.Warn("AWS service names unavailable", slog.Any("error", err))
+	}
+
+	result, skipped := fetchIncidentsHelper(req, services)
 	if len(skipped) > 0 {
 		slog.Error("skipped malformed AWS events", slog.Int("count", len(skipped)), slog.Any("error", errors.Join(skipped...)))
 	}

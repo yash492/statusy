@@ -47,6 +47,7 @@ type affectedComponentDto struct {
 	ID        uint    `db:"id"`
 	Name      string  `db:"name"`
 	GroupName *string `db:"group_name"`
+	Recovered bool    `db:"recovered"`
 }
 
 func (c *PostgresIncidentRepository) GetByID(ctx context.Context, id uint) (incidents.Detail, error) {

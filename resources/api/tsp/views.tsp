@@ -14,7 +14,7 @@ model ViewServiceStatus {
   @doc("URL-friendly slug of the service")
   slug: string;
 
-  @doc("Aggregated status of the service (up or down)")
+  @doc("Aggregated status of the service: up, partial or down")
   status: string;
 
   @doc("Active incident description (empty string if none)")
@@ -61,6 +61,7 @@ model PaginatedViewServices {
   services: ViewServiceStatus[];
   total_count: integer;
   up_count: integer;
+  partial_count: integer;
   down_count: integer;
 }
 
@@ -461,6 +462,9 @@ model ActiveIncident {
   status: string;
   started_at: utcDateTime;
   service: ServiceRef;
+
+  @doc("Status of the service in the view: partial or down")
+  service_status: string;
 }
 
 model UpcomingMaintenance {
@@ -475,6 +479,7 @@ model UpcomingMaintenance {
 model ViewOverview {
   total_count: integer;
   up_count: integer;
+  partial_count: integer;
   down_count: integer;
   active_incidents: ActiveIncident[];
   upcoming_maintenances: UpcomingMaintenance[];
@@ -493,14 +498,14 @@ model HistoryDay {
   @doc("UTC date, YYYY-MM-DD")
   date: string;
 
-  @doc("up, down or no_data")
+  @doc("up, partial, down or no_data")
   status: string;
 }
 
 model ViewServiceHistory {
   service: ServiceRef;
 
-  @doc("up or down")
+  @doc("up, partial or down")
   status: string;
 
   uptime_90d: float64;

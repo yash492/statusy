@@ -104,7 +104,7 @@ func (c *PostgresScheduledMaintenanceRepository) GetByID(ctx context.Context, id
 		detail.Updates = append(detail.Updates, scheduledmaintenance.TimelineUpdate(u))
 	}
 	for _, c := range affected {
-		detail.Components = append(detail.Components, components.Affected(c))
+		detail.Components = append(detail.Components, components.Affected{ID: c.ID, Name: c.Name, GroupName: c.GroupName})
 	}
 	return detail, nil
 }
