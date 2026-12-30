@@ -31,6 +31,7 @@
 
 	type Row = {
 		key: number;
+		href: string;
 		title: string;
 		when: string;
 		length: string;
@@ -61,6 +62,10 @@
 				total: result.total_count,
 				rows: result.incidents.map((i) => ({
 					key: i.id,
+					href: resolve('/views/[viewId]/incidents/[incidentId]', {
+						viewId,
+						incidentId: String(i.id)
+					}),
 					title: i.title,
 					when: formatDateTime(i.provider_created_at),
 					length:
@@ -78,6 +83,10 @@
 			total: result.total_count,
 			rows: result.scheduled_maintenances.map((m) => ({
 				key: m.id,
+				href: resolve('/views/[viewId]/maintenances/[maintenanceId]', {
+					viewId,
+					maintenanceId: String(m.id)
+				}),
 				title: m.title,
 				when: formatDateTime(m.starts_at),
 				length: formatDuration(m.starts_at, m.ends_at),
@@ -192,14 +201,19 @@
 	<ul class="divide-y rounded-xl border">
 		{#each events.data.rows as row (row.key)}
 			<li>
-				<div class="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:gap-4">
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- built with resolve() in the script -->
+				<a
+					href={row.href}
+					class="flex flex-col gap-1 p-3 hover:bg-muted/50 sm:flex-row sm:items-center sm:gap-4"
+				>
 					<span class="min-w-0 flex-1 font-medium wrap-anywhere">{row.title}</span>
 					<span class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
 						<span class="font-mono">{row.when}</span>
 						{#if row.length}<span class="font-mono">{row.length}</span>{/if}
 						<StatusDot status={row.status} class="text-foreground sm:w-28" />
 					</span>
-				</div>
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</li>
 		{:else}
 			<li class="p-6 text-center text-sm text-muted-foreground">

@@ -142,6 +142,24 @@ export type MaintenanceSummary = {
 	ends_at: string;
 };
 
+export type EventDetail = {
+	id: number;
+	title: string;
+	status: string;
+	impact?: string;
+	provider_created_at: string;
+	service: ServiceRef;
+	updates: { status: string; provider_status: string; description: string; status_time: string }[];
+	components: { id: number; name: string; group_name?: string }[];
+};
+
+export type IncidentDetail = EventDetail & { incident_url: string; resolved_at?: string };
+export type MaintenanceDetail = EventDetail & {
+	scheduled_maintenance_url: string;
+	starts_at: string;
+	ends_at: string;
+};
+
 export type Statuspage = ServiceRef & { url: string };
 export type Component = { id: number; name: string };
 export type ServiceComponents = {
@@ -292,7 +310,9 @@ export const api = {
 		request<{ scheduled_maintenances: MaintenanceSummary[]; total_count: number }>(
 			'GET',
 			`/statuspages/${encodeURIComponent(slug)}/schedule-maintenances${query(params)}`
-		)
+		),
+	incident: (id: number) => request<IncidentDetail>('GET', `/incidents/${id}`),
+	maintenance: (id: number) => request<MaintenanceDetail>('GET', `/scheduled-maintenances/${id}`)
 };
 
 export function errorMessage(error: unknown): string {
