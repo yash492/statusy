@@ -50,5 +50,7 @@ type TOTPRepository interface {
 type PasskeyRepository interface {
 	List(ctx context.Context, userID int) ([]Passkey, error)
 	Create(ctx context.Context, passkey Passkey) (Passkey, error)
+	// Used stores what a sign-in changed in the credential.
+	Used(ctx context.Context, credential Credential) error
 	Delete(ctx context.Context, userID, id int) error
 }

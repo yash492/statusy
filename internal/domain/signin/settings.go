@@ -64,4 +64,7 @@ var ErrPasskeyRefused = errors.New("passkey refused")
 type Passkeys interface {
 	BeginRegistration(user PasskeyUser) (options, state []byte, err error)
 	FinishRegistration(user PasskeyUser, state, response []byte) (users.Credential, error)
+	BeginLogin() (options, state []byte, err error)
+	// FinishLogin finds who signed with lookup and returns the updated credential.
+	FinishLogin(state, response []byte, lookup func(userID int) (PasskeyUser, error)) (int, users.Credential, error)
 }

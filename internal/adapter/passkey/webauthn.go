@@ -119,3 +119,45 @@ func (p *Passkeys) FinishRegistration(owner signin.PasskeyUser, state, response 
 	}
 	return credential(c)
 }
+
+func (p *Passkeys) BeginLogin() ([]byte, []byte, error) {
+	options, session, err := p.web.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationRequired))
+	if err != nil {
+		return nil, nil, err
+	}
+	return encode(options, session)
+}
+
+func (p *Passkeys) FinishLogin(state, response []byte, lookup func(int) (signin.PasskeyUser, error)) (int, users.Credential, error) {
+	var none users.Credential
+	var session webauthn.SessionData
+	if err := json.Unmarshal(state, &session); err != nil {
+		return 0, none, err
+	}
+	parsed, err := protocol.ParseCredentialRequestResponseBytes(response)
+	if err != nil {
+		return 0, none, refused(err)
+	}
+	var id int
+	_, c, err := p.web.ValidatePasskeyLogin(func(_, userHandle []byte) (webauthn.User, error) {
+		n, err := strconv.Atoi(string(userHandle))
+		if err != nil {
+			return nil, err
+		}
+		owner, err := lookup(n)
+		if err != nil {
+			return nil, err
+		}
+		id = n
+		return newUser(owner)
+	}, session, parsed)
+	if err != nil {
+		return 0, none, refused(err)
+	}
+	// The sign counter went backwards: the key may have been copied.
+	if c.Authenticator.CloneWarning {
+		return 0, none, refused(fmt.Errorf("sign counter went backwards"))
+	}
+	updated, err := credential(c)
+	return id, updated, err
+}

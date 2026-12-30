@@ -25,6 +25,8 @@ var (
 	getPasskeysQuery string
 	//go:embed queries/insert_passkey.sql
 	insertPasskeyQuery string
+	//go:embed queries/use_passkey.sql
+	usePasskeyQuery string
 	//go:embed queries/delete_passkey.sql
 	deletePasskeyQuery string
 )
@@ -126,6 +128,13 @@ func (p passkeyRepository) Create(ctx context.Context, passkey users.Passkey) (u
 		return users.Passkey{}, apperrors.InternalError("failed to save passkey", err)
 	}
 	return passkey, nil
+}
+
+func (p passkeyRepository) Used(ctx context.Context, c users.Credential) error {
+	if _, err := p.r.db.Exec(ctx, usePasskeyQuery, pgx.NamedArgs{"credential_id": c.ID, "credential": c.Data}); err != nil {
+		return apperrors.InternalError("failed to update passkey", err)
+	}
+	return nil
 }
 
 func (p passkeyRepository) Delete(ctx context.Context, userID, id int) error {

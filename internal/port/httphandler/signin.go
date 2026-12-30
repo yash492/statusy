@@ -19,6 +19,7 @@ import (
 // Short-lived cookies that carry a sign-in from one request to the next.
 const (
 	totpCookie     = "totp_login"
+	passkeyCookie  = "passkey_login"
 	stateCookie    = "oidc_state"
 	nonceCookie    = "oidc_nonce"
 	verifierCookie = "oidc_verifier"
@@ -149,6 +150,37 @@ func toJSONObject(raw []byte) (map[string]any, error) {
 		return nil, apperrors.InternalError("failed to encode the passkey options", err)
 	}
 	return object, nil
+}
+
+// (POST /api/auth/passkey/begin)
+func (h Handler) BeginPasskeyLogin(ctx context.Context, _ api.BeginPasskeyLoginRequestObject) (api.BeginPasskeyLoginResponseObject, error) {
+	raw, token, err := h.PasskeyCmd.BeginLogin()
+	if err != nil {
+		return nil, err
+	}
+	options, err := toJSONObject(raw)
+	if err != nil {
+		return nil, err
+	}
+	h.setFlowCookie(ctx, passkeyCookie, token)
+	return api.BeginPasskeyLogin200JSONResponse(options), nil
+}
+
+// (POST /api/auth/passkey/finish)
+func (h Handler) FinishPasskeyLogin(ctx context.Context, request api.FinishPasskeyLoginRequestObject) (api.FinishPasskeyLoginResponseObject, error) {
+	response, err := json.Marshal(request.Body)
+	if err != nil {
+		return nil, apperrors.InvalidInputError("invalid credential", err)
+	}
+	user, err := h.PasskeyCmd.FinishLogin(ctx, cookieValue(ctx, passkeyCookie), response)
+	if err != nil {
+		return nil, err
+	}
+	h.clearFlowCookie(ctx, passkeyCookie)
+	if err := h.signIn(ctx, user, users.MethodPasskey); err != nil {
+		return nil, err
+	}
+	return api.FinishPasskeyLogin200JSONResponse(toMe(user, users.MethodPasskey)), nil
 }
 
 // (POST /api/profile/totp)

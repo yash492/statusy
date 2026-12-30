@@ -38,9 +38,11 @@ var routePermissions = map[string]string{
 	"POST /api/auth/logout": signedIn,
 
 	// Ways of signing in, so public by nature.
-	"GET /api/auth/oidc/login":    public,
-	"GET /api/auth/oidc/callback": public,
-	"POST /api/auth/login/totp":   public,
+	"GET /api/auth/oidc/login":      public,
+	"GET /api/auth/oidc/callback":   public,
+	"POST /api/auth/login/totp":     public,
+	"POST /api/auth/passkey/begin":  public,
+	"POST /api/auth/passkey/finish": public,
 
 	"POST /api/profile/totp":                   signedIn,
 	"POST /api/profile/totp/confirm":           signedIn,

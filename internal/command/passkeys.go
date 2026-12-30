@@ -12,21 +12,24 @@ import (
 
 const maxPasskeyNameBytes = 100
 
-// PasskeyCmd adds and removes passkeys.
+// PasskeyCmd adds passkeys and signs in with them.
 type PasskeyCmd struct {
 	lg    *slog.Logger
 	users users.Repository
 	keys  users.PasskeyRepository
 	// nil when auth.root_url is not set.
-	passkeys      signin.Passkeys
-	throttle      *loginThrottle
-	registrations *pendingStore[[]byte] // challenges, by session
+	passkeys signin.Passkeys
+	throttle *loginThrottle
+	// Challenges. Kept apart because anyone can start a login, and enough of them
+	// push the oldest out.
+	registrations *pendingStore[[]byte] // by session
+	logins        *pendingStore[[]byte] // by a random token
 }
 
 func NewPasskeyCmd(lg *slog.Logger, repo users.Repository, keys users.PasskeyRepository, passkeys signin.Passkeys) PasskeyCmd {
 	return PasskeyCmd{
 		lg: lg, users: repo, keys: keys, passkeys: passkeys,
-		throttle: newLoginThrottle(), registrations: newPendingStore[[]byte](),
+		throttle: newLoginThrottle(), registrations: newPendingStore[[]byte](), logins: newPendingStore[[]byte](),
 	}
 }
 
@@ -118,4 +121,52 @@ func (c PasskeyCmd) Delete(ctx context.Context, userID, id int) error {
 		return err
 	}
 	return c.keys.Delete(ctx, userID, id)
+}
+
+// BeginLogin returns the options and the token that finishes this attempt.
+func (c PasskeyCmd) BeginLogin() (options []byte, token string, err error) {
+	if err := c.enabled(); err != nil {
+		return nil, "", err
+	}
+	options, state, err := c.passkeys.BeginLogin()
+	if err != nil {
+		return nil, "", apperrors.InternalError("failed to start the sign-in", err)
+	}
+	token = randomToken()
+	c.logins.put(token, state)
+	return options, token, nil
+}
+
+func (c PasskeyCmd) FinishLogin(ctx context.Context, token string, response []byte) (users.User, error) {
+	var none users.User
+	if err := c.enabled(); err != nil {
+		return none, err
+	}
+	refused := func(err error) error {
+		return apperrors.UnauthorizedError("the passkey was not accepted", err)
+	}
+	state, ok := c.logins.take(token)
+	if !ok {
+		return none, apperrors.UnauthorizedError("sign-in expired, start again", nil)
+	}
+
+	var user users.User
+	_, credential, err := c.passkeys.FinishLogin(state, response, func(id int) (signin.PasskeyUser, error) {
+		found, err := c.users.Get(ctx, id)
+		if err != nil {
+			return signin.PasskeyUser{}, err
+		}
+		if found.Status != users.StatusEnabled {
+			return signin.PasskeyUser{}, errors.New("user may not sign in")
+		}
+		user = found
+		return c.owner(ctx, found)
+	})
+	if err != nil {
+		return none, refused(err)
+	}
+	if err := c.keys.Used(ctx, credential); err != nil {
+		return none, err
+	}
+	return user, c.users.RecordLogin(ctx, user.ID)
 }
