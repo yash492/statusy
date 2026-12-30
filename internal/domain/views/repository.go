@@ -18,6 +18,8 @@ type Repository interface {
 	GetActiveIncidents(ctx context.Context, viewID uint, limit int) ([]ActiveIncident, error)
 	// GetUpcomingMaintenances returns those ending after from and starting before until.
 	GetUpcomingMaintenances(ctx context.Context, viewID uint, from, until time.Time, limit int) ([]UpcomingMaintenance, error)
+	// GetServiceHistories returns one entry per requested service that is in the view.
+	GetServiceHistories(ctx context.Context, viewID uint, serviceIDs []uint, since time.Time) ([]ServiceHistory, error)
 	GetUnconfiguredServices(ctx context.Context, viewID uint, search string) ([]services.ServiceResult, error)
 	GetViewService(ctx context.Context, viewID uint, serviceID uint) (ViewService, error)
 	AddViewService(ctx context.Context, vs ViewService, componentIDs []int, componentGroupIDs []int) (ViewService, error)

@@ -13,6 +13,9 @@ SELECT
   COALESCE(ai.link, '') AS last_incident_link,
   COALESCE(um.title, '') AS upcoming_maintenance,
   COALESCE(um.link, '') AS upcoming_maintenance_link,
+  ai.id AS last_incident_id,
+  ai.provider_created_at AS last_incident_started_at,
+  um.id AS upcoming_maintenance_id,
   COALESCE(vsc.component_ids, '{}') AS component_ids,
   COALESCE(vscg.component_group_ids, '{}') AS component_group_ids
 FROM view_services vs
@@ -29,7 +32,7 @@ LEFT JOIN LATERAL (
   WHERE view_service_id = vs.id AND deleted_at IS NULL
 ) vscg ON true
 LEFT JOIN LATERAL (
-  SELECT i.id, i.title, i.link
+  SELECT i.id, i.title, i.link, i.provider_created_at
   FROM incidents i
   WHERE i.service_id = s.id
     AND i.deleted_at IS NULL

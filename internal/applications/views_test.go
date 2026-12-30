@@ -108,7 +108,31 @@ func TestViewScreens(t *testing.T) {
 	assert.EqualValues(t, running, upcoming[0]["id"])
 	assert.EqualValues(t, later, upcoming[1]["id"])
 
+	services := list(admin.expect(200, "GET", "/api/views/v1/view-services", nil).json(t)["services"])
+	require.Len(t, services, 2)
+	assert.EqualValues(t, open, services[0]["last_incident_id"])
+	assert.EqualValues(t, running, services[0]["upcoming_maintenance_id"])
+	assert.NotEmpty(t, services[0]["last_incident_started_at"])
+	assert.Less(t, services[0]["uptime_90d"].(float64), 100.0)
+	assert.EqualValues(t, 100, services[1]["uptime_90d"])
+
+	status := admin.expect(200, "GET", fmt.Sprintf("/api/views/v1/services/%d/status", alpha), nil).json(t)
+	assert.Equal(t, "down", status["status"])
+	assert.InDelta(t, services[0]["uptime_90d"], status["uptime_90d"], 0.01)
+	days := list(status["days"])
+	require.Len(t, days, 90)
+	dayStatus := map[any]any{}
+	for _, d := range days {
+		dayStatus[d["date"]] = d["status"]
+	}
+	assert.Equal(t, "down", dayStatus[ago(10*day).Format(time.DateOnly)])
+	assert.Equal(t, "up", dayStatus[ago(9*day).Format(time.DateOnly)], "the postmortem must not extend the incident")
+	admin.expect(404, "GET", fmt.Sprintf("/api/views/v1/services/%d/status", outside), nil)
 	admin.expect(404, "GET", "/api/views/nope/overview", nil)
+
+	for _, id := range []string{"999999", "99999999999", "-1"} {
+		admin.expect(404, "GET", "/api/views/v1/services/"+id+"/status", nil)
+	}
 }
 
 func TestEveryViewAndServiceIsListed(t *testing.T) {
