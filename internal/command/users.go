@@ -168,7 +168,7 @@ func hashToken(token string) string {
 }
 
 func (c UsersCmd) Delete(ctx context.Context, actor users.User, id int) error {
-	if _, err := c.target(ctx, actor, id); err != nil {
+	if _, err := c.coveredTarget(ctx, actor, id); err != nil {
 		return err
 	}
 	if id == actor.ID {
@@ -186,7 +186,7 @@ func (c UsersCmd) Sessions(ctx context.Context, id int) ([]users.Session, error)
 }
 
 func (c UsersCmd) EndSessions(ctx context.Context, actor users.User, id int) error {
-	if _, err := c.target(ctx, actor, id); err != nil {
+	if _, err := c.coveredTarget(ctx, actor, id); err != nil {
 		return err
 	}
 	return c.sessions.DeleteAll(ctx, id)

@@ -24,6 +24,19 @@ type Passkeys struct {
 	web *webauthn.WebAuthn
 }
 
+// rpOrigin drops the default port (:443 for https, :80 for http), which
+// browsers omit from the Origin header.
+func rpOrigin(u *url.URL) string {
+	host := u.Host
+	if (u.Scheme == "https" && u.Port() == "443") || (u.Scheme == "http" && u.Port() == "80") {
+		host = u.Hostname()
+		if strings.Contains(host, ":") {
+			host = "[" + host + "]"
+		}
+	}
+	return strings.ToLower(u.Scheme + "://" + host)
+}
+
 // New fixes the allowed origin from the configured root URL.
 func New(rootURL string) (*Passkeys, error) {
 	u, err := url.Parse(rootURL)
@@ -34,7 +47,7 @@ func New(rootURL string) (*Passkeys, error) {
 	web, err := webauthn.New(&webauthn.Config{
 		RPID:          u.Hostname(),
 		RPDisplayName: "Statusy",
-		RPOrigins:     []string{strings.ToLower(u.Scheme + "://" + u.Host)},
+		RPOrigins:     []string{rpOrigin(u)},
 		AuthenticatorSelection: protocol.AuthenticatorSelection{
 			ResidentKey:        protocol.ResidentKeyRequirementRequired,
 			RequireResidentKey: protocol.ResidentKeyRequired(),

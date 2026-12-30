@@ -46,11 +46,15 @@ func (s *pendingStore[T]) put(key string, value T) {
 				delete(s.entries, k)
 			}
 		}
-		for k := range s.entries {
-			if len(s.entries) < pendingMaxKeys {
-				break
+		for len(s.entries) >= pendingMaxKeys {
+			var oldestKey string
+			var oldestExpiry time.Time
+			for k, e := range s.entries {
+				if oldestKey == "" || e.expires.Before(oldestExpiry) {
+					oldestKey, oldestExpiry = k, e.expires
+				}
 			}
-			delete(s.entries, k)
+			delete(s.entries, oldestKey)
 		}
 	}
 	s.entries[key] = pendingEntry[T]{value: value, expires: now.Add(pendingLifetime)}

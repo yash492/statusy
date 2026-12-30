@@ -80,6 +80,9 @@
 				await signedIn(await api.loginCode(code.replace(/\s/g, '')));
 			} catch (e) {
 				code = '';
+				if (e instanceof ApiError && e.message === 'sign-in expired, start again') {
+					step = 'password';
+				}
 				throw e;
 			}
 		});

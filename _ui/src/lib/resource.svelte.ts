@@ -17,6 +17,12 @@ export function resource<T>(fetcher: () => Promise<T>) {
 		}
 	}
 
+	function set(value: T) {
+		++latest;
+		error = '';
+		data = value;
+	}
+
 	return {
 		get data() {
 			return data;
@@ -24,6 +30,7 @@ export function resource<T>(fetcher: () => Promise<T>) {
 		get error() {
 			return error;
 		},
+		set,
 		reload
 	};
 }

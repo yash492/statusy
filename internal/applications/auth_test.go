@@ -601,6 +601,7 @@ func TestEscalationRules(t *testing.T) {
 	admin.expect(200, "GET", "/api/profile", nil)
 
 	// No handing out permissions you lack.
+	strongUser := e.login("strong@example.com", password)
 	manager.expect(403, "POST", "/api/users", userBody("x@example.com", strongRole))
 	reset := userBody("strong@example.com", strongRole)
 	reset["password"] = "taken over!"
@@ -608,6 +609,9 @@ func TestEscalationRules(t *testing.T) {
 	// Nor by giving them a weaker role in the same request.
 	reset["role_id"] = weakRole
 	manager.expect(403, "PUT", fmt.Sprintf("/api/users/%d", strongID), reset)
+	manager.expect(403, "DELETE", fmt.Sprintf("/api/users/%d", strongID), nil)
+	manager.expect(403, "DELETE", fmt.Sprintf("/api/users/%d/sessions", strongID), nil)
+	strongUser.expect(200, "GET", "/api/profile", nil)
 	manager.expect(403, "POST", "/api/roles", map[string]any{"name": "sneaky", "permissions": []string{"notifications:get"}})
 	manager.expect(403, "PUT", fmt.Sprintf("/api/roles/%d", weakRole), map[string]any{"name": "weak", "permissions": []string{"notifications:get"}})
 	manager.expect(403, "PUT", fmt.Sprintf("/api/roles/%d", strongRole), map[string]any{"name": "strong", "permissions": []string{}})
@@ -622,7 +626,11 @@ func TestEscalationRules(t *testing.T) {
 	manager.expect(404, "DELETE", "/api/roles/999", nil)
 
 	// Within your own permissions is fine.
-	manager.expect(200, "POST", "/api/users", userBody("ok@example.com", weakRole))
+	weakID := manager.createUser("ok@example.com", weakRole)
+	weakUser := e.login("ok@example.com", password)
+	manager.expect(204, "DELETE", fmt.Sprintf("/api/users/%d/sessions", weakID), nil)
+	weakUser.expect(401, "GET", "/api/profile", nil)
+	manager.expect(204, "DELETE", fmt.Sprintf("/api/users/%d", weakID), nil)
 	manager.expect(200, "POST", "/api/roles", map[string]any{"name": "ok", "permissions": []string{"users:get"}})
 	manager.expect(200, "PUT", fmt.Sprintf("/api/roles/%d", weakRole), map[string]any{"name": "weak", "permissions": []string{"users:get", "views:get"}})
 

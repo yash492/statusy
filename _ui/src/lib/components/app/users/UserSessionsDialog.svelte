@@ -10,7 +10,12 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { resource } from '#lib/resource.svelte.js';
 
-	let { user, canEnd, onclose }: { user: User; canEnd: boolean; onclose: () => void } = $props();
+	let {
+		user,
+		canEnd,
+		blockedReason = 'Only a Super Admin can end these sessions.',
+		onclose
+	}: { user: User; canEnd: boolean; blockedReason?: string; onclose: () => void } = $props();
 
 	const sessions = resource(async () => (await api.userSessions(user.id)).sessions);
 	onMount(() => void sessions.reload());
@@ -41,7 +46,7 @@
 		</Dialog.Header>
 		<FormError message={error} />
 		{#if !canEnd}
-			<p class="text-sm text-muted-foreground">Only a Super Admin can end these sessions.</p>
+			<p class="text-sm text-muted-foreground">{blockedReason}</p>
 		{/if}
 		{#if !sessions.data || sessions.error}
 			<LoadState error={sessions.error} onretry={sessions.reload} />
