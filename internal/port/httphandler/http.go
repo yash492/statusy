@@ -39,6 +39,7 @@ type Handler struct {
 	UsersCmd                            command.UsersCmd
 	RolesCmd                            command.RolesCmd
 	Sessions                            SessionStore
+	SSOCmd                              command.SSOCmd
 	GetViewOverviewCmd                  command.GetViewOverviewCmd
 	GetViewServiceStatusCmd             command.GetViewServiceStatusCmd
 	GetIncidentCmd                      command.GetIncidentCmd

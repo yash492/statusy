@@ -14,6 +14,8 @@ import (
 const (
 	public   = "public" // no session needed
 	signedIn = ""       // any signed-in user
+	// No role holds this, so only a Super Admin passes.
+	superAdmin = "super-admin"
 
 	// Bounds the body of the routes anyone can post to.
 	maxPublicBodyBytes = 1 << 16
@@ -34,6 +36,9 @@ var routePermissions = map[string]string{
 	"POST /api/auth/setup":  public,
 	"POST /api/auth/login":  public,
 	"POST /api/auth/logout": signedIn,
+
+	"GET /api/settings/oidc": roles.SettingsGet,
+	"PUT /api/settings/oidc": superAdmin,
 
 	"GET /api/profile":                           signedIn,
 	"PUT /api/profile":                           signedIn,

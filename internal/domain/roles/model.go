@@ -11,6 +11,7 @@ const (
 	UsersManage         = "users:manage"
 	RolesGet            = "roles:get"
 	RolesManage         = "roles:manage"
+	SettingsGet         = "settings:get"
 )
 
 // Permissions lists every permission, in display order.
@@ -19,6 +20,7 @@ var Permissions = []string{
 	NotificationsGet, NotificationsManage,
 	UsersGet, UsersManage,
 	RolesGet, RolesManage,
+	SettingsGet,
 }
 
 // SuperAdminID is the role that passes every check and cannot be edited or deleted.

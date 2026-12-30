@@ -31,7 +31,7 @@ Later, not in either: MCP, audit log, emailed password reset, per-view roles (li
 | Change password | From the profile page. Ends the user's other sessions. |
 | Sessions | Users see their own sessions (browser, OS, IP, last active) and can end them. `users:manage` can do it for anyone. |
 
-- Passwords: bcrypt computed in Postgres (`pgcrypto`: `CRYPT($1, GEN_SALT('bf'))`); 8–72 characters (bcrypt ignores anything past 72 bytes).
+- Passwords: bcrypt computed in Postgres (`pgcrypto`: `CRYPT($1, GEN_SALT('bf', 12))`); 8–72 characters (bcrypt ignores anything past 72 bytes).
 - Login throttle: 10 attempts per email per minute, in memory.
 - Disabled users are rejected on their next request.
 
@@ -63,7 +63,12 @@ As listmonk does them.
 
 SAML is not covered. Removing someone at the SSO provider does not end their Statusy session; disable the user for that.
 
-TOTP, passkeys and API users: detail to be written before they are built.
+### API (PR 2)
+
+| Method and path | Needs |
+|---|---|
+| `GET /api/settings/oidc` | `settings:get` |
+| `PUT /api/settings/oidc` | Super Admin |
 
 ### SSO (OIDC)
 
@@ -105,7 +110,7 @@ redirect_url, disable_password_login,
 auto_create_users (default true), default_role_id, allowed_domains
 ```
 
-- `GET /api/settings/oidc` needs `settings:get`; `PUT` needs `settings:manage`. Both are new permissions.
+- `GET /api/settings/oidc` needs `settings:get`, a new permission. `PUT` needs a Super Admin: whoever controls the provider can sign in as any user, so a lesser permission would allow taking over a Super Admin.
 - The client secret is never returned; leaving it blank on save keeps the current one.
 - Saving with SSO enabled first fetches the provider's discovery document and fails if it cannot.
 - Changes apply without a restart.
@@ -135,7 +140,7 @@ Each user has one role. A role is a list of permission strings. Each route names
 | `notifications:manage` | create, edit, delete, send test |
 | `users:get` / `users:manage` | read / manage users and their sessions |
 | `roles:get` / `roles:manage` | read / manage roles |
-| `settings:get` / `settings:manage` | read / change SSO settings (PR 2) |
+| `settings:get` | read SSO settings (PR 2). Only a Super Admin can change them |
 
 - Any signed-in user can read statuspages, services, incidents and maintenances, and edit their own profile.
 - Three roles are created at setup: `Super Admin`, `Member` (`views:*`, `notifications:*`) and `Viewer` (`views:get`). Member and Viewer are ordinary roles that can be edited or deleted.

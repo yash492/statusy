@@ -828,6 +828,105 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/settings/oidc:
+    get:
+      operationId: getOidcSettings
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OIDCSettings'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      operationId: updateOidcSettings
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OIDCSettings'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OIDCSettingsRequest'
   /api/statuspages:
     get:
       operationId: listStatuspages
@@ -2957,6 +3056,71 @@ components:
         has_password:
           type: boolean
       description: The signed-in user
+    OIDCSettings:
+      type: object
+      required:
+        - enabled
+        - provider_name
+        - provider_url
+        - client_id
+        - client_secret_set
+        - redirect_url
+        - auto_create_users
+        - allowed_domains
+      properties:
+        enabled:
+          type: boolean
+        provider_name:
+          type: string
+        provider_url:
+          type: string
+        client_id:
+          type: string
+        client_secret_set:
+          type: boolean
+        redirect_url:
+          type: string
+        auto_create_users:
+          type: boolean
+        default_role_id:
+          type: integer
+          description: Absent if there is no role to give
+        allowed_domains:
+          type: array
+          items:
+            type: string
+    OIDCSettingsRequest:
+      type: object
+      required:
+        - enabled
+        - provider_name
+        - provider_url
+        - client_id
+        - redirect_url
+        - auto_create_users
+        - allowed_domains
+      properties:
+        enabled:
+          type: boolean
+        provider_name:
+          type: string
+        provider_url:
+          type: string
+        client_id:
+          type: string
+        client_secret:
+          type: string
+          description: Absent or blank keeps the current one
+        redirect_url:
+          type: string
+        auto_create_users:
+          type: boolean
+        default_role_id:
+          type: integer
+        allowed_domains:
+          type: array
+          items:
+            type: string
     PaginatedViewNotifications:
       type: object
       required:
