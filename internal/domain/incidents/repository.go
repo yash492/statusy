@@ -47,6 +47,7 @@ type IncidentByServiceResult struct {
 	Link              string
 	ProviderCreatedAt time.Time
 	TotalCount        int64
+	ResolvedAt        *time.Time
 }
 
 type IncidentUpdateParams struct {
@@ -89,6 +90,7 @@ type Repository interface {
 	SaveAll(ctx context.Context, params []IncidentParams) ([]IncidentResult, error)
 	GetByService(ctx context.Context, params IncidentByServiceParams) ([]IncidentByServiceResult, error)
 	UpdateResolutionStatus(ctx context.Context, serviceIDs []uint) error
+	GetByID(ctx context.Context, id uint) (Detail, error)
 }
 
 type UpdatesRepository interface {

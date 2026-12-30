@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/yash492/statusy/internal/domain/components"
+	"github.com/yash492/statusy/internal/domain/services"
 	"github.com/yash492/statusy/internal/domain/views"
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
 )
@@ -17,6 +19,18 @@ func optionalID(id *uint) *int {
 }
 
 func serviceRef(s views.ServiceRef) api.ServiceRef {
+	return api.ServiceRef{Id: int(s.ID), Name: s.Name, Slug: s.Slug}
+}
+
+func affectedComponents(affected []components.Affected) []api.AffectedComponent {
+	result := make([]api.AffectedComponent, 0, len(affected))
+	for _, c := range affected {
+		result = append(result, api.AffectedComponent{Id: int(c.ID), Name: c.Name, GroupName: c.GroupName})
+	}
+	return result
+}
+
+func detailServiceRef(s services.Ref) api.ServiceRef {
 	return api.ServiceRef{Id: int(s.ID), Name: s.Name, Slug: s.Slug}
 }
 
@@ -71,6 +85,36 @@ func (h Handler) GetViewServiceStatus(ctx context.Context, request api.GetViewSe
 	}
 	for _, d := range result.Days {
 		resp.Days = append(resp.Days, api.HistoryDay{Date: d.Date.Format(time.DateOnly), Status: d.Status})
+	}
+	return resp, nil
+}
+
+// (GET /incidents/{incidentId})
+func (h Handler) GetIncident(ctx context.Context, request api.GetIncidentRequestObject) (api.GetIncidentResponseObject, error) {
+	result, err := h.GetIncidentCmd.Execute(ctx, uint(request.IncidentId))
+	if err != nil {
+		return nil, err
+	}
+
+	resp := api.GetIncident200JSONResponse{
+		Id:                int(result.ID),
+		Title:             result.Title,
+		Status:            result.Status,
+		Impact:            result.Impact,
+		IncidentUrl:       result.Link,
+		ProviderCreatedAt: result.ProviderCreatedAt,
+		ResolvedAt:        result.ResolvedAt,
+		Service:           detailServiceRef(result.Service),
+		Updates:           make([]api.TimelineUpdate, 0, len(result.Updates)),
+		Components:        affectedComponents(result.Components),
+	}
+	for _, u := range result.Updates {
+		resp.Updates = append(resp.Updates, api.TimelineUpdate{
+			Status:         u.Status,
+			ProviderStatus: u.ProviderStatus,
+			Description:    u.Description,
+			StatusTime:     u.StatusTime,
+		})
 	}
 	return resp, nil
 }
