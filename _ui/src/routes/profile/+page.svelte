@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { api, errorMessage, type Session } from '#lib/api.js';
 	import PasswordForm from '#lib/components/app/profile/PasswordForm.svelte';
+	import TotpCard from '#lib/components/app/profile/TotpCard.svelte';
 	import ConfirmDialog from '#lib/components/app/shared/ConfirmDialog.svelte';
 	import FormError from '#lib/components/app/shared/FormError.svelte';
 	import LoadState from '#lib/components/app/shared/LoadState.svelte';
@@ -54,7 +55,7 @@
 	}
 </script>
 
-<Page title="Profile" description="Your account, password and sessions.">
+<Page title="Profile" description="Your account, sign-in methods and sessions.">
 	<Card.Root>
 		<Card.Header>
 			<Card.Title><h2>Account</h2></Card.Title>
@@ -96,6 +97,10 @@
 				</div>
 			</Card.Content>
 		</Card.Root>
+	{/if}
+
+	{#if session.me?.has_password && status.data?.password_login_enabled}
+		<TotpCard />
 	{/if}
 
 	<Card.Root>

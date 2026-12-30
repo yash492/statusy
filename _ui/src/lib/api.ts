@@ -18,6 +18,7 @@ export type Me = {
 	role: RoleRef;
 	permissions: Permission[];
 	has_password: boolean;
+	totp_enabled: boolean;
 	method: 'password' | 'oidc';
 };
 
@@ -26,6 +27,9 @@ export type AuthStatus = {
 	password_login_enabled: boolean;
 	oidc: { enabled: boolean; provider_name: string };
 };
+
+/** A password login either finishes, or asks for a code from an authenticator app. */
+export type LoginResult = Me | { two_factor_required: true };
 
 export type OidcSettings = {
 	enabled: boolean;
@@ -54,6 +58,7 @@ export type User = {
 	loggedin_at?: string;
 	created_at: string;
 	has_password: boolean;
+	totp_enabled: boolean;
 };
 
 export type UserInput = {
@@ -278,7 +283,9 @@ export const api = {
 	setup: (body: { name: string; email: string; password: string }) =>
 		request<Me>('POST', '/auth/setup', { body, allow401: true }),
 	login: (body: { email: string; password: string }) =>
-		request<Me>('POST', '/auth/login', { body, allow401: true }),
+		request<LoginResult>('POST', '/auth/login', { body, allow401: true }),
+	loginCode: (code: string) =>
+		request<Me>('POST', '/auth/login/totp', { body: { code }, allow401: true }),
 	logout: () => request<void>('POST', '/auth/logout', { allow401: true }),
 
 	profile: () => request<Me>('GET', '/profile', { allow401: true }),
@@ -290,12 +297,23 @@ export const api = {
 	endMySession: (id: string) =>
 		request<void>('DELETE', `/profile/sessions/${encodeURIComponent(id)}`),
 
+	beginTotp: (current_password: string) =>
+		request<{ secret: string; otpauth_url: string }>('POST', '/profile/totp', {
+			body: { current_password },
+			allow401: true
+		}),
+	confirmTotp: (code: string) =>
+		request<void>('POST', '/profile/totp/confirm', { body: { code }, allow401: true }),
+	disableTotp: (current_password: string) =>
+		request<void>('DELETE', '/profile/totp', { body: { current_password }, allow401: true }),
+
 	oidcSettings: () => request<OidcSettings>('GET', '/settings/oidc'),
 	saveOidcSettings: (body: OidcSettingsInput) =>
 		request<OidcSettings>('PUT', '/settings/oidc', { body }),
 
 	users: () => request<{ users: User[] }>('GET', '/users'),
 	createUser: (body: UserInput) => request<User>('POST', '/users', { body }),
+	resetSignIn: (id: number) => request<void>('DELETE', `/users/${id}/sign-in-methods`),
 	updateUser: (id: number, body: UserInput) => request<User>('PUT', `/users/${id}`, { body }),
 	deleteUser: (id: number) => request<void>('DELETE', `/users/${id}`),
 	userSessions: (id: number) => request<{ sessions: Session[] }>('GET', `/users/${id}/sessions`),

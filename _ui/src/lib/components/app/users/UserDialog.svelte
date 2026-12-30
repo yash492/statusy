@@ -174,7 +174,7 @@
 				<!-- Your own password is changed on the profile page, which keeps you signed in. -->
 				{#if isSelf}
 					<p class="text-sm text-muted-foreground">
-						Change your password on
+						Change your password and sign-in methods on
 						<a class="underline" href={resolve('/profile')} onclick={onclose}>your profile</a>.
 					</p>
 				{:else if !passwordsOff}
