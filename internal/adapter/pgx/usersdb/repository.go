@@ -132,7 +132,7 @@ func (r *PostgresUsersRepository) Setup(ctx context.Context, user users.User, pa
 		}
 
 		user.Role.ID = roles.SuperAdminID
-		return insertUser(ctx, tx, &user, password)
+		return insertUser(ctx, tx, &user, &password)
 	})
 	if err != nil {
 		return users.User{}, userError(err, "failed to set up")
@@ -187,22 +187,42 @@ func (r *PostgresUsersRepository) RecordLogin(ctx context.Context, id int) error
 }
 
 func (r *PostgresUsersRepository) List(ctx context.Context) ([]users.User, error) {
-	return r.query(ctx, 0)
+	return r.query(ctx, userFilter{})
 }
 
 func (r *PostgresUsersRepository) Get(ctx context.Context, id int) (users.User, error) {
-	found, err := r.query(ctx, id)
+	if id == 0 {
+		return users.User{}, apperrors.NotFoundError("user not found", nil)
+	}
+	return r.one(ctx, userFilter{id: id})
+}
+
+func (r *PostgresUsersRepository) GetByEmail(ctx context.Context, email string) (users.User, error) {
+	if email == "" {
+		return users.User{}, apperrors.NotFoundError("user not found", nil)
+	}
+	return r.one(ctx, userFilter{email: email})
+}
+
+// userFilter narrows a user query; zero fields match everyone.
+type userFilter struct {
+	id    int
+	email string
+}
+
+func (r *PostgresUsersRepository) one(ctx context.Context, f userFilter) (users.User, error) {
+	found, err := r.query(ctx, f)
 	if err != nil {
 		return users.User{}, err
 	}
-	if id == 0 || len(found) == 0 {
+	if len(found) == 0 {
 		return users.User{}, apperrors.NotFoundError("user not found", nil)
 	}
 	return found[0], nil
 }
 
-func (r *PostgresUsersRepository) query(ctx context.Context, id int) ([]users.User, error) {
-	rows, err := r.db.Query(ctx, getUsersQuery, pgx.NamedArgs{"id": id})
+func (r *PostgresUsersRepository) query(ctx context.Context, f userFilter) ([]users.User, error) {
+	rows, err := r.db.Query(ctx, getUsersQuery, pgx.NamedArgs{"id": f.id, "email": f.email})
 	if err != nil {
 		return nil, apperrors.InternalError("failed to query users", err)
 	}
@@ -219,7 +239,7 @@ func (r *PostgresUsersRepository) query(ctx context.Context, id int) ([]users.Us
 	return result, nil
 }
 
-func (r *PostgresUsersRepository) Create(ctx context.Context, user users.User, password string) (users.User, error) {
+func (r *PostgresUsersRepository) Create(ctx context.Context, user users.User, password *string) (users.User, error) {
 	if err := insertUser(ctx, r.db, &user, password); err != nil {
 		return users.User{}, userError(err, "failed to create user")
 	}
@@ -230,7 +250,7 @@ type queryRower interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func insertUser(ctx context.Context, db queryRower, user *users.User, password string) error {
+func insertUser(ctx context.Context, db queryRower, user *users.User, password *string) error {
 	return db.QueryRow(ctx, insertUserQuery, pgx.NamedArgs{
 		"email":    user.Email,
 		"name":     user.Name,

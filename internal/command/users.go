@@ -6,6 +6,7 @@ import (
 
 	"github.com/yash492/statusy/internal/common/apperrors"
 	"github.com/yash492/statusy/internal/domain/roles"
+	"github.com/yash492/statusy/internal/domain/signin"
 	"github.com/yash492/statusy/internal/domain/users"
 )
 
@@ -15,10 +16,11 @@ type UsersCmd struct {
 	users    users.Repository
 	roles    roles.Repository
 	sessions users.SessionRepository
+	settings signin.Repository
 }
 
-func NewUsersCmd(lg *slog.Logger, repo users.Repository, rolesRepo roles.Repository, sessions users.SessionRepository) UsersCmd {
-	return UsersCmd{lg: lg, users: repo, roles: rolesRepo, sessions: sessions}
+func NewUsersCmd(lg *slog.Logger, repo users.Repository, rolesRepo roles.Repository, sessions users.SessionRepository, settings signin.Repository) UsersCmd {
+	return UsersCmd{lg: lg, users: repo, roles: rolesRepo, sessions: sessions, settings: settings}
 }
 
 type UserParams struct {
@@ -43,10 +45,16 @@ func (c UsersCmd) Create(ctx context.Context, actor users.User, p UserParams) (u
 		return users.User{}, err
 	}
 	if p.Password == nil {
-		return users.User{}, apperrors.InvalidInputError("password is required", nil)
+		settings, err := c.settings.OIDC(ctx)
+		if err != nil {
+			return users.User{}, err
+		}
+		if !settings.Enabled {
+			return users.User{}, apperrors.InvalidInputError("password is required", nil)
+		}
 	}
 	c.lg.InfoContext(ctx, "creating user", slog.Int("by", actor.ID), slog.Int("role_id", user.Role.ID))
-	return c.users.Create(ctx, user, *p.Password)
+	return c.users.Create(ctx, user, p.Password)
 }
 
 func (c UsersCmd) Update(ctx context.Context, actor users.User, id int, p UserParams) (users.User, error) {

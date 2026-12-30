@@ -10,15 +10,20 @@ import (
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
 )
 
-const methodPassword = "password"
-
 // (GET /api/auth/status)
 func (h Handler) GetAuthStatus(ctx context.Context, _ api.GetAuthStatusRequestObject) (api.GetAuthStatusResponseObject, error) {
 	required, err := h.AccountCmd.SetupRequired(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return api.GetAuthStatus200JSONResponse{SetupRequired: required}, nil
+	settings, err := h.SSOCmd.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetAuthStatus200JSONResponse{
+		SetupRequired: required,
+		Oidc:          api.OIDCStatus{Enabled: settings.Enabled, ProviderName: settings.ProviderName},
+	}, nil
 }
 
 // (POST /api/auth/setup)
@@ -31,7 +36,7 @@ func (h Handler) Setup(ctx context.Context, request api.SetupRequestObject) (api
 	if err != nil {
 		return nil, err
 	}
-	if err := h.signIn(ctx, user); err != nil {
+	if err := h.signIn(ctx, user, users.MethodPassword); err != nil {
 		return nil, err
 	}
 	return api.Setup200JSONResponse(toMe(user)), nil
@@ -43,15 +48,15 @@ func (h Handler) Login(ctx context.Context, request api.LoginRequestObject) (api
 	if err != nil {
 		return nil, err
 	}
-	if err := h.signIn(ctx, user); err != nil {
+	if err := h.signIn(ctx, user, users.MethodPassword); err != nil {
 		return nil, err
 	}
 	return api.Login200JSONResponse(toMe(user)), nil
 }
 
-func (h Handler) signIn(ctx context.Context, user users.User) error {
+func (h Handler) signIn(ctx context.Context, user users.User, method string) error {
 	req := current(ctx)
-	return h.Sessions.Create(req.w, req.r, user.ID, methodPassword)
+	return h.Sessions.Create(req.w, req.r, user.ID, method)
 }
 
 // (POST /api/auth/logout)

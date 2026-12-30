@@ -40,3 +40,9 @@ type CurrentSession struct {
 	ID     string
 	UserID int
 }
+
+// How a session signed in.
+const (
+	MethodPassword = "password"
+	MethodOIDC     = "oidc"
+)

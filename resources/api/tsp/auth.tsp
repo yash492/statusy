@@ -68,6 +68,12 @@ model RoleList {
 
 model AuthStatus {
   setup_required: boolean;
+  oidc: OIDCStatus;
+}
+
+model OIDCStatus {
+  enabled: boolean;
+  provider_name: string;
 }
 
 model SetupRequest {
@@ -93,7 +99,9 @@ model ChangePasswordRequest {
 model CreateUserRequest {
   name: string;
   email: string;
-  password: string;
+
+  @doc("Required unless SSO is enabled")
+  password?: string;
   role_id: integer;
   status: "enabled" | "disabled";
 }
@@ -206,6 +214,11 @@ op updateRole(@path roleId: integer, @body body: RoleRequest): Role | StandardEr
 @route("/roles/{roleId}")
 op deleteRole(@path roleId: integer): void | StandardErrors;
 
+model RedirectResponse {
+  @statusCode statusCode: 302;
+  @header("Location") location: string;
+}
+
 model OIDCSettings {
   enabled: boolean;
   provider_name: string;
@@ -235,6 +248,16 @@ model OIDCSettingsRequest {
   default_role_id?: integer;
   allowed_domains: string[];
 }
+
+@doc("Start an SSO sign-in")
+@get
+@route("/auth/oidc/login")
+op oidcLogin(@query next?: string): RedirectResponse | StandardErrors;
+
+@doc("Where the provider sends the browser back")
+@get
+@route("/auth/oidc/callback")
+op oidcCallback(@query code?: string, @query state?: string, @query error?: string): RedirectResponse | StandardErrors;
 
 @get
 @route("/settings/oidc")

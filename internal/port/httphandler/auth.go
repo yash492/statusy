@@ -37,6 +37,10 @@ var routePermissions = map[string]string{
 	"POST /api/auth/login":  public,
 	"POST /api/auth/logout": signedIn,
 
+	// Ways of signing in, so public by nature.
+	"GET /api/auth/oidc/login":    public,
+	"GET /api/auth/oidc/callback": public,
+
 	"GET /api/settings/oidc": roles.SettingsGet,
 	"PUT /api/settings/oidc": superAdmin,
 

@@ -112,9 +112,11 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 		return ServerApplication{}, fmt.Errorf("failed to set up the session store: %w", err)
 	}
 	handler := httphandler.Handler{
+		Logger:                              lg,
 		AccountCmd:                          command.NewAccountCmd(lg, usersRepo, usersRepo.Sessions()),
-		UsersCmd:                            command.NewUsersCmd(lg, usersRepo, rolesRepo, usersRepo.Sessions()),
-		SSOCmd:                              command.NewSSOCmd(lg, rolesRepo, settingsRepo, oidc.New()),
+		UsersCmd:                            command.NewUsersCmd(lg, usersRepo, rolesRepo, usersRepo.Sessions(), settingsRepo),
+		SSOCmd:                              command.NewSSOCmd(lg, usersRepo, rolesRepo, settingsRepo, oidc.New()),
+		SecureCookies:                       deps.auth.SecureCookies,
 		RolesCmd:                            command.NewRolesCmd(lg, rolesRepo),
 		Sessions:                            sessions,
 		ListStatuspageCmd:                   command.NewListStatuspageCmd(lg, servicesRepo),
@@ -289,7 +291,7 @@ func (l *CustomLogFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {
 	return &CustomLogEntry{
 		Logger: l.Logger.With(
 			"path",
-			r.RequestURI,
+			loggedURI(r),
 			"method",
 			r.Method,
 			"request_id",
@@ -297,6 +299,14 @@ func (l *CustomLogFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {
 		),
 	}
 
+}
+
+// loggedURI leaves out the SSO callback's query, which carries the code.
+func loggedURI(r *http.Request) string {
+	if strings.HasPrefix(r.URL.Path, "/api/auth/oidc/") {
+		return r.URL.Path
+	}
+	return r.RequestURI
 }
 
 type CustomLogEntry struct {

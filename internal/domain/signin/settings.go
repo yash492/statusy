@@ -24,7 +24,24 @@ type Repository interface {
 	SaveOIDC(ctx context.Context, settings OIDC) error
 }
 
+// Flow is what ties a provider's answer to the browser that asked.
+type Flow struct {
+	State    string
+	Nonce    string
+	Verifier string
+}
+
+// Identity is who the provider says signed in.
+type Identity struct {
+	Email         string
+	EmailVerified bool
+	Name          string
+}
+
 type Provider interface {
 	// Check fetches the provider's discovery document.
 	Check(ctx context.Context, providerURL string) error
+	AuthURL(ctx context.Context, settings OIDC, flow Flow) (string, error)
+	// Exchange trades the code for a verified identity.
+	Exchange(ctx context.Context, settings OIDC, flow Flow, code string) (Identity, error)
 }
