@@ -19,6 +19,9 @@ model Incident {
 
   @doc("Timestamp when the incident was created by the provider")
   provider_created_at: utcDateTime;
+
+  @doc("Time of the resolving update; absent while open")
+  resolved_at?: utcDateTime;
 }
 
 model ScheduledMaintenance {
@@ -105,3 +108,40 @@ op scheduledMaintenanceByStatuspage(
   @query(#{ explode: true })
   component_group_ids?: integer[],
 ): StatuspageScheduledMaintenances | StandardErrors;
+
+model TimelineUpdate {
+  status: string;
+  provider_status: string;
+  description: string;
+  status_time: utcDateTime;
+}
+
+model AffectedComponent {
+  id: integer;
+  name: string;
+  group_name?: string;
+}
+
+model IncidentDetail {
+  id: integer;
+  title: string;
+  status: string;
+  impact?: string;
+  incident_url: string;
+  provider_created_at: utcDateTime;
+  resolved_at?: utcDateTime;
+  service: ServiceRef;
+
+  @doc("Newest first")
+  updates: TimelineUpdate[];
+
+  components: AffectedComponent[];
+}
+
+@doc("Get one incident with its timeline")
+@get
+@route("/incidents/{incidentId}")
+op getIncident(
+  @path
+  incidentId: integer,
+): IncidentDetail | StandardErrors;

@@ -75,7 +75,7 @@ func TestViewScreens(t *testing.T) {
 		return id
 	}
 	resolvedAt := ago(10*day - time.Hour)
-	incident(alpha, "past", watched, true,
+	past := incident(alpha, "past", watched, true,
 		update{"investigating", ago(10 * day)}, update{"resolved", resolvedAt}, update{"postmortem", ago(8 * day)})
 	open := incident(alpha, "open", watched, false, update{"investigating", ago(time.Hour)})
 	incident(alpha, "filtered", ignored, false, update{"investigating", ago(time.Minute)})
@@ -130,7 +130,29 @@ func TestViewScreens(t *testing.T) {
 	admin.expect(404, "GET", fmt.Sprintf("/api/views/v1/services/%d/status", outside), nil)
 	admin.expect(404, "GET", "/api/views/nope/overview", nil)
 
+	history := list(admin.expect(200, "GET", "/api/statuspages/alpha/incidents", nil).json(t)["incidents"])
+	require.Len(t, history, 3)
+	for _, i := range history {
+		if int(i["id"].(float64)) == past {
+			got, err := time.Parse(time.RFC3339, i["resolved_at"].(string))
+			require.NoError(t, err)
+			assert.True(t, got.Equal(resolvedAt), got)
+		} else {
+			assert.NotContains(t, i, "resolved_at")
+		}
+	}
+
+	detail := admin.expect(200, "GET", fmt.Sprintf("/api/incidents/%d", past), nil).json(t)
+	assert.Equal(t, "postmortem", detail["status"])
+	assert.NotEmpty(t, detail["resolved_at"])
+	assert.NotContains(t, detail, "impact")
+	assert.Equal(t, "update 2", list(detail["updates"])[0]["description"])
+	components := list(detail["components"])
+	require.Len(t, components, 1)
+	assert.Equal(t, "Core", components[0]["group_name"])
+
 	for _, id := range []string{"999999", "99999999999", "-1"} {
+		admin.expect(404, "GET", "/api/incidents/"+id, nil)
 		admin.expect(404, "GET", "/api/views/v1/services/"+id+"/status", nil)
 	}
 }

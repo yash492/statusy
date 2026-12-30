@@ -41,6 +41,7 @@ type Handler struct {
 	Sessions                            SessionStore
 	GetViewOverviewCmd                  command.GetViewOverviewCmd
 	GetViewServiceStatusCmd             command.GetViewServiceStatusCmd
+	GetIncidentCmd                      command.GetIncidentCmd
 }
 
 // (GET /statuspages)
@@ -134,6 +135,7 @@ func (h Handler) IncidentByStatuspage(ctx context.Context, request api.IncidentB
 			Status:            incident.Status,
 			ProviderCreatedAt: incident.ProviderCreatedAt,
 			IncidentUrl:       incident.Link,
+			ResolvedAt:        incident.ResolvedAt,
 		})
 	}
 

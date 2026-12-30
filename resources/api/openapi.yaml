@@ -210,6 +210,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/incidents/{incidentId}:
+    get:
+      operationId: getIncident
+      description: Get one incident with its timeline
+      parameters:
+        - name: incidentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/profile:
     get:
       operationId: getProfile
@@ -2580,6 +2633,18 @@ components:
           items:
             type: integer
           description: List of specific component group IDs to include (ignored if include_all_components is true)
+    AffectedComponent:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        group_name:
+          type: string
     AuthStatus:
       type: object
       required:
@@ -2760,6 +2825,49 @@ components:
           type: string
           format: date-time
           description: Timestamp when the incident was created by the provider
+        resolved_at:
+          type: string
+          format: date-time
+          description: Time of the resolving update; absent while open
+    IncidentDetail:
+      type: object
+      required:
+        - id
+        - title
+        - status
+        - incident_url
+        - provider_created_at
+        - service
+        - updates
+        - components
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        impact:
+          type: string
+        incident_url:
+          type: string
+        provider_created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: string
+          format: date-time
+        service:
+          $ref: '#/components/schemas/ServiceRef'
+        updates:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineUpdate'
+          description: Newest first
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/AffectedComponent'
     LoginRequest:
       type: object
       required:
@@ -3077,6 +3185,23 @@ components:
           $ref: '#/components/schemas/Statuspage'
         total_count:
           type: integer
+    TimelineUpdate:
+      type: object
+      required:
+        - status
+        - provider_status
+        - description
+        - status_time
+      properties:
+        status:
+          type: string
+        provider_status:
+          type: string
+        description:
+          type: string
+        status_time:
+          type: string
+          format: date-time
     UpcomingMaintenance:
       type: object
       required:
