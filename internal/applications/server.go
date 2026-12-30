@@ -134,6 +134,7 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 		GetViewNotificationsCmd:             command.NewGetViewNotificationsHandler(lg, notificationsRepo, viewsRepo),
 		EditViewNotificationCmd:             command.NewEditViewNotificationHandler(lg, notificationsRepo, viewsRepo),
 		DeleteViewNotificationCmd:           command.NewDeleteViewNotificationHandler(lg, notificationsRepo, viewsRepo),
+		GetViewOverviewCmd:                  command.NewGetViewOverviewCmd(viewsRepo),
 	}
 	return ServerApplication{
 		HttpHandler: handler,

@@ -39,6 +39,7 @@ type Handler struct {
 	UsersCmd                            command.UsersCmd
 	RolesCmd                            command.RolesCmd
 	Sessions                            SessionStore
+	GetViewOverviewCmd                  command.GetViewOverviewCmd
 }
 
 // (GET /statuspages)

@@ -436,3 +436,43 @@ op deleteViewNotification(
   @path
   notificationId: integer,
 ): void | StandardErrors;
+
+model ServiceRef {
+  id: integer;
+  name: string;
+  slug: string;
+}
+
+model ActiveIncident {
+  id: integer;
+  title: string;
+  status: string;
+  started_at: utcDateTime;
+  service: ServiceRef;
+}
+
+model UpcomingMaintenance {
+  id: integer;
+  title: string;
+  status: string;
+  starts_at: utcDateTime;
+  ends_at: utcDateTime;
+  service: ServiceRef;
+}
+
+model ViewOverview {
+  total_count: integer;
+  up_count: integer;
+  down_count: integer;
+  active_incidents: ActiveIncident[];
+  upcoming_maintenances: UpcomingMaintenance[];
+}
+
+@doc("Summary of a view: counts, active incidents and upcoming maintenances")
+@get
+@route("/views/{publicId}/overview")
+op getViewOverview(
+  @doc("The view public ID")
+  @path
+  publicId: string,
+): ViewOverview | StandardErrors;
