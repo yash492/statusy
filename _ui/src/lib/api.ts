@@ -62,6 +62,59 @@ export type Role = {
 export type View = { name: string; public_id: string; description: string; is_default: boolean };
 export type ViewInput = { name: string; description: string };
 
+export type ServiceRef = { id: number; name: string; slug: string };
+
+export type ViewIncident = {
+	id: number;
+	title: string;
+	status: string;
+	started_at: string;
+	service: ServiceRef;
+};
+
+export type ViewMaintenance = {
+	id: number;
+	title: string;
+	status: string;
+	starts_at: string;
+	ends_at: string;
+	service: ServiceRef;
+};
+
+export type ViewOverview = {
+	total_count: number;
+	up_count: number;
+	down_count: number;
+	active_incidents: ViewIncident[];
+	upcoming_maintenances: ViewMaintenance[];
+};
+
+export type ViewServiceConfig = {
+	include_all_components: boolean;
+	monitor_incidents: boolean;
+	monitor_scheduled_maintenances: boolean;
+	component_ids?: number[];
+	component_group_ids?: number[];
+};
+
+export type ViewServiceRow = ViewServiceConfig &
+	ServiceRef & {
+		status: 'up' | 'down';
+		last_incident: string;
+		upcoming_maintenance: string;
+		uptime_90d: number;
+		last_incident_id?: number;
+		upcoming_maintenance_id?: number;
+		last_incident_started_at?: string;
+	};
+
+export type ViewServicePage = {
+	services: ViewServiceRow[];
+	total_count: number;
+	up_count: number;
+	down_count: number;
+};
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -91,6 +144,16 @@ const fallbackMessages: Record<number, string> = {
 	403: "You don't have permission to do that.",
 	429: 'Too many attempts. Wait a minute and try again.'
 };
+
+function query(params: Record<string, string | number | number[] | undefined>): string {
+	const search = new URLSearchParams();
+	for (const [key, value] of Object.entries(params)) {
+		for (const item of [value].flat()) {
+			if (item !== undefined && item !== '') search.append(key, String(item));
+		}
+	}
+	return search.size ? `?${search}` : '';
+}
 
 const view = (id: string) => `/views/${encodeURIComponent(id)}`;
 
@@ -159,7 +222,13 @@ export const api = {
 	createView: (body: ViewInput) => request<View>('POST', '/views', { body }),
 	updateView: (id: string, body: ViewInput & { is_default: boolean }) =>
 		request<View>('PUT', view(id), { body }),
-	deleteView: (id: string) => request<void>('DELETE', view(id))
+	deleteView: (id: string) => request<void>('DELETE', view(id)),
+
+	overview: (id: string) => request<ViewOverview>('GET', `${view(id)}/overview`),
+	viewServices: (id: string, params: { page_number?: number; search?: string } = {}) =>
+		request<ViewServicePage>('GET', `${view(id)}/view-services${query(params)}`),
+	removeViewService: (id: string, serviceId: number) =>
+		request<void>('DELETE', `${view(id)}/services/${serviceId}`)
 };
 
 export function errorMessage(error: unknown): string {

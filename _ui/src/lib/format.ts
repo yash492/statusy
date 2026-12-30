@@ -11,3 +11,15 @@ export function passwordProblem(password: string): string {
 	if (bytes > 72) return 'Use 72 characters or fewer.';
 	return '';
 }
+
+/** Turns a status such as `in_progress` into `In progress`. */
+export function statusLabel(status: string): string {
+	const words = status.replaceAll('_', ' ');
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function monogram(name: string): string {
+	const words = name.split(/\s+/).filter(Boolean);
+	const letters = words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2);
+	return letters.toUpperCase();
+}

@@ -1,11 +1,184 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import MoreHorizontal from '@lucide/svelte/icons/more-horizontal';
+	import Search from '@lucide/svelte/icons/search';
+	import { toast } from 'svelte-sonner';
+	import { api, type ViewServiceRow } from '#lib/api.js';
+	import ConfirmDialog from '#lib/components/app/shared/ConfirmDialog.svelte';
+	import FormError from '#lib/components/app/shared/FormError.svelte';
+	import LoadState from '#lib/components/app/shared/LoadState.svelte';
+	import Monogram from '#lib/components/app/views/Monogram.svelte';
+	import Pager from '#lib/components/app/views/Pager.svelte';
+	import StatusDot from '#lib/components/app/views/StatusDot.svelte';
 	import ViewHeader from '#lib/components/app/views/ViewHeader.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as Empty from '#lib/components/ui/empty/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { poll } from '#lib/poll.js';
+	import { resource } from '#lib/resource.svelte.js';
+	import { can } from '#lib/session.svelte.js';
 	import { views } from '#lib/views.svelte.js';
 
 	// The layout remounts this page when the view changes, and only renders it once the view is known.
 	const viewId = page.params.viewId!;
 	const view = $derived(views.data!.find((v) => v.public_id === viewId)!);
+	const PAGE_SIZE = 20;
+
+	let search = $state('');
+	let pageNumber = $state(1);
+	let removing = $state<ViewServiceRow>();
+
+	const overview = resource(() => api.overview(viewId));
+	const services = resource(async () => {
+		const get = () => api.viewServices(viewId, { page_number: pageNumber, search: search.trim() });
+		const result = await get();
+		// The last service on the last page was removed: go back to the new last page.
+		if (result.services.length || pageNumber === 1) return result;
+		pageNumber = Math.max(1, Math.ceil(result.total_count / PAGE_SIZE));
+		return get();
+	});
+	onMount(() =>
+		poll(() => {
+			void overview.reload();
+			void services.reload();
+		})
+	);
+
+	let searchTimer: ReturnType<typeof setTimeout>;
+	function onSearch() {
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => {
+			pageNumber = 1;
+			void services.reload();
+		}, 250);
+	}
+
+	function goToPage(next: number) {
+		pageNumber = next;
+		void services.reload();
+	}
+
+	async function remove(service: ViewServiceRow) {
+		await api.removeViewService(viewId, service.id);
+		toast.success(`${service.name} removed.`);
+		void overview.reload();
+		void services.reload();
+	}
 </script>
 
-<ViewHeader {view} />
+<ViewHeader {view}>
+	{#snippet pill()}
+		{#if overview.data?.total_count}
+			{@const { down_count, up_count, total_count } = overview.data}
+			<Badge variant={down_count ? 'destructive' : 'outline'}>
+				{down_count ? `${down_count} down · ` : ''}{up_count} of {total_count} up
+			</Badge>
+		{/if}
+	{/snippet}
+</ViewHeader>
+
+{#if overview.data && overview.data.total_count === 0}
+	<Empty.Root class="border">
+		<Empty.Header>
+			<Empty.Title>No services yet</Empty.Title>
+			<Empty.Description>
+				{can('views:manage')
+					? 'Add the providers this view depends on.'
+					: 'Nothing has been added to this view yet.'}
+				<span class="sm:hidden">Services are added from a computer.</span>
+			</Empty.Description>
+		</Empty.Header>
+	</Empty.Root>
+{:else}
+	{#if overview.error}
+		<LoadState error={overview.error} onretry={overview.reload} />
+	{/if}
+
+	<div class="relative sm:max-w-xs">
+		<Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+		<Input
+			type="search"
+			class="pl-9"
+			placeholder="Search services"
+			aria-label="Search services"
+			bind:value={search}
+			oninput={onSearch}
+		/>
+	</div>
+
+	{#if !services.data}
+		<LoadState error={services.error} onretry={services.reload} />
+	{:else}
+		<FormError message={services.error} />
+		<ul class="divide-y rounded-xl border">
+			{#each services.data.services as service (service.id)}
+				<li class="flex items-center gap-2 pr-2">
+					<div class="flex min-w-0 flex-1 items-center gap-3 p-3">
+						<Monogram name={service.name} />
+						<span class="min-w-0 flex-1">
+							<span class="block truncate font-medium">{service.name}</span>
+							{#if service.monitor_incidents && service.last_incident}
+								<span class="block truncate text-sm text-destructive">{service.last_incident}</span>
+							{:else if service.monitor_scheduled_maintenances && service.upcoming_maintenance}
+								<span class="block truncate text-sm text-muted-foreground">
+									{service.upcoming_maintenance}
+								</span>
+							{/if}
+						</span>
+						<StatusDot status={service.status} />
+						<span class="hidden w-20 text-right font-mono text-sm text-muted-foreground sm:block">
+							{service.uptime_90d.toFixed(2)}%
+						</span>
+					</div>
+					{#if can('views:manage')}
+						<div class="hidden sm:block">
+							<DropdownMenu.Root>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label="Actions for {service.name}"
+											{...props}
+										>
+											<MoreHorizontal />
+										</Button>
+									{/snippet}
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Content align="end">
+									<DropdownMenu.Item variant="destructive" onSelect={() => (removing = service)}>
+										Remove from view
+									</DropdownMenu.Item>
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>
+						</div>
+					{/if}
+				</li>
+			{:else}
+				<li class="p-6 text-center text-sm text-muted-foreground">
+					No services match “{search}”.
+				</li>
+			{/each}
+		</ul>
+		<Pager
+			page={pageNumber}
+			size={PAGE_SIZE}
+			total={services.data.total_count}
+			onchange={goToPage}
+		/>
+	{/if}
+{/if}
+
+{#if removing}
+	{@const service = removing}
+	<ConfirmDialog
+		title="Remove {service.name} from {view.name}?"
+		description="Its incident history is kept."
+		action="Remove"
+		onconfirm={() => remove(service)}
+		onclose={() => (removing = undefined)}
+	/>
+{/if}
