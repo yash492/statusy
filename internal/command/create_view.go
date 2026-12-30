@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	"github.com/yash492/statusy/internal/common/apperrors"
 	"github.com/yash492/statusy/internal/domain/views"
@@ -26,8 +27,8 @@ func NewCreateViewCmd(lg *slog.Logger, viewsRepo views.Repository) CreateViewCmd
 }
 
 func (c CreateViewCmd) Execute(ctx context.Context, params CreateViewParams) (views.View, error) {
-	if params.Name == "" {
-		return views.View{}, apperrors.ConflictError("view name cannot be empty", nil)
+	if strings.TrimSpace(params.Name) == "" {
+		return views.View{}, apperrors.InvalidInputError("view name cannot be empty", nil)
 	}
 
 	view := views.View{
