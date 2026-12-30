@@ -21,7 +21,6 @@ import (
 	"github.com/yash492/statusy/internal/common/queue"
 	"github.com/yash492/statusy/internal/domain/services"
 	"github.com/yash492/statusy/internal/domain/statuspage"
-	"resty.dev/v3"
 )
 
 type ScrapperDeps struct {
@@ -101,14 +100,9 @@ func NewScrapperApplication(deps ScrapperDeps) ScrapperApplication {
 		deps.writeDB,
 	)
 
-	restyClient := resty.New()
-	restyClient.SetRetryCount(3)
-	restyClient.SetRetryWaitTime(2 * time.Second)
-	restyClient.SetRetryMaxWaitTime(8 * time.Second)
-
 	q := queue.NewPGMQQueue(deps.writeDB)
 
-	registeredStatusPage := collector.RegisterAll(restyClient)
+	registeredStatusPage := collector.RegisterAll(collector.NewClient())
 	return ScrapperApplication{
 		lg:                   deps.lg,
 		registeredStatusPage: registeredStatusPage,
