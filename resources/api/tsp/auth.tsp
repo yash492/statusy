@@ -22,6 +22,17 @@ model Me {
   has_password: boolean;
 }
 
+model User {
+  id: integer;
+  name: string;
+  email: string;
+  status: "enabled" | "disabled";
+  role: RoleRef;
+  loggedin_at?: utcDateTime;
+  created_at: utcDateTime;
+  has_password: boolean;
+}
+
 model Session {
   @doc("SHA-256 of the session ID")
   id: string;
@@ -35,8 +46,24 @@ model Session {
   is_current: boolean;
 }
 
+model Role {
+  id: integer;
+  name: string;
+  permissions: string[];
+  is_super_admin: boolean;
+  user_count: integer;
+}
+
+model UserList {
+  users: User[];
+}
+
 model SessionList {
   sessions: Session[];
+}
+
+model RoleList {
+  roles: Role[];
 }
 
 model AuthStatus {
@@ -61,6 +88,29 @@ model UpdateProfileRequest {
 model ChangePasswordRequest {
   current_password: string;
   new_password: string;
+}
+
+model CreateUserRequest {
+  name: string;
+  email: string;
+  password: string;
+  role_id: integer;
+  status: "enabled" | "disabled";
+}
+
+model UpdateUserRequest {
+  name: string;
+  email: string;
+  role_id: integer;
+  status: "enabled" | "disabled";
+
+  @doc("Set to reset the password, which ends the user's sessions")
+  password?: string;
+}
+
+model RoleRequest {
+  name: string;
+  permissions: string[];
 }
 
 // Which routes are public and what permission each needs is declared in
@@ -111,3 +161,47 @@ op listProfileSessions(): SessionList | StandardErrors;
 @delete
 @route("/profile/sessions/{sessionHash}")
 op deleteProfileSession(@path sessionHash: string): void | StandardErrors;
+
+@get
+@route("/users")
+op listUsers(): UserList | StandardErrors;
+
+@post
+@route("/users")
+op createUser(@body body: CreateUserRequest): User | StandardErrors;
+
+@get
+@route("/users/{userId}")
+op getUser(@path userId: integer): User | StandardErrors;
+
+@put
+@route("/users/{userId}")
+op updateUser(@path userId: integer, @body body: UpdateUserRequest): User | StandardErrors;
+
+@delete
+@route("/users/{userId}")
+op deleteUser(@path userId: integer): void | StandardErrors;
+
+@get
+@route("/users/{userId}/sessions")
+op listUserSessions(@path userId: integer): SessionList | StandardErrors;
+
+@delete
+@route("/users/{userId}/sessions")
+op deleteUserSessions(@path userId: integer): void | StandardErrors;
+
+@get
+@route("/roles")
+op listRoles(): RoleList | StandardErrors;
+
+@post
+@route("/roles")
+op createRole(@body body: RoleRequest): Role | StandardErrors;
+
+@put
+@route("/roles/{roleId}")
+op updateRole(@path roleId: integer, @body body: RoleRequest): Role | StandardErrors;
+
+@delete
+@route("/roles/{roleId}")
+op deleteRole(@path roleId: integer): void | StandardErrors;
