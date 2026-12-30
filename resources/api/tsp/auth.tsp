@@ -20,6 +20,7 @@ model Me {
   permissions: string[];
 
   has_password: boolean;
+  totp_enabled: boolean;
 
   @doc("How this session signed in")
   method: "password" | "oidc";
@@ -31,6 +32,7 @@ model User {
   email: string;
   status: "enabled" | "disabled";
   role: RoleRef;
+  totp_enabled: boolean;
   loggedin_at?: utcDateTime;
   created_at: utcDateTime;
   has_password: boolean;
@@ -142,7 +144,7 @@ op setup(@body body: SetupRequest): Me | StandardErrors;
 @doc("Sign in with email and password")
 @post
 @route("/auth/login")
-op login(@body body: LoginRequest): Me | StandardErrors | TooManyRequestsResponse;
+op login(@body body: LoginRequest): Me | TwoFactorRequiredResponse | StandardErrors | TooManyRequestsResponse;
 
 @doc("Sign out")
 @post
@@ -218,9 +220,27 @@ op updateRole(@path roleId: integer, @body body: RoleRequest): Role | StandardEr
 @route("/roles/{roleId}")
 op deleteRole(@path roleId: integer): void | StandardErrors;
 
+model TwoFactorRequiredResponse {
+  @statusCode statusCode: 202;
+  two_factor_required: boolean;
+}
+
 model RedirectResponse {
   @statusCode statusCode: 302;
   @header("Location") location: string;
+}
+
+model TOTPCodeRequest {
+  code: string;
+}
+
+model CurrentPasswordRequest {
+  current_password: string;
+}
+
+model TOTPSetup {
+  secret: string;
+  otpauth_url: string;
 }
 
 model OIDCSettings {
@@ -265,6 +285,23 @@ op oidcLogin(@query next?: string): RedirectResponse | StandardErrors;
 @route("/auth/oidc/callback")
 op oidcCallback(@query code?: string, @query state?: string, @query error?: string): RedirectResponse | StandardErrors;
 
+@doc("Finish a password sign-in with a TOTP code")
+@post
+@route("/auth/login/totp")
+op loginTotp(@body body: TOTPCodeRequest): Me | StandardErrors | TooManyRequestsResponse;
+
+@post
+@route("/profile/totp")
+op setupTotp(@body body: CurrentPasswordRequest): TOTPSetup | StandardErrors | TooManyRequestsResponse;
+
+@post
+@route("/profile/totp/confirm")
+op confirmTotp(@body body: TOTPCodeRequest): void | StandardErrors | TooManyRequestsResponse;
+
+@delete
+@route("/profile/totp")
+op disableTotp(@body body: CurrentPasswordRequest): void | StandardErrors | TooManyRequestsResponse;
+
 @get
 @route("/settings/oidc")
 op getOidcSettings(): OIDCSettings | StandardErrors;
@@ -273,3 +310,6 @@ op getOidcSettings(): OIDCSettings | StandardErrors;
 @route("/settings/oidc")
 op updateOidcSettings(@body body: OIDCSettingsRequest): OIDCSettings | StandardErrors;
 
+@delete
+@route("/users/{userId}/sign-in-methods")
+op resetUserSignInMethods(@path userId: integer): void | StandardErrors;

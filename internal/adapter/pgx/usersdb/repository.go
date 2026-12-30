@@ -69,6 +69,8 @@ var (
 	deleteSessionQuery string
 	//go:embed queries/delete_user_sessions.sql
 	deleteUserSessionsQuery string
+	//go:embed queries/reset_sign_in.sql
+	resetSignInQuery string
 )
 
 type userDto struct {
@@ -82,6 +84,8 @@ type userDto struct {
 	RoleID          int        `db:"role_id"`
 	RoleName        string     `db:"role_name"`
 	RolePermissions []string   `db:"role_permissions"`
+	TOTPEnabled     bool       `db:"totp_enabled"`
+	UpdatedAt       time.Time  `db:"updated_at"`
 }
 
 func (d userDto) toDomain() users.User {
@@ -98,6 +102,8 @@ func (d userDto) toDomain() users.User {
 		HasPassword: d.HasPassword,
 		LoggedInAt:  d.LoggedInAt,
 		CreatedAt:   d.CreatedAt,
+		TOTPEnabled: d.TOTPEnabled,
+		UpdatedAt:   d.UpdatedAt,
 	}
 }
 
@@ -244,6 +250,19 @@ func (r *PostgresUsersRepository) Create(ctx context.Context, user users.User, p
 		return users.User{}, userError(err, "failed to create user")
 	}
 	return r.Get(ctx, user.ID)
+}
+
+func (r *PostgresUsersRepository) ResetSignIn(ctx context.Context, id int) error {
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, resetSignInQuery, pgx.NamedArgs{"id": id}); err != nil {
+			return err
+		}
+		return deleteUserSessions(ctx, tx, id, "")
+	})
+	if err != nil {
+		return apperrors.InternalError("failed to reset sign-in", err)
+	}
+	return nil
 }
 
 type queryRower interface {

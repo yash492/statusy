@@ -78,6 +78,27 @@ func (c UsersCmd) Update(ctx context.Context, actor users.User, id int, p UserPa
 	return c.users.Update(ctx, user, p.Password)
 }
 
+// ResetSignInMethods removes TOTP and ends the user's sessions.
+func (c UsersCmd) ResetSignInMethods(ctx context.Context, actor users.User, id int) error {
+	if _, err := c.coveredTarget(ctx, actor, id); err != nil {
+		return err
+	}
+	if id == actor.ID {
+		return apperrors.ConflictError("change your own sign-in methods from your profile", nil)
+	}
+	c.lg.InfoContext(ctx, "resetting sign-in methods", slog.Int("by", actor.ID), slog.Int("user_id", id))
+	return c.users.ResetSignIn(ctx, id)
+}
+
+// ResetSignInByEmail is the same from the server, with nobody signed in.
+func (c UsersCmd) ResetSignInByEmail(ctx context.Context, email string) error {
+	user, err := c.users.GetByEmail(ctx, normalizeEmail(email))
+	if err != nil {
+		return err
+	}
+	return c.users.ResetSignIn(ctx, user.ID)
+}
+
 func (c UsersCmd) Delete(ctx context.Context, actor users.User, id int) error {
 	if _, err := c.target(ctx, actor, id); err != nil {
 		return err

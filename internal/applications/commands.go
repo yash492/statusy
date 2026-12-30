@@ -13,7 +13,7 @@ import (
 	"github.com/yash492/statusy/internal/command"
 )
 
-const usage = "usage: statusy [enable-password-login]"
+const usage = "usage: statusy [enable-password-login | reset-sign-in <email>]"
 
 // RunCommand runs a recovery command against the database.
 func RunCommand(ctx context.Context, lg *slog.Logger, readDB, writeDB *pgxpool.Pool, args []string) error {
@@ -28,6 +28,12 @@ func RunCommand(ctx context.Context, lg *slog.Logger, readDB, writeDB *pgxpool.P
 			return err
 		}
 		lg.Info("password sign-in is on")
+	case len(args) == 2 && args[0] == "reset-sign-in":
+		cmd := command.NewUsersCmd(lg, usersRepo, rolesRepo, usersRepo.Sessions(), settingsRepo)
+		if err := cmd.ResetSignInByEmail(ctx, args[1]); err != nil {
+			return err
+		}
+		lg.Info("two-factor removed, sessions ended")
 	default:
 		return errors.New(usage)
 	}

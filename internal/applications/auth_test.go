@@ -209,6 +209,7 @@ var publicRoutes = map[string]bool{
 
 	"GET /api/auth/oidc/login":    true,
 	"GET /api/auth/oidc/callback": true,
+	"POST /api/auth/login/totp":   true,
 }
 
 // permissionFor is written out independently of the server's own table.
@@ -225,6 +226,8 @@ func permissionFor(method, route string) string {
 		return "super admin only"
 	case route == "/api/settings/oidc":
 		return "settings:get"
+	case strings.HasSuffix(route, "/sign-in-methods"):
+		return "users:manage"
 	case strings.Contains(route, "/notifications"):
 		return pick("notifications")
 	case strings.HasPrefix(route, "/api/views"):
@@ -818,5 +821,6 @@ func TestOwnSignInIsChangedFromTheProfile(t *testing.T) {
 	e := newEnv(t)
 	admin := e.setup()
 	admin.expect(409, "PUT", "/api/users/1", map[string]any{"name": "Admin", "email": "admin@example.com", "role_id": 1, "status": "enabled", "password": "another password"})
+	admin.expect(409, "DELETE", "/api/users/1/sign-in-methods", nil)
 	admin.expect(400, "POST", "/api/users", userBody("admin\u212a@example.com", 1))
 }

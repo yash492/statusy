@@ -71,6 +71,14 @@ func (h Handler) UpdateUser(ctx context.Context, request api.UpdateUserRequestOb
 	return api.UpdateUser200JSONResponse(toUser(user)), nil
 }
 
+// (DELETE /api/users/{userId}/sign-in-methods)
+func (h Handler) ResetUserSignInMethods(ctx context.Context, request api.ResetUserSignInMethodsRequestObject) (api.ResetUserSignInMethodsResponseObject, error) {
+	if err := h.UsersCmd.ResetSignInMethods(ctx, current(ctx).user, request.UserId); err != nil {
+		return nil, err
+	}
+	return api.ResetUserSignInMethods204Response{}, nil
+}
+
 // (DELETE /api/users/{userId})
 func (h Handler) DeleteUser(ctx context.Context, request api.DeleteUserRequestObject) (api.DeleteUserResponseObject, error) {
 	if err := h.UsersCmd.Delete(ctx, current(ctx).user, request.UserId); err != nil {
@@ -137,6 +145,7 @@ func (h Handler) DeleteRole(ctx context.Context, request api.DeleteRoleRequestOb
 
 func toUser(u users.User) api.User {
 	return api.User{
+		TotpEnabled: u.TOTPEnabled,
 		Id:          u.ID,
 		Name:        u.Name,
 		Email:       u.Email,

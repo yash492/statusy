@@ -63,16 +63,32 @@ As listmonk does them.
 
 SAML is not covered. Removing someone at the SSO provider does not end their Statusy session; disable the user for that.
 
+### TOTP 2FA
+
+- Turned on from the profile, by users who have a password: enter the current password, scan the code, confirm with one code. Turning it off needs the current password.
+- Password login with TOTP on returns `202 {two_factor_required: true}` and a short-lived `HttpOnly` cookie holding a random token. No session exists until `POST /api/auth/login/totp` succeeds. The pending login is kept in memory (bounded), lasts 5 minutes and allows 5 attempts. Code attempts are also throttled per user, so restarting the login does not reset the limit.
+- A code works once: the last accepted time step is stored, and that step or an earlier one is refused.
+- SSO and passkey logins do not ask for a code.
+- The secret is never returned after setup. It is stored unencrypted, like the OIDC secret.
+- No recovery codes. A user manager resets it, or `statusy reset-sign-in <email>` on the server.
+
+### Resetting someone's sign-in
+
+`DELETE /api/users/{id}/sign-in-methods` (`users:manage`, same escalation rules) removes the user's TOTP and ends their sessions.
+
 ### API (PR 2)
 
 | Method and path | Needs |
 |---|---|
 | `GET /api/auth/status` adds `password_login_enabled`, `oidc: {enabled, provider_name}` | public |
 | `GET /api/auth/oidc/login?next=`, `GET /api/auth/oidc/callback` | public, redirects; `next` must be a local path; failure → `/login?error=sso` |
+| `POST /api/auth/login/totp` `{code}` | public |
+| `POST /api/profile/totp` `{current_password}` → `{secret, otpauth_url}`; `POST /api/profile/totp/confirm` `{code}`; `DELETE /api/profile/totp` `{current_password}` | signed in |
 | `GET /api/settings/oidc` | `settings:get` |
 | `PUT /api/settings/oidc` | Super Admin |
+| `DELETE /api/users/{id}/sign-in-methods` | `users:manage` |
 
-`Me` adds `method`.
+`Me` adds `totp_enabled` and `method`. `User` adds `totp_enabled`.
 
 ### SSO (OIDC)
 
@@ -129,6 +145,7 @@ auto_create_users (default true), default_role_id, allowed_domains
 - Against a test provider: an existing user signs in; disabled and unverified emails are rejected.
 - Unknown email: created with the default role when auto-creation is on; rejected when it is off or the domain is not allowed.
 - A wrong or missing state, nonce or PKCE verifier is rejected.
+- A pending TOTP login cannot reach any signed-in route; a used code is refused; attempts are limited.
 - The secret never appears in a response or log.
 - With password login off, password login is refused, and the server command restores it.
 

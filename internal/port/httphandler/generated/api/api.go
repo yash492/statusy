@@ -225,6 +225,11 @@ type CreateViewRequest struct {
 	Name string `json:"name"`
 }
 
+// CurrentPasswordRequest defines model for CurrentPasswordRequest.
+type CurrentPasswordRequest struct {
+	CurrentPassword string `json:"current_password"`
+}
+
 // EditViewRequest defines model for EditViewRequest.
 type EditViewRequest struct {
 	// Description Description of the view
@@ -329,6 +334,7 @@ type Me struct {
 	// Permissions Every permission the user holds
 	Permissions []string `json:"permissions"`
 	Role        RoleRef  `json:"role"`
+	TotpEnabled bool     `json:"totp_enabled"`
 }
 
 // MeMethod How this session signed in
@@ -539,12 +545,28 @@ type StatuspageScheduledMaintenances struct {
 	TotalCount            int                    `json:"total_count"`
 }
 
+// TOTPCodeRequest defines model for TOTPCodeRequest.
+type TOTPCodeRequest struct {
+	Code string `json:"code"`
+}
+
+// TOTPSetup defines model for TOTPSetup.
+type TOTPSetup struct {
+	OtpauthUrl string `json:"otpauth_url"`
+	Secret     string `json:"secret"`
+}
+
 // TimelineUpdate defines model for TimelineUpdate.
 type TimelineUpdate struct {
 	Description    string    `json:"description"`
 	ProviderStatus string    `json:"provider_status"`
 	Status         string    `json:"status"`
 	StatusTime     time.Time `json:"status_time"`
+}
+
+// TwoFactorRequiredResponse defines model for TwoFactorRequiredResponse.
+type TwoFactorRequiredResponse struct {
+	TwoFactorRequired bool `json:"two_factor_required"`
 }
 
 // UpcomingMaintenance defines model for UpcomingMaintenance.
@@ -586,6 +608,7 @@ type User struct {
 	Name        string     `json:"name"`
 	Role        RoleRef    `json:"role"`
 	Status      UserStatus `json:"status"`
+	TotpEnabled bool       `json:"totp_enabled"`
 }
 
 // UserStatus defines model for User.Status.
@@ -829,6 +852,9 @@ type GetViewServicesParams struct {
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
+// LoginTotpJSONRequestBody defines body for LoginTotp for application/json ContentType.
+type LoginTotpJSONRequestBody = TOTPCodeRequest
+
 // SetupJSONRequestBody defines body for Setup for application/json ContentType.
 type SetupJSONRequestBody = SetupRequest
 
@@ -837,6 +863,15 @@ type UpdateProfileJSONRequestBody = UpdateProfileRequest
 
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody = ChangePasswordRequest
+
+// DisableTotpJSONRequestBody defines body for DisableTotp for application/json ContentType.
+type DisableTotpJSONRequestBody = CurrentPasswordRequest
+
+// SetupTotpJSONRequestBody defines body for SetupTotp for application/json ContentType.
+type SetupTotpJSONRequestBody = CurrentPasswordRequest
+
+// ConfirmTotpJSONRequestBody defines body for ConfirmTotp for application/json ContentType.
+type ConfirmTotpJSONRequestBody = TOTPCodeRequest
 
 // CreateRoleJSONRequestBody defines body for CreateRole for application/json ContentType.
 type CreateRoleJSONRequestBody = RoleRequest
@@ -877,6 +912,9 @@ type ServerInterface interface {
 	// (POST /api/auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
 
+	// (POST /api/auth/login/totp)
+	LoginTotp(w http.ResponseWriter, r *http.Request)
+
 	// (POST /api/auth/logout)
 	Logout(w http.ResponseWriter, r *http.Request)
 
@@ -909,6 +947,15 @@ type ServerInterface interface {
 
 	// (DELETE /api/profile/sessions/{sessionHash})
 	DeleteProfileSession(w http.ResponseWriter, r *http.Request, sessionHash string)
+
+	// (DELETE /api/profile/totp)
+	DisableTotp(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/profile/totp)
+	SetupTotp(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/profile/totp/confirm)
+	ConfirmTotp(w http.ResponseWriter, r *http.Request)
 
 	// (GET /api/roles)
 	ListRoles(w http.ResponseWriter, r *http.Request)
@@ -972,6 +1019,9 @@ type ServerInterface interface {
 
 	// (GET /api/users/{userId}/sessions)
 	ListUserSessions(w http.ResponseWriter, r *http.Request, userId int)
+
+	// (DELETE /api/users/{userId}/sign-in-methods)
+	ResetUserSignInMethods(w http.ResponseWriter, r *http.Request, userId int)
 
 	// (GET /api/views)
 	ListViews(w http.ResponseWriter, r *http.Request, params ListViewsParams)
@@ -1037,6 +1087,11 @@ func (_ Unimplemented) Login(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (POST /api/auth/login/totp)
+func (_ Unimplemented) LoginTotp(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // (POST /api/auth/logout)
 func (_ Unimplemented) Logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -1089,6 +1144,21 @@ func (_ Unimplemented) ListProfileSessions(w http.ResponseWriter, r *http.Reques
 
 // (DELETE /api/profile/sessions/{sessionHash})
 func (_ Unimplemented) DeleteProfileSession(w http.ResponseWriter, r *http.Request, sessionHash string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (DELETE /api/profile/totp)
+func (_ Unimplemented) DisableTotp(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /api/profile/totp)
+func (_ Unimplemented) SetupTotp(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /api/profile/totp/confirm)
+func (_ Unimplemented) ConfirmTotp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1197,6 +1267,11 @@ func (_ Unimplemented) ListUserSessions(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (DELETE /api/users/{userId}/sign-in-methods)
+func (_ Unimplemented) ResetUserSignInMethods(w http.ResponseWriter, r *http.Request, userId int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // (GET /api/views)
 func (_ Unimplemented) ListViews(w http.ResponseWriter, r *http.Request, params ListViewsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -1301,6 +1376,20 @@ func (siw *ServerInterfaceWrapper) Login(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Login(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LoginTotp operation middleware
+func (siw *ServerInterfaceWrapper) LoginTotp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LoginTotp(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1519,6 +1608,48 @@ func (siw *ServerInterfaceWrapper) DeleteProfileSession(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeleteProfileSession(w, r, sessionHash)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisableTotp operation middleware
+func (siw *ServerInterfaceWrapper) DisableTotp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisableTotp(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetupTotp operation middleware
+func (siw *ServerInterfaceWrapper) SetupTotp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetupTotp(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmTotp operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmTotp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmTotp(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2050,6 +2181,31 @@ func (siw *ServerInterfaceWrapper) ListUserSessions(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListUserSessions(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetUserSignInMethods operation middleware
+func (siw *ServerInterfaceWrapper) ResetUserSignInMethods(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "userId" -------------
+	var userId int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetUserSignInMethods(w, r, userId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2725,6 +2881,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/api/auth/login", wrapper.Login)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/auth/login/totp", wrapper.LoginTotp)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/auth/logout", wrapper.Logout)
 	})
 	r.Group(func(r chi.Router) {
@@ -2756,6 +2915,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/api/profile/sessions/{sessionHash}", wrapper.DeleteProfileSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/profile/totp", wrapper.DisableTotp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/profile/totp", wrapper.SetupTotp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/profile/totp/confirm", wrapper.ConfirmTotp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/roles", wrapper.ListRoles)
@@ -2819,6 +2987,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/users/{userId}/sessions", wrapper.ListUserSessions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/users/{userId}/sign-in-methods", wrapper.ResetUserSignInMethods)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/views", wrapper.ListViews)
@@ -2896,6 +3067,20 @@ func (response Login200JSONResponse) VisitLoginResponse(w http.ResponseWriter) e
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Login202JSONResponse TwoFactorRequiredResponse
+
+func (response Login202JSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2987,6 +3172,126 @@ func (response Login429JSONResponse) VisitLoginResponse(w http.ResponseWriter) e
 type Login500JSONResponse ErrorResponse
 
 func (response Login500JSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotpRequestObject struct {
+	Body *LoginTotpJSONRequestBody
+}
+
+type LoginTotpResponseObject interface {
+	VisitLoginTotpResponse(w http.ResponseWriter) error
+}
+
+type LoginTotp200JSONResponse Me
+
+func (response LoginTotp200JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotp400JSONResponse ErrorResponse
+
+func (response LoginTotp400JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotp401JSONResponse ErrorResponse
+
+func (response LoginTotp401JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotp403JSONResponse ErrorResponse
+
+func (response LoginTotp403JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotp404JSONResponse ErrorResponse
+
+func (response LoginTotp404JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotp409JSONResponse ErrorResponse
+
+func (response LoginTotp409JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotp429JSONResponse ErrorResponse
+
+func (response LoginTotp429JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginTotp500JSONResponse ErrorResponse
+
+func (response LoginTotp500JSONResponse) VisitLoginTotpResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -4145,6 +4450,354 @@ func (response DeleteProfileSession409JSONResponse) VisitDeleteProfileSessionRes
 type DeleteProfileSession500JSONResponse ErrorResponse
 
 func (response DeleteProfileSession500JSONResponse) VisitDeleteProfileSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisableTotpRequestObject struct {
+	Body *DisableTotpJSONRequestBody
+}
+
+type DisableTotpResponseObject interface {
+	VisitDisableTotpResponse(w http.ResponseWriter) error
+}
+
+type DisableTotp204Response struct {
+}
+
+func (response DisableTotp204Response) VisitDisableTotpResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DisableTotp400JSONResponse ErrorResponse
+
+func (response DisableTotp400JSONResponse) VisitDisableTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisableTotp401JSONResponse ErrorResponse
+
+func (response DisableTotp401JSONResponse) VisitDisableTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisableTotp403JSONResponse ErrorResponse
+
+func (response DisableTotp403JSONResponse) VisitDisableTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisableTotp404JSONResponse ErrorResponse
+
+func (response DisableTotp404JSONResponse) VisitDisableTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisableTotp409JSONResponse ErrorResponse
+
+func (response DisableTotp409JSONResponse) VisitDisableTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisableTotp429JSONResponse ErrorResponse
+
+func (response DisableTotp429JSONResponse) VisitDisableTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisableTotp500JSONResponse ErrorResponse
+
+func (response DisableTotp500JSONResponse) VisitDisableTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotpRequestObject struct {
+	Body *SetupTotpJSONRequestBody
+}
+
+type SetupTotpResponseObject interface {
+	VisitSetupTotpResponse(w http.ResponseWriter) error
+}
+
+type SetupTotp200JSONResponse TOTPSetup
+
+func (response SetupTotp200JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotp400JSONResponse ErrorResponse
+
+func (response SetupTotp400JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotp401JSONResponse ErrorResponse
+
+func (response SetupTotp401JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotp403JSONResponse ErrorResponse
+
+func (response SetupTotp403JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotp404JSONResponse ErrorResponse
+
+func (response SetupTotp404JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotp409JSONResponse ErrorResponse
+
+func (response SetupTotp409JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotp429JSONResponse ErrorResponse
+
+func (response SetupTotp429JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTotp500JSONResponse ErrorResponse
+
+func (response SetupTotp500JSONResponse) VisitSetupTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotpRequestObject struct {
+	Body *ConfirmTotpJSONRequestBody
+}
+
+type ConfirmTotpResponseObject interface {
+	VisitConfirmTotpResponse(w http.ResponseWriter) error
+}
+
+type ConfirmTotp204Response struct {
+}
+
+func (response ConfirmTotp204Response) VisitConfirmTotpResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ConfirmTotp400JSONResponse ErrorResponse
+
+func (response ConfirmTotp400JSONResponse) VisitConfirmTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotp401JSONResponse ErrorResponse
+
+func (response ConfirmTotp401JSONResponse) VisitConfirmTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotp403JSONResponse ErrorResponse
+
+func (response ConfirmTotp403JSONResponse) VisitConfirmTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotp404JSONResponse ErrorResponse
+
+func (response ConfirmTotp404JSONResponse) VisitConfirmTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotp409JSONResponse ErrorResponse
+
+func (response ConfirmTotp409JSONResponse) VisitConfirmTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotp429JSONResponse ErrorResponse
+
+func (response ConfirmTotp429JSONResponse) VisitConfirmTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotp500JSONResponse ErrorResponse
+
+func (response ConfirmTotp500JSONResponse) VisitConfirmTotpResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -6377,6 +7030,106 @@ func (response ListUserSessions500JSONResponse) VisitListUserSessionsResponse(w 
 	return err
 }
 
+type ResetUserSignInMethodsRequestObject struct {
+	UserId int `json:"userId"`
+}
+
+type ResetUserSignInMethodsResponseObject interface {
+	VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error
+}
+
+type ResetUserSignInMethods204Response struct {
+}
+
+func (response ResetUserSignInMethods204Response) VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ResetUserSignInMethods400JSONResponse ErrorResponse
+
+func (response ResetUserSignInMethods400JSONResponse) VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetUserSignInMethods401JSONResponse ErrorResponse
+
+func (response ResetUserSignInMethods401JSONResponse) VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetUserSignInMethods403JSONResponse ErrorResponse
+
+func (response ResetUserSignInMethods403JSONResponse) VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetUserSignInMethods404JSONResponse ErrorResponse
+
+func (response ResetUserSignInMethods404JSONResponse) VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetUserSignInMethods409JSONResponse ErrorResponse
+
+func (response ResetUserSignInMethods409JSONResponse) VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetUserSignInMethods500JSONResponse ErrorResponse
+
+func (response ResetUserSignInMethods500JSONResponse) VisitResetUserSignInMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListViewsRequestObject struct {
 	Params ListViewsParams
 }
@@ -8286,6 +9039,9 @@ type StrictServerInterface interface {
 	// (POST /api/auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
 
+	// (POST /api/auth/login/totp)
+	LoginTotp(ctx context.Context, request LoginTotpRequestObject) (LoginTotpResponseObject, error)
+
 	// (POST /api/auth/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
 
@@ -8318,6 +9074,15 @@ type StrictServerInterface interface {
 
 	// (DELETE /api/profile/sessions/{sessionHash})
 	DeleteProfileSession(ctx context.Context, request DeleteProfileSessionRequestObject) (DeleteProfileSessionResponseObject, error)
+
+	// (DELETE /api/profile/totp)
+	DisableTotp(ctx context.Context, request DisableTotpRequestObject) (DisableTotpResponseObject, error)
+
+	// (POST /api/profile/totp)
+	SetupTotp(ctx context.Context, request SetupTotpRequestObject) (SetupTotpResponseObject, error)
+
+	// (POST /api/profile/totp/confirm)
+	ConfirmTotp(ctx context.Context, request ConfirmTotpRequestObject) (ConfirmTotpResponseObject, error)
 
 	// (GET /api/roles)
 	ListRoles(ctx context.Context, request ListRolesRequestObject) (ListRolesResponseObject, error)
@@ -8381,6 +9146,9 @@ type StrictServerInterface interface {
 
 	// (GET /api/users/{userId}/sessions)
 	ListUserSessions(ctx context.Context, request ListUserSessionsRequestObject) (ListUserSessionsResponseObject, error)
+
+	// (DELETE /api/users/{userId}/sign-in-methods)
+	ResetUserSignInMethods(ctx context.Context, request ResetUserSignInMethodsRequestObject) (ResetUserSignInMethodsResponseObject, error)
 
 	// (GET /api/views)
 	ListViews(ctx context.Context, request ListViewsRequestObject) (ListViewsResponseObject, error)
@@ -8490,6 +9258,37 @@ func (sh *strictHandler) Login(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(LoginResponseObject); ok {
 		if err := validResponse.VisitLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LoginTotp operation middleware
+func (sh *strictHandler) LoginTotp(w http.ResponseWriter, r *http.Request) {
+	var request LoginTotpRequestObject
+
+	var body LoginTotpJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LoginTotp(ctx, request.(LoginTotpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LoginTotp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LoginTotpResponseObject); ok {
+		if err := validResponse.VisitLoginTotpResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -8783,6 +9582,99 @@ func (sh *strictHandler) DeleteProfileSession(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DeleteProfileSessionResponseObject); ok {
 		if err := validResponse.VisitDeleteProfileSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisableTotp operation middleware
+func (sh *strictHandler) DisableTotp(w http.ResponseWriter, r *http.Request) {
+	var request DisableTotpRequestObject
+
+	var body DisableTotpJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DisableTotp(ctx, request.(DisableTotpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisableTotp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisableTotpResponseObject); ok {
+		if err := validResponse.VisitDisableTotpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetupTotp operation middleware
+func (sh *strictHandler) SetupTotp(w http.ResponseWriter, r *http.Request) {
+	var request SetupTotpRequestObject
+
+	var body SetupTotpJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetupTotp(ctx, request.(SetupTotpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetupTotp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetupTotpResponseObject); ok {
+		if err := validResponse.VisitSetupTotpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmTotp operation middleware
+func (sh *strictHandler) ConfirmTotp(w http.ResponseWriter, r *http.Request) {
+	var request ConfirmTotpRequestObject
+
+	var body ConfirmTotpJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmTotp(ctx, request.(ConfirmTotpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmTotp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmTotpResponseObject); ok {
+		if err := validResponse.VisitConfirmTotpResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -9361,6 +10253,32 @@ func (sh *strictHandler) ListUserSessions(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ResetUserSignInMethods operation middleware
+func (sh *strictHandler) ResetUserSignInMethods(w http.ResponseWriter, r *http.Request, userId int) {
+	var request ResetUserSignInMethodsRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResetUserSignInMethods(ctx, request.(ResetUserSignInMethodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetUserSignInMethods")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetUserSignInMethodsResponseObject); ok {
+		if err := validResponse.VisitResetUserSignInMethodsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListViews operation middleware
 func (sh *strictHandler) ListViews(w http.ResponseWriter, r *http.Request, params ListViewsParams) {
 	var request ListViewsRequestObject
@@ -9879,99 +10797,105 @@ func (sh *strictHandler) GetViewServices(w http.ResponseWriter, r *http.Request,
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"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",
+	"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",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file
