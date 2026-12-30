@@ -94,6 +94,7 @@ type ScheduledMaintenanceComponentResult struct {
 type Repository interface {
 	SaveAll(ctx context.Context, params []ScheduledMaintenanceParams) ([]ScheduledMaintenanceResult, error)
 	GetByService(ctx context.Context, params ScheduledMaintenanceByServiceParams) ([]ScheduledMaintenanceByServiceResult, error)
+	GetByID(ctx context.Context, id uint) (Detail, error)
 }
 
 type UpdatesRepository interface {

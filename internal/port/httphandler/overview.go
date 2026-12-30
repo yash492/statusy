@@ -118,3 +118,34 @@ func (h Handler) GetIncident(ctx context.Context, request api.GetIncidentRequest
 	}
 	return resp, nil
 }
+
+// (GET /scheduled-maintenances/{maintenanceId})
+func (h Handler) GetScheduledMaintenance(ctx context.Context, request api.GetScheduledMaintenanceRequestObject) (api.GetScheduledMaintenanceResponseObject, error) {
+	result, err := h.GetScheduledMaintenanceCmd.Execute(ctx, uint(request.MaintenanceId))
+	if err != nil {
+		return nil, err
+	}
+
+	resp := api.GetScheduledMaintenance200JSONResponse{
+		Id:                      int(result.ID),
+		Title:                   result.Title,
+		Status:                  result.Status,
+		Impact:                  result.Impact,
+		ScheduledMaintenanceUrl: result.Link,
+		ProviderCreatedAt:       result.ProviderCreatedAt,
+		StartsAt:                result.StartsAt,
+		EndsAt:                  result.EndsAt,
+		Service:                 detailServiceRef(result.Service),
+		Updates:                 make([]api.TimelineUpdate, 0, len(result.Updates)),
+		Components:              affectedComponents(result.Components),
+	}
+	for _, u := range result.Updates {
+		resp.Updates = append(resp.Updates, api.TimelineUpdate{
+			Status:         u.Status,
+			ProviderStatus: u.ProviderStatus,
+			Description:    u.Description,
+			StatusTime:     u.StatusTime,
+		})
+	}
+	return resp, nil
+}

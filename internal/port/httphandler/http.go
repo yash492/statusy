@@ -42,6 +42,7 @@ type Handler struct {
 	GetViewOverviewCmd                  command.GetViewOverviewCmd
 	GetViewServiceStatusCmd             command.GetViewServiceStatusCmd
 	GetIncidentCmd                      command.GetIncidentCmd
+	GetScheduledMaintenanceCmd          command.GetScheduledMaintenanceCmd
 }
 
 // (GET /statuspages)
