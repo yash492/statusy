@@ -15,7 +15,21 @@ To recreate this project with the same configuration:
 
 ```sh
 # recreate this project
-bun x sv@0.12.4 create --template minimal --types ts --add prettier eslint tailwindcss="plugins:typography,forms" --install bun _ui
+bun x sv@1.3.0 create --template minimal --types ts --add prettier eslint tailwindcss="plugins:typography,forms" --install bun _ui
+```
+
+## Adding features
+
+Add features to your project with `sv add`:
+
+```sh
+npx sv add
+```
+
+For example, to add Tailwind CSS:
+
+```sh
+npx sv add tailwindcss
 ```
 
 ## Developing

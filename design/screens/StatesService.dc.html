@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Service detail edge cases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+</style>
+</helmet>
+<div style="background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif; min-height: 100%; padding: 48px 32px 64px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Service detail — edge cases</h1>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">90-day bar — healthy, newly added, tracking gap, down today</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 8px 20px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid #1f1f23">
+<div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px"><span>{{b.label}}</span><span style="font-family: 'Geist Mono', monospace; color: #9f9fa9">{{b.meta}}</span></div>
+<div style="display: flex; gap: 2px; height: 28px" role="img" aria-label="{{b.label}}"><sc-for list="{{b.days}}" as="d" hint-placeholder-count="90"><span style="flex: 1; min-width: 0; border-radius: 1px; background: {{d}}"></span></sc-for></div>
+</div>
+</sc-for>
+<div style="display: flex; gap: 20px; flex-wrap: wrap; padding: 12px 0; font-size: 12px; color: #9f9fa9">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 1px; background: #00bc7d"></span>No downtime</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 1px; background: #fb2c36"></span>Downtime</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 1px; background: #3f3f46"></span>No data (not tracked, or Statusy couldn't check)</span>
+</div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Header — all clear (no banner), and unknown</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 18px; font-weight: 600">Stripe</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #d4d4d8"><span style="width: 6px; height: 6px; border-radius: 999px; background: #00bc7d"></span>Operational · last incident 41 days ago</span></div>
+<div style="height: 1px; background: #27272a"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 18px; font-weight: 600">Linear</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #9f9fa9"><span style="width: 6px; height: 6px; border-radius: 999px; background: #71717a"></span>Unknown · can't reach linearstatus.com since 10:40</span><span style="font-size: 12px; color: #9f9fa9">Last known status: operational. Statusy keeps retrying every 60s and alerts you if this lasts more than 15 minutes.</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Banner — several active incidents</h2>
+<div role="alert" style="border: 1px solid rgba(251,44,54,0.35); border-radius: 10px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #27272a; font-size: 14px; font-weight: 500"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #fb2c36"></span>37 active incidents</span><a href="#" style="font-size: 13px; font-weight: 400; color: #9f9fa9">Filter table to active</a></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1f1f23; font-size: 13px"><span>Increased invoke error rates</span><span style="font-family: 'Geist Mono', monospace; color: #9f9fa9">2h 14m</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1f1f23; font-size: 13px"><span>Elevated launch failures · EC2</span><span style="font-family: 'Geist Mono', monospace; color: #9f9fa9">2h 02m</span></div>
+<div style="padding: 10px 16px; font-size: 13px; color: #9f9fa9">+35 more in the table below</div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Stats — not enough data, nothing to average</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9f9fa9">Uptime</span><span style="font-family: 'Geist Mono', monospace; font-size: 20px">100.00%</span><span style="font-size: 12px; color: #9f9fa9">Over 7 days · tracking since Nov 3</span></div>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9f9fa9">Avg recovery</span><span style="font-family: 'Geist Mono', monospace; font-size: 20px; color: #9f9fa9">—</span><span style="font-size: 12px; color: #9f9fa9">No resolved incidents yet</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Day tooltip — several incidents, and no data</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; gap: 12px; flex-wrap: wrap">
+<div role="tooltip" style="padding: 8px 10px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 12px; line-height: 1.5; display: flex; flex-direction: column"><span style="font-weight: 600">Nov 7 · 2 incidents · 1h 40m down</span><span style="color: #52525c">Elevated launch failures · 54m</span><span style="color: #52525c">Increased API error rates · 46m</span></div>
+<div role="tooltip" style="padding: 8px 10px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 12px; line-height: 1.5; display: flex; flex-direction: column; height: fit-content"><span style="font-weight: 600">Oct 2 · No data</span><span style="color: #52525c">Statusy was offline 02:10–09:30</span></div>
+<div role="tooltip" style="padding: 8px 10px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 12px; line-height: 1.5; display: flex; flex-direction: column; height: fit-content"><span style="font-weight: 600">Nov 10 · Today</span><span style="color: #52525c">Down for 2h 14m so far</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Incidents tab — empty, and monitoring turned off</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 100px; gap: 16px; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #d4d4d8; background: #18181b; border-bottom: 1px solid #27272a"><span>Created At</span><span>Title</span><span>Status</span></div>
+<div style="padding: 28px 16px; text-align: center; font-size: 13px; color: #9f9fa9; border-bottom: 1px solid #27272a">No incidents in the last 90 days.</div>
+<div style="padding: 20px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: #9f9fa9"><span style="flex: 1; min-width: 200px">Incident monitoring is off for this service in Default View.</span><button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Edit service</button></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Scheduled Maintenances tab — row states</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow-x: auto">
+<div style="min-width: 520px">
+<div style="display: grid; grid-template-columns: 170px minmax(0, 1fr) 120px; gap: 16px; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #d4d4d8; background: #18181b; border-bottom: 1px solid #27272a"><span>Window</span><span>Title</span><span>Status</span></div>
+<sc-for list="{{maint}}" as="m" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 170px minmax(0, 1fr) 120px; gap: 16px; padding: 12px 16px; align-items: center; border-bottom: 1px solid #1f1f23; font-size: 13px">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">{{m.when}}</span>
+<span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.title}}</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; color: {{m.color}}"><span style="width: 6px; height: 6px; border-radius: 999px; background: {{m.dot}}"></span>{{m.state}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Long incident title, and a very long outage</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 130px 110px; gap: 16px; padding: 12px 16px; align-items: center; border-bottom: 1px solid #1f1f23; font-size: 13px"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[RESOLVED] Increased error rates and latencies for multiple services in the US-EAST-1 Region affecting Lambda, EC2, ECS</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">3d 4h</span><span style="color: #d4d4d8">Resolved</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 130px 110px; gap: 16px; padding: 12px 16px; align-items: center; font-size: 13px"><span>Informational notice</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">—</span><span style="color: #9f9fa9">Posted</span></div>
+</div>
+<span style="font-size: 12px; color: #9f9fa9">Titles cut to one line with the full text on hover. Durations switch to days after 24h. Notices with no impact have no duration and don't colour the bar.</span>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Service removed from the view, or link is wrong</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 36px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<span style="font-size: 15px; font-weight: 500">GitHub isn't in Default View anymore</span>
+<span style="font-size: 13px; color: #9f9fa9">It was removed on Nov 9. Its history is kept if you add it back.</span>
+<div style="display: flex; gap: 8px; margin-top: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Back to Default View</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif">Add it back</button></div>
+</div>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const G = '#00bc7d', R = '#fb2c36', N = '#3f3f46';
+const mk = (fn) => { const a = []; for (let i = 0; i < 90; i++) { a.push(fn(i)); } return a; };
+return {
+bars: [
+{ label: 'Healthy · no downtime in 90 days', meta: '100.00%', days: mk(() => G) },
+{ label: 'Added 7 days ago · earlier days have no data', meta: '100.00% · 7 days', days: mk((i) => i < 83 ? N : G) },
+{ label: 'Gap · Statusy was offline or the status page was unreachable for 3 days', meta: '99.82% · 87 days', days: mk((i) => (i >= 40 && i <= 42) ? N : (i === 60 ? R : G)) },
+{ label: 'Down right now · today is red before the incident ends', meta: '99.71%', days: mk((i) => ([8, 47, 60, 89].indexOf(i) >= 0) ? R : G) }
+],
+maint: [
+{ when: 'Nov 10, 02:00–05:00', title: 'Database upgrade · us-east-1', state: 'In progress', color: '#51a2ff', dot: '#2b7fff' },
+{ when: 'Nov 12, 02:00–05:00', title: 'Network maintenance in LHR', state: 'Scheduled', color: '#d4d4d8', dot: '#71717a' },
+{ when: 'Nov 14, 01:00–03:00', title: 'Control plane upgrade', state: 'Cancelled', color: '#9f9fa9', dot: '#3f3f46' },
+{ when: 'Nov 2, 02:00–06:40', title: 'Storage migration · overran by 1h 40m', state: 'Completed', color: '#d4d4d8', dot: '#00bc7d' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
