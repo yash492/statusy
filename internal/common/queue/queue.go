@@ -54,10 +54,6 @@ type AlertPayload struct {
 
 // Queue defines the interface for interacting with the message queue.
 type Queue interface {
-	// Send serializes the payload to JSON and sends it to the specified queue.
-	// Returns the message ID of the enqueued message.
-	Send(ctx context.Context, queueName QueueName, payload json.RawMessage) (string, error)
-
 	// SendBatch serializes multiple payloads to JSON and sends them as a batch.
 	// Returns the message IDs of the enqueued messages.
 	SendBatch(ctx context.Context, queueName QueueName, payloads []json.RawMessage) ([]string, error)

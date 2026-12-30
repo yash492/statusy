@@ -51,13 +51,11 @@ type NotificationComponent struct {
 }
 
 type NotificationDeliveryFailure struct {
-	ID                 uint      `json:"id"`
 	ViewNotificationID uint      `json:"view_notification_id"`
 	AlertType          AlertType `json:"alert_type"`
 	AlertID            uint      `json:"alert_id"`
 	UpdateID           uint      `json:"update_id"`
 	ErrorMessage       string    `json:"error_message"`
-	CreatedAt          time.Time `json:"created_at"`
 }
 
 // IncidentNotificationDetails holds detailed info of an incident update to build notification payload
@@ -110,4 +108,3 @@ type Notifier interface {
 	SendIncident(ctx context.Context, ch ViewNotification, details IncidentNotificationDetails, prevExtID string) (string, error)
 	SendMaintenance(ctx context.Context, ch ViewNotification, details MaintenanceNotificationDetails, prevExtID string) (string, error)
 }
-

@@ -12,7 +12,6 @@ type Repository interface {
 	GetAll(ctx context.Context, search string) ([]View, int64, error)
 	GetByPublicID(ctx context.Context, publicID string) (View, error)
 	Save(ctx context.Context, view View) (View, error)
-	GetServicesByViewID(ctx context.Context, viewID uint) ([]ViewServiceStatus, error)
 	GetViewServices(ctx context.Context, viewID uint, search string, limit int, offset int) ([]ViewServiceStatus, int64, int64, int64, error)
 	CountViewServices(ctx context.Context, viewID uint, search string) (total int64, up int64, down int64, err error)
 	GetActiveIncidents(ctx context.Context, viewID uint, limit int) ([]ActiveIncident, error)

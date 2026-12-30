@@ -8,13 +8,11 @@ import (
 )
 
 type ScheduledMaintenanceUpdate struct {
-	ScheduledMaintenanceID         uint
-	Description                    string
-	ScheduledMaintenanceProviderID string
-	ProviderID                     string
-	Status                         string
-	ProviderStatus                 string
-	StatusTime                     time.Time
+	Description    string
+	ProviderID     string
+	Status         string
+	ProviderStatus string
+	StatusTime     time.Time
 }
 
 type ScheduledMaintenance struct {

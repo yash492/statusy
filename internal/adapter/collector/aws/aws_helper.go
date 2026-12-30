@@ -136,12 +136,11 @@ func fetchIncidentsHelper(req HistoryEventsReq) []incidents.Incident {
 
 			incident.Updates = lo.Map(logs, func(l EventLog, _ int) incidents.IncidentUpdate {
 				return incidents.IncidentUpdate{
-					Description:        l.Message,
-					IncidentProviderID: incident.ProviderID,
-					ProviderID:         fmt.Sprintf("%s#%d", event.ARN, l.Timestamp),
-					Status:             normalizeEventLogStatus(l.Status.String()),
-					ProviderStatus:     l.Status.String(),
-					StatusTime:         time.Unix(l.Timestamp, 0).UTC(),
+					Description:    l.Message,
+					ProviderID:     fmt.Sprintf("%s#%d", event.ARN, l.Timestamp),
+					Status:         normalizeEventLogStatus(l.Status.String()),
+					ProviderStatus: l.Status.String(),
+					StatusTime:     time.Unix(l.Timestamp, 0).UTC(),
 				}
 			})
 

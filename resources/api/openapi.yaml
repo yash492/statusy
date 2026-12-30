@@ -4034,15 +4034,6 @@ components:
             $ref: '#/components/schemas/View'
         total_count:
           type: integer
-    PaginationQuery:
-      type: object
-      properties:
-        page_number:
-          type: integer
-          description: 'Page number for paginated results (default: 1)'
-        page_size:
-          type: integer
-          description: 'Number of items per page (default: 20)'
     Passkey:
       type: object
       required:

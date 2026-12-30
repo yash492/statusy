@@ -76,12 +76,11 @@ func FetchIncidentsHelper(req IncidentReq) []incidents.Incident {
 
 		incident.Updates = lo.Map(incidentReq.IncidentUpdates, func(update IncidentUpdate, _ int) incidents.IncidentUpdate {
 			return incidents.IncidentUpdate{
-				Description:        update.Body,
-				IncidentProviderID: incident.ProviderID,
-				ProviderID:         update.ID,
-				Status:             statusnormalizer.NormalizeIncidentStatus(update.Status),
-				ProviderStatus:     update.Status,
-				StatusTime:         update.CreatedAt,
+				Description:    update.Body,
+				ProviderID:     update.ID,
+				Status:         statusnormalizer.NormalizeIncidentStatus(update.Status),
+				ProviderStatus: update.Status,
+				StatusTime:     update.CreatedAt,
 			}
 		})
 
@@ -113,12 +112,11 @@ func FetchScheduledMaintenanceHelper(req ScheduledMaintenanceReq) []scheduledmai
 
 		scheduledMaintenance.Updates = lo.Map(scheduledMaintenanceReq.IncidentUpdates, func(update IncidentUpdate, _ int) scheduledmaintenance.ScheduledMaintenanceUpdate {
 			return scheduledmaintenance.ScheduledMaintenanceUpdate{
-				Description:                    update.Body,
-				ScheduledMaintenanceProviderID: scheduledMaintenance.ProviderID,
-				ProviderID:                     update.ID,
-				ProviderStatus:                 update.Status,
-				Status:                         statusnormalizer.NormalizeMaintenanceStatus(update.Status),
-				StatusTime:                     update.CreatedAt,
+				Description:    update.Body,
+				ProviderID:     update.ID,
+				ProviderStatus: update.Status,
+				Status:         statusnormalizer.NormalizeMaintenanceStatus(update.Status),
+				StatusTime:     update.CreatedAt,
 			}
 		})
 
