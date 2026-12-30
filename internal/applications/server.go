@@ -113,7 +113,7 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 	}
 	handler := httphandler.Handler{
 		Logger:                              lg,
-		AccountCmd:                          command.NewAccountCmd(lg, usersRepo, usersRepo.Sessions()),
+		AccountCmd:                          command.NewAccountCmd(lg, usersRepo, usersRepo.Sessions(), settingsRepo),
 		UsersCmd:                            command.NewUsersCmd(lg, usersRepo, rolesRepo, usersRepo.Sessions(), settingsRepo),
 		SSOCmd:                              command.NewSSOCmd(lg, usersRepo, rolesRepo, settingsRepo, oidc.New()),
 		SecureCookies:                       deps.auth.SecureCookies,

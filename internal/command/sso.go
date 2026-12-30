@@ -50,7 +50,7 @@ func (c SSOCmd) Settings(ctx context.Context) (signin.OIDC, error) {
 }
 
 // Save replaces the settings. A blank secret keeps the current one.
-func (c SSOCmd) Save(ctx context.Context, actor users.User, next signin.OIDC) (signin.OIDC, error) {
+func (c SSOCmd) Save(ctx context.Context, actor users.User, method string, next signin.OIDC) (signin.OIDC, error) {
 	var none signin.OIDC
 	invalid := func(msg string) (signin.OIDC, error) { return none, apperrors.InvalidInputError(msg, nil) }
 
@@ -97,6 +97,15 @@ func (c SSOCmd) Save(ctx context.Context, actor users.User, next signin.OIDC) (s
 		}
 	}
 
+	if next.DisablePasswordLogin {
+		if !next.Enabled {
+			return invalid("password sign-in can only be turned off while SSO is on")
+		}
+		if !current.DisablePasswordLogin && method != users.MethodOIDC {
+			return none, apperrors.ForbiddenError("sign in through SSO to turn password sign-in off", nil)
+		}
+	}
+
 	if next.Enabled {
 		if next.ProviderName == "" || next.ClientID == "" || next.ClientSecret == "" {
 			return invalid("provider name, client ID and client secret are required")
@@ -110,11 +119,22 @@ func (c SSOCmd) Save(ctx context.Context, actor users.User, next signin.OIDC) (s
 		}
 	}
 
-	c.lg.InfoContext(ctx, "saving SSO settings", slog.Int("by", actor.ID), slog.Bool("enabled", next.Enabled))
+	c.lg.InfoContext(ctx, "saving SSO settings", slog.Int("by", actor.ID), slog.Bool("enabled", next.Enabled),
+		slog.Bool("disable_password_login", next.DisablePasswordLogin))
 	if err := c.settings.SaveOIDC(ctx, next); err != nil {
 		return none, err
 	}
 	return c.Settings(ctx)
+}
+
+// EnablePasswordLogin is the way back in from the server, if the provider breaks.
+func (c SSOCmd) EnablePasswordLogin(ctx context.Context) error {
+	s, err := c.settings.OIDC(ctx)
+	if err != nil {
+		return err
+	}
+	s.DisablePasswordLogin = false
+	return c.settings.SaveOIDC(ctx, s)
 }
 
 func isWebURL(raw string) bool {

@@ -121,7 +121,9 @@ func (m *Manager) Get(w http.ResponseWriter, r *http.Request) (users.CurrentSess
 		}
 	}
 
-	return users.CurrentSession{ID: sess.ID(), UserID: int(userID)}, nil
+	method, _ := data["method"].(string)
+
+	return users.CurrentSession{ID: sess.ID(), UserID: int(userID), Method: method}, nil
 }
 
 // Destroy deletes the request's session and clears its cookie.

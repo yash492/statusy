@@ -140,6 +140,9 @@ func (c UsersCmd) build(ctx context.Context, actor users.User, p UserParams) (us
 		return users.User{}, apperrors.InvalidInputError("status must be enabled or disabled", nil)
 	}
 	if p.Password != nil {
+		if err := passwordLoginAllowed(ctx, c.settings); err != nil {
+			return users.User{}, err
+		}
 		if err := validPassword(*p.Password); err != nil {
 			return users.User{}, err
 		}

@@ -67,10 +67,12 @@ SAML is not covered. Removing someone at the SSO provider does not end their Sta
 
 | Method and path | Needs |
 |---|---|
-| `GET /api/auth/status` adds `oidc: {enabled, provider_name}` | public |
+| `GET /api/auth/status` adds `password_login_enabled`, `oidc: {enabled, provider_name}` | public |
 | `GET /api/auth/oidc/login?next=`, `GET /api/auth/oidc/callback` | public, redirects; `next` must be a local path; failure → `/login?error=sso` |
 | `GET /api/settings/oidc` | `settings:get` |
 | `PUT /api/settings/oidc` | Super Admin |
+
+`Me` adds `method`.
 
 ### SSO (OIDC)
 

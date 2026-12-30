@@ -57,6 +57,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Server-side recovery commands run instead of the app.
+	if args := os.Args[1:]; len(args) > 0 {
+		if err := applications.RunCommand(ctx, logger, readDB, writeDB, args); err != nil {
+			logger.Error("command failed", slog.Any("err", err))
+			os.Exit(1)
+		}
+		return
+	}
+
 	serverDeps := applications.NewServerDeps(logger, readDB, writeDB, cfg.Auth)
 	serverApp, err := applications.NewServerApplication(serverDeps)
 	if err != nil {

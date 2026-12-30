@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"github.com/yash492/statusy/internal/common/apperrors"
+	"github.com/yash492/statusy/internal/domain/signin"
 	"github.com/yash492/statusy/internal/domain/users"
 )
 
@@ -23,11 +24,12 @@ type AccountCmd struct {
 	lg       *slog.Logger
 	users    users.Repository
 	sessions users.SessionRepository
+	settings signin.Repository
 	throttle *loginThrottle
 }
 
-func NewAccountCmd(lg *slog.Logger, repo users.Repository, sessions users.SessionRepository) AccountCmd {
-	return AccountCmd{lg: lg, users: repo, sessions: sessions, throttle: newLoginThrottle()}
+func NewAccountCmd(lg *slog.Logger, repo users.Repository, sessions users.SessionRepository, settings signin.Repository) AccountCmd {
+	return AccountCmd{lg: lg, users: repo, sessions: sessions, settings: settings, throttle: newLoginThrottle()}
 }
 
 func (c AccountCmd) SetupRequired(ctx context.Context) (bool, error) {
@@ -75,25 +77,44 @@ func (c AccountCmd) Setup(ctx context.Context, p SetupParams) (users.User, error
 // Login gives the same error for an unknown email, a wrong password and a
 // disabled user.
 func (c AccountCmd) Login(ctx context.Context, email, password string) (users.User, error) {
+	var none users.User
 	invalid := apperrors.UnauthorizedError("invalid email or password", nil)
 
+	if err := c.passwordLoginAllowed(ctx); err != nil {
+		return none, err
+	}
 	email = normalizeEmail(email)
 	if len(email) > maxEmailBytes || len(password) > maxPasswordBytes ||
 		strings.ContainsRune(email, 0) || strings.ContainsRune(password, 0) {
-		return users.User{}, invalid
+		return none, invalid
 	}
 	if !c.throttle.allow(email) {
-		return users.User{}, apperrors.RateLimitedError("too many attempts, try again in a minute", nil)
+		return none, apperrors.RateLimitedError("too many attempts, try again in a minute", nil)
 	}
 
 	user, ok, err := c.users.Authenticate(ctx, email, password)
 	if err != nil {
-		return users.User{}, err
+		return none, err
 	}
 	if !ok || user.Status != users.StatusEnabled {
-		return users.User{}, invalid
+		return none, invalid
 	}
 	return user, c.users.RecordLogin(ctx, user.ID)
+}
+
+func (c AccountCmd) passwordLoginAllowed(ctx context.Context) error {
+	return passwordLoginAllowed(ctx, c.settings)
+}
+
+func passwordLoginAllowed(ctx context.Context, repo signin.Repository) error {
+	settings, err := repo.OIDC(ctx)
+	if err != nil {
+		return err
+	}
+	if settings.DisablePasswordLogin {
+		return apperrors.ForbiddenError("password sign-in is turned off", nil)
+	}
+	return nil
 }
 
 // CurrentUser loads the user of a session, rejecting deleted and disabled ones.
@@ -124,6 +145,9 @@ func (c AccountCmd) UpdateName(ctx context.Context, userID int, name string) (us
 
 // ChangePassword keeps the session it was made from and ends the others.
 func (c AccountCmd) ChangePassword(ctx context.Context, user users.User, current, next, sessionID string) error {
+	if err := c.passwordLoginAllowed(ctx); err != nil {
+		return err
+	}
 	if !c.throttle.allow(user.Email) {
 		return apperrors.RateLimitedError("too many attempts, try again in a minute", nil)
 	}

@@ -128,14 +128,15 @@ func (h Handler) OidcCallback(ctx context.Context, request api.OidcCallbackReque
 
 func toOIDCSettings(s signin.OIDC) api.OIDCSettings {
 	result := api.OIDCSettings{
-		Enabled:         s.Enabled,
-		ProviderName:    s.ProviderName,
-		ProviderUrl:     s.ProviderURL,
-		ClientId:        s.ClientID,
-		ClientSecretSet: s.ClientSecret != "",
-		RedirectUrl:     s.RedirectURL,
-		AutoCreateUsers: s.AutoCreateUsers,
-		AllowedDomains:  s.AllowedDomains,
+		Enabled:              s.Enabled,
+		ProviderName:         s.ProviderName,
+		ProviderUrl:          s.ProviderURL,
+		ClientId:             s.ClientID,
+		ClientSecretSet:      s.ClientSecret != "",
+		RedirectUrl:          s.RedirectURL,
+		DisablePasswordLogin: s.DisablePasswordLogin,
+		AutoCreateUsers:      s.AutoCreateUsers,
+		AllowedDomains:       s.AllowedDomains,
 	}
 	if result.AllowedDomains == nil {
 		result.AllowedDomains = []string{}
@@ -159,13 +160,14 @@ func (h Handler) GetOidcSettings(ctx context.Context, _ api.GetOidcSettingsReque
 func (h Handler) UpdateOidcSettings(ctx context.Context, request api.UpdateOidcSettingsRequestObject) (api.UpdateOidcSettingsResponseObject, error) {
 	body, req := request.Body, current(ctx)
 	next := signin.OIDC{
-		Enabled:         body.Enabled,
-		ProviderName:    body.ProviderName,
-		ProviderURL:     body.ProviderUrl,
-		ClientID:        body.ClientId,
-		RedirectURL:     body.RedirectUrl,
-		AutoCreateUsers: body.AutoCreateUsers,
-		AllowedDomains:  body.AllowedDomains,
+		Enabled:              body.Enabled,
+		ProviderName:         body.ProviderName,
+		ProviderURL:          body.ProviderUrl,
+		ClientID:             body.ClientId,
+		RedirectURL:          body.RedirectUrl,
+		DisablePasswordLogin: body.DisablePasswordLogin,
+		AutoCreateUsers:      body.AutoCreateUsers,
+		AllowedDomains:       body.AllowedDomains,
 	}
 	if body.ClientSecret != nil {
 		next.ClientSecret = *body.ClientSecret
@@ -173,7 +175,7 @@ func (h Handler) UpdateOidcSettings(ctx context.Context, request api.UpdateOidcS
 	if body.DefaultRoleId != nil {
 		next.DefaultRoleID = *body.DefaultRoleId
 	}
-	saved, err := h.SSOCmd.Save(ctx, req.user, next)
+	saved, err := h.SSOCmd.Save(ctx, req.user, req.session.Method, next)
 	if err != nil {
 		return nil, err
 	}
