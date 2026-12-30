@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/yash492/statusy/internal/domain/incidents"
 )
 
 func TestServiceHistory(t *testing.T) {
@@ -13,8 +14,8 @@ func TestServiceHistory(t *testing.T) {
 	at := func(day, hour int) time.Time { return time.Date(2026, 6, day, hour, 0, 0, 0, time.UTC) }
 	span := func(start, end time.Time) Interval { return Interval{Start: start, End: &end} }
 	// Covered: June 21 00:00 to now, 228 hours.
-	history := func(incidents ...Interval) ServiceHistory {
-		return ServiceHistory{CreatedAt: at(21, 9), Incidents: incidents}
+	history := func(intervals ...Interval) ServiceHistory {
+		return ServiceHistory{CreatedAt: at(21, 9), Incidents: intervals}
 	}
 	statuses := func(h ServiceHistory) map[string]string {
 		days := h.Days(now)
@@ -57,4 +58,42 @@ func TestServiceHistory(t *testing.T) {
 	assert.Equal(t, StatusDown, statuses(long)["04-02"])
 	assert.Equal(t, StatusUp, statuses(long)["04-03"])
 	assert.Equal(t, 98.88, long.Uptime(now))
+}
+
+func TestServiceHistoryWithSeverity(t *testing.T) {
+	now := time.Date(2026, 6, 30, 0, 0, 0, 0, time.UTC)
+	ago := func(days int) time.Time { return now.AddDate(0, 0, -days) }
+	incident := func(severity incidents.Severity, from, to int, groups ...int) Interval {
+		i := Interval{Start: ago(from), Severity: severity, Groups: groups}
+		if to > 0 {
+			end := ago(to)
+			i.End = &end
+		}
+		return i
+	}
+	// Ten covered days.
+	history := func(groups int, intervals ...Interval) ServiceHistory {
+		return ServiceHistory{CreatedAt: ago(10), GroupCount: groups, Incidents: intervals}
+	}
+	for name, tt := range map[string]struct {
+		history   ServiceHistory
+		status    string
+		yesterday string
+		uptime    float64
+	}{
+		"minor":                       {history(4, incident(incidents.SeverityMinor, 5, 0, 1)), StatusPartial, StatusPartial, 100},
+		"one of four regions":         {history(4, incident(incidents.SeverityMajor, 10, 0, 1)), StatusPartial, StatusPartial, 75},
+		"the only region watched":     {history(1, incident(incidents.SeverityMajor, 5, 0, 1)), StatusDown, StatusDown, 50},
+		"same region twice":           {history(4, incident(incidents.SeverityMajor, 10, 0, 1), incident(incidents.SeverityMajor, 10, 0, 1)), StatusPartial, StatusPartial, 75},
+		"overlap in different places": {history(4, incident(incidents.SeverityMajor, 10, 0, 1), incident(incidents.SeverityMajor, 5, 0, 2)), StatusPartial, StatusPartial, 62.5},
+		"all regions":                 {history(2, incident(incidents.SeverityMajor, 10, 0, 1), incident(incidents.SeverityMajor, 10, 0, 2)), StatusDown, StatusDown, 0},
+		"unknown severity":            {history(4, incident("", 5, 0, 1)), StatusDown, StatusDown, 50},
+		"no components listed":        {history(4, incident(incidents.SeverityMajor, 5, 0)), StatusDown, StatusDown, 50},
+		"over":                        {history(4, incident(incidents.SeverityMajor, 6, 4, 1)), StatusUp, StatusUp, 95},
+	} {
+		assert.Equal(t, tt.status, tt.history.Status(), name)
+		days := tt.history.Days(now)
+		assert.Equal(t, tt.yesterday, days[HistoryDays-2].Status, name)
+		assert.Equal(t, tt.uptime, tt.history.Uptime(now), name)
+	}
 }

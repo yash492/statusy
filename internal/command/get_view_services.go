@@ -28,10 +28,8 @@ type GetViewServicesParams struct {
 }
 
 type GetViewServicesResult struct {
-	Services   []views.ViewServiceStatus
-	TotalCount int64
-	UpCount    int64
-	DownCount  int64
+	Services []views.ViewServiceStatus
+	Counts   views.StatusCounts
 }
 
 func (c GetViewServicesCmd) Execute(ctx context.Context, params GetViewServicesParams) (GetViewServicesResult, error) {
@@ -52,12 +50,17 @@ func (c GetViewServicesCmd) Execute(ctx context.Context, params GetViewServicesP
 
 	offset := (pageNumber - 1) * pageSize
 
-	services, totalCount, upCount, downCount, err := c.viewsRepo.GetViewServices(ctx, view.ID, params.Search, pageSize, offset)
+	services, err := c.viewsRepo.GetViewServices(ctx, view.ID, params.Search, pageSize, offset)
 	if err != nil {
 		return GetViewServicesResult{}, err
 	}
 
 	now := time.Now()
+	open, err := c.viewsRepo.GetOpenHistories(ctx, view.ID, params.Search, now)
+	if err != nil {
+		return GetViewServicesResult{}, err
+	}
+
 	ids := make([]uint, len(services))
 	for i, s := range services {
 		ids[i] = s.ID
@@ -66,18 +69,18 @@ func (c GetViewServicesCmd) Execute(ctx context.Context, params GetViewServicesP
 	if err != nil {
 		return GetViewServicesResult{}, err
 	}
-	uptime := make(map[uint]float64, len(histories))
+	byService := make(map[uint]views.ServiceHistory, len(histories))
 	for _, h := range histories {
-		uptime[h.Service.ID] = h.Uptime(now)
+		byService[h.Service.ID] = h
 	}
 	for i := range services {
-		services[i].Uptime90d = uptime[services[i].ID]
+		history := byService[services[i].ID]
+		services[i].Status = history.Status()
+		services[i].Uptime90d = history.Uptime(now)
 	}
 
 	return GetViewServicesResult{
-		Services:   services,
-		TotalCount: totalCount,
-		UpCount:    upCount,
-		DownCount:  downCount,
+		Services: services,
+		Counts:   views.CountStatuses(open),
 	}, nil
 }

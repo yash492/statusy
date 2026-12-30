@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/yash492/statusy/internal/common/apperrors"
+	"github.com/yash492/statusy/internal/domain/incidents"
 	"github.com/yash492/statusy/internal/domain/views"
 )
 
@@ -42,13 +43,16 @@ type upcomingMaintenanceDto struct {
 }
 
 type serviceHistoryDto struct {
-	ServiceID       uint       `db:"service_id"`
-	ServiceName     string     `db:"service_name"`
-	ServiceSlug     string     `db:"service_slug"`
-	CreatedAt       time.Time  `db:"created_at"`
-	FirstIncidentAt *time.Time `db:"first_incident_at"`
-	StartedAt       *time.Time `db:"started_at"`
-	ResolvedAt      *time.Time `db:"resolved_at"`
+	ServiceID       uint               `db:"service_id"`
+	ServiceName     string             `db:"service_name"`
+	ServiceSlug     string             `db:"service_slug"`
+	CreatedAt       time.Time          `db:"created_at"`
+	FirstIncidentAt *time.Time         `db:"first_incident_at"`
+	StartedAt       *time.Time         `db:"started_at"`
+	ResolvedAt      *time.Time         `db:"resolved_at"`
+	Severity        incidents.Severity `db:"severity"`
+	Groups          []int              `db:"groups"`
+	GroupCount      int                `db:"group_count"`
 }
 
 func queryRows[T any](ctx context.Context, r *PostgresViewsRepository, what, query string, args pgx.NamedArgs) ([]T, error) {
@@ -115,18 +119,22 @@ func (r *PostgresViewsRepository) GetServiceHistories(ctx context.Context, viewI
 	for i, id := range serviceIDs {
 		ids[i] = int(id)
 	}
-	dtos, err := queryRows[serviceHistoryDto](ctx, r, "service histories", getViewServiceHistoriesQuery, pgx.NamedArgs{
-		"view_id":     viewID,
-		"service_ids": ids,
-		"since":       since,
-	})
+	return r.serviceHistories(ctx, pgx.NamedArgs{"view_id": viewID, "service_ids": ids, "search": "", "since": since})
+}
+
+func (r *PostgresViewsRepository) GetOpenHistories(ctx context.Context, viewID uint, search string, now time.Time) ([]views.ServiceHistory, error) {
+	return r.serviceHistories(ctx, pgx.NamedArgs{"view_id": viewID, "service_ids": nil, "search": search, "since": now})
+}
+
+func (r *PostgresViewsRepository) serviceHistories(ctx context.Context, args pgx.NamedArgs) ([]views.ServiceHistory, error) {
+	dtos, err := queryRows[serviceHistoryDto](ctx, r, "service histories", getViewServiceHistoriesQuery, args)
 	if err != nil {
 		return nil, err
 	}
 
 	// One row per incident, or a single row without one.
 	var result []views.ServiceHistory
-	index := make(map[uint]int, len(serviceIDs))
+	index := map[uint]int{}
 	for _, d := range dtos {
 		at, seen := index[d.ServiceID]
 		if !seen {
@@ -139,7 +147,13 @@ func (r *PostgresViewsRepository) GetServiceHistories(ctx context.Context, viewI
 			})
 		}
 		if d.StartedAt != nil {
-			result[at].Incidents = append(result[at].Incidents, views.Interval{Start: *d.StartedAt, End: d.ResolvedAt})
+			result[at].GroupCount = max(result[at].GroupCount, d.GroupCount)
+			result[at].Incidents = append(result[at].Incidents, views.Interval{
+				Start:    *d.StartedAt,
+				End:      d.ResolvedAt,
+				Severity: d.Severity,
+				Groups:   d.Groups,
+			})
 		}
 	}
 	return result, nil

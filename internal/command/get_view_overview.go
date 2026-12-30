@@ -21,9 +21,7 @@ func NewGetViewOverviewCmd(viewsRepo views.Repository) GetViewOverviewCmd {
 }
 
 type GetViewOverviewResult struct {
-	TotalCount           int64
-	UpCount              int64
-	DownCount            int64
+	Counts               views.StatusCounts
 	ActiveIncidents      []views.ActiveIncident
 	UpcomingMaintenances []views.UpcomingMaintenance
 }
@@ -35,17 +33,26 @@ func (c GetViewOverviewCmd) Execute(ctx context.Context, publicID string) (GetVi
 		return result, err
 	}
 
-	result.TotalCount, result.UpCount, result.DownCount, err = c.viewsRepo.CountViewServices(ctx, view.ID, "")
+	now := time.Now()
+	histories, err := c.viewsRepo.GetOpenHistories(ctx, view.ID, "", now)
 	if err != nil {
 		return result, err
 	}
+	result.Counts = views.CountStatuses(histories)
 
 	result.ActiveIncidents, err = c.viewsRepo.GetActiveIncidents(ctx, view.ID, overviewLimit)
 	if err != nil {
 		return result, err
 	}
 
-	now := time.Now()
+	statuses := make(map[uint]string, len(histories))
+	for _, h := range histories {
+		statuses[h.Service.ID] = h.Status()
+	}
+	for i := range result.ActiveIncidents {
+		result.ActiveIncidents[i].ServiceStatus = statuses[result.ActiveIncidents[i].Service.ID]
+	}
+
 	result.UpcomingMaintenances, err = c.viewsRepo.GetUpcomingMaintenances(ctx, view.ID, now, now.Add(maintenanceLookahead), overviewLimit)
 	return result, err
 }

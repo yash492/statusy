@@ -54,6 +54,7 @@ func (c *PostgresIncidentRepository) SaveAll(ctx context.Context, params []incid
 			"service_id":          param.ServiceID,
 			"provider_id":         param.ProviderID,
 			"provider_created_at": param.ProviderCreatedAt,
+			"severity":            pgtype.Text{String: string(param.Severity), Valid: param.Severity != incidents.SeverityUnknown},
 		}
 
 		preparedQuery := batchInserts.Queue(

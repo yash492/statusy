@@ -5,7 +5,8 @@ INSERT INTO incidents (
   impact,
   service_id,
   provider_id,
-  provider_created_at  
+  provider_created_at,
+  severity
 ) VALUES (
   @title,
   @link,
@@ -13,7 +14,8 @@ INSERT INTO incidents (
   @impact,
   @service_id,
   @provider_id,
-  @provider_created_at
+  @provider_created_at,
+  @severity
 )
 ON CONFLICT (provider_id) DO UPDATE
 SET
@@ -21,5 +23,6 @@ SET
   link = EXCLUDED.link,
   provider_impact = EXCLUDED.provider_impact,
   impact = EXCLUDED.impact,
+  severity = EXCLUDED.severity,
   updated_at = NOW()
-RETURNING *;
+RETURNING id, title, link, provider_impact, impact, service_id, provider_id, provider_created_at, is_resolved, created_at, updated_at, deleted_at;

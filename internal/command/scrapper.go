@@ -217,6 +217,7 @@ func (s ScrapperCmd) saveIncidents(
 			Title:             incident.Name,
 			Link:              incident.Link,
 			ProviderImpact:    incident.ProviderImpact,
+			Severity:          incident.Severity,
 			Impact:            incident.Impact,
 			ServiceID:         incident.ServiceID,
 			ProviderID:        incident.ProviderID,

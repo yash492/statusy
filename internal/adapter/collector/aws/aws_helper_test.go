@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/yash492/statusy/internal/domain/incidents"
 )
 
 func TestFetchComponentsHelper(t *testing.T) {
@@ -89,7 +90,7 @@ func TestFetchIncidentsHelper(t *testing.T) {
 	var req HistoryEventsReq
 	require.NoError(t, json.Unmarshal([]byte(raw), &req))
 
-	result, skipped := fetchIncidentsHelper(req)
+	result, skipped := fetchIncidentsHelper(req, nil)
 	require.Empty(t, skipped)
 	// events without updates are skipped and the repeated arn is only returned once
 	require.Len(t, result, 2)
@@ -143,7 +144,7 @@ func TestFetchIncidentsHelperUnknownImpact(t *testing.T) {
 	var req HistoryEventsReq
 	require.NoError(t, json.Unmarshal([]byte(raw), &req))
 
-	result, skipped := fetchIncidentsHelper(req)
+	result, skipped := fetchIncidentsHelper(req, nil)
 	require.Empty(t, skipped)
 	require.Len(t, result, 1)
 	_, ok := result[0].Impact.Get()
@@ -172,7 +173,7 @@ func TestFetchIncidentsHelperResolution(t *testing.T) {
 	var req HistoryEventsReq
 	require.NoError(t, json.Unmarshal([]byte(raw), &req))
 
-	result, skipped := fetchIncidentsHelper(req)
+	result, skipped := fetchIncidentsHelper(req, nil)
 	require.Empty(t, skipped)
 	require.Len(t, result, 2)
 
@@ -206,10 +207,32 @@ func TestFetchIncidentsHelperMalformedEvent(t *testing.T) {
 	var req HistoryEventsReq
 	require.NoError(t, json.Unmarshal([]byte(raw), &req))
 
-	result, skipped := fetchIncidentsHelper(req)
+	result, skipped := fetchIncidentsHelper(req, nil)
 	assert.Len(t, skipped, 4)
 	require.Len(t, result, 1)
 	assert.Equal(t, "ok", result[0].Name)
 	assert.Equal(t, "m", result[0].Updates[0].Description)
 	assert.Equal(t, time.Unix(5, 0).UTC(), result[0].Updates[0].StatusTime)
+}
+
+func TestFetchIncidentsHelperTitleAndSeverity(t *testing.T) {
+	event := func(arn, status string) string {
+		return `[{"arn": "` + arn + `", "summary": "Errors", "status": "` + status + `", "date": "1", "event_log": [{"message": "m", "status": "1", "timestamp": 1}]}]`
+	}
+	raw := `{"cloudfront": ` + event("a", "2") + `, "new-eu-west-1": ` + event("b", "7") + `, "s3-eu-central-2": ` + event("c", "3") + `}`
+	var req HistoryEventsReq
+	require.NoError(t, json.Unmarshal([]byte(raw), &req))
+	zurich := "Zurich"
+
+	result, _ := fetchIncidentsHelper(req, ServicesReq{
+		{Service: "cloudfront", ServiceName: "Amazon CloudFront"},
+		{Service: "s3-eu-central-2", ServiceName: "Amazon S3", RegionID: "eu-central-2", RegionName: &zurich},
+	})
+	require.Len(t, result, 3)
+	assert.Equal(t, "Amazon CloudFront: Errors", result[0].Name)
+	assert.Equal(t, incidents.SeverityMinor, result[0].Severity)
+	assert.Equal(t, "Errors", result[1].Name)
+	assert.Equal(t, incidents.SeverityUnknown, result[1].Severity)
+	assert.Equal(t, "Amazon S3 (Zurich): Errors", result[2].Name)
+	assert.Equal(t, incidents.SeverityMajor, result[2].Severity)
 }

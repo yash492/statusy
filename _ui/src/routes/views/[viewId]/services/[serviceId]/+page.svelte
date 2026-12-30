@@ -104,7 +104,7 @@
 	/** The bars in words, for screen readers. */
 	function summary(days: Day[]): string {
 		const count = (state: Day['status']) => days.filter((day) => day.status === state).length;
-		return `Last ${days.length} days: ${count('down')} with incidents, ${count('up')} without, ${count('no_data')} with no data`;
+		return `Last ${days.length} days: ${count('down')} down, ${count('partial')} partly affected, ${count('up')} without incidents, ${count('no_data')} with no data`;
 	}
 
 	function goToPage(next: number) {
@@ -163,6 +163,7 @@
 						'flex-1 rounded-sm',
 						i < days.length - 30 && 'hidden sm:block',
 						day.status === 'up' && 'bg-success',
+						day.status === 'partial' && 'bg-warning',
 						day.status === 'down' && 'bg-destructive',
 						day.status === 'no_data' && 'bg-muted-foreground/30'
 					)}

@@ -4,6 +4,8 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"github.com/yash492/statusy/internal/domain/incidents"
 )
 
 // HistoryDays is the length of the uptime window, today included.
@@ -13,12 +15,17 @@ const (
 	StatusUp     = "up"
 	StatusDown   = "down"
 	StatusNoData = "no_data"
+	// StatusPartial is an incident that is minor or leaves out some of what the view watches.
+	StatusPartial = "partial"
 )
 
 // Interval is the time an incident was open. A nil End means it still is.
 type Interval struct {
-	Start time.Time
-	End   *time.Time
+	Start    time.Time
+	End      *time.Time
+	Severity incidents.Severity
+	// Groups are the component groups affected among those the view watches.
+	Groups []int
 }
 
 // ServiceHistory is one service of a view with the incidents the view sees.
@@ -27,6 +34,8 @@ type ServiceHistory struct {
 	CreatedAt time.Time
 	// FirstIncidentAt covers every stored incident, whatever the view filters.
 	FirstIncidentAt *time.Time
+	// GroupCount is how many component groups the view watches, wholly or in part.
+	GroupCount int
 	// Incidents holds those open at some point since HistoryStart.
 	Incidents []Interval
 }
@@ -46,14 +55,46 @@ func startOfDay(t time.Time) time.Time {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
 }
 
-// Status is down while any incident is open.
-func (h ServiceHistory) Status() string {
-	for _, i := range h.Incidents {
-		if i.End == nil {
-			return StatusDown
+// impact is how much of what the view watches of the service is down, from 0 to 1.
+func (h ServiceHistory) impact(during []Interval) float64 {
+	regions := map[int]struct{}{}
+	for _, i := range during {
+		if i.Severity == incidents.SeverityMinor {
+			continue
+		}
+		if i.Severity != incidents.SeverityMajor || len(i.Groups) == 0 {
+			return 1
+		}
+		for _, g := range i.Groups {
+			regions[g] = struct{}{}
 		}
 	}
-	return StatusUp
+	if len(regions) == 0 {
+		return 0
+	}
+	return min(1, float64(len(regions))/float64(max(1, h.GroupCount)))
+}
+
+func (h ServiceHistory) statusOf(during []Interval) string {
+	switch {
+	case len(during) == 0:
+		return StatusUp
+	case h.impact(during) == 1:
+		return StatusDown
+	default:
+		return StatusPartial
+	}
+}
+
+// Status is down while everything the view watches is, and partial while any incident is open.
+func (h ServiceHistory) Status() string {
+	var open []Interval
+	for _, i := range h.Incidents {
+		if i.End == nil {
+			open = append(open, i)
+		}
+	}
+	return h.statusOf(open)
 }
 
 // coveredFrom is the first day there is anything to say about the service.
@@ -65,9 +106,9 @@ func (h ServiceHistory) coveredFrom() time.Time {
 	return startOfDay(from)
 }
 
-// closed returns the incidents started by now, oldest first, each with an end.
-func (h ServiceHistory) closed(now time.Time) [][2]time.Time {
-	spans := make([][2]time.Time, 0, len(h.Incidents))
+// closed returns the incidents started by now, each with an end.
+func (h ServiceHistory) closed(now time.Time) []Interval {
+	spans := make([]Interval, 0, len(h.Incidents))
 	for _, i := range h.Incidents {
 		if i.Start.After(now) {
 			continue
@@ -79,9 +120,9 @@ func (h ServiceHistory) closed(now time.Time) [][2]time.Time {
 		if end.Before(i.Start) {
 			end = i.Start
 		}
-		spans = append(spans, [2]time.Time{i.Start, end})
+		i.End = &end
+		spans = append(spans, i)
 	}
-	slices.SortFunc(spans, func(a, b [2]time.Time) int { return a[0].Compare(b[0]) })
 	return spans
 }
 
@@ -91,25 +132,25 @@ func (h ServiceHistory) Days(now time.Time) []Day {
 	covered := h.coveredFrom()
 	days := make([]Day, 0, HistoryDays)
 	for day := HistoryStart(now); len(days) < HistoryDays; day = day.AddDate(0, 0, 1) {
-		status := StatusUp
-		if day.Before(covered) {
-			status = StatusNoData
-		}
 		next := day.AddDate(0, 0, 1)
+		var during []Interval
 		for _, s := range spans {
 			// An incident resolved at midnight does not count against the new day.
-			if s[0].Before(next) && (s[1].After(day) || !s[0].Before(day)) {
-				status = StatusDown
-				break
+			if s.Start.Before(next) && (s.End.After(day) || !s.Start.Before(day)) {
+				during = append(during, s)
 			}
+		}
+		status := h.statusOf(during)
+		if len(during) == 0 && day.Before(covered) {
+			status = StatusNoData
 		}
 		days = append(days, Day{Date: day, Status: status})
 	}
 	return days
 }
 
-// Uptime is the percentage of the covered part of the window with no open
-// incident, to two decimals. Overlapping incidents count once.
+// Uptime is the percentage of the covered part of the window with no outage, to two decimals.
+// Overlapping incidents count once, and one that affects some groups counts for that share.
 func (h ServiceHistory) Uptime(now time.Time) float64 {
 	from := HistoryStart(now)
 	if covered := h.coveredFrom(); covered.After(from) {
@@ -120,17 +161,52 @@ func (h ServiceHistory) Uptime(now time.Time) float64 {
 		return 100
 	}
 
-	var down time.Duration
-	counted := from // everything before this is already accounted for
-	for _, s := range h.closed(now) {
-		start := s[0]
-		if start.Before(counted) {
-			start = counted
-		}
-		if s[1].After(start) {
-			down += s[1].Sub(start)
-			counted = s[1]
+	// Between two of these moments the open incidents stay the same.
+	spans := h.closed(now)
+	moments := []time.Time{from, now}
+	for _, s := range spans {
+		for _, t := range []time.Time{s.Start, *s.End} {
+			if t.After(from) && t.Before(now) {
+				moments = append(moments, t)
+			}
 		}
 	}
-	return math.Round(10000*(1-float64(down)/float64(total))) / 100
+	slices.SortFunc(moments, time.Time.Compare)
+
+	var down float64
+	var open []Interval
+	for i, start := range moments[:len(moments)-1] {
+		end := moments[i+1]
+		if !end.After(start) {
+			continue
+		}
+		open = open[:0]
+		for _, s := range spans {
+			if !s.Start.After(start) && !s.End.Before(end) {
+				open = append(open, s)
+			}
+		}
+		down += h.impact(open) * float64(end.Sub(start))
+	}
+	return math.Round(10000*(1-down/float64(total))) / 100
+}
+
+// StatusCounts is how many services of a view have each status.
+type StatusCounts struct {
+	Total, Up, Partial, Down int
+}
+
+func CountStatuses(histories []ServiceHistory) StatusCounts {
+	counts := StatusCounts{Total: len(histories)}
+	for _, h := range histories {
+		switch h.Status() {
+		case StatusDown:
+			counts.Down++
+		case StatusPartial:
+			counts.Partial++
+		default:
+			counts.Up++
+		}
+	}
+	return counts
 }

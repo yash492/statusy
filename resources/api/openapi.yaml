@@ -3518,6 +3518,7 @@ components:
         - status
         - started_at
         - service
+        - service_status
       properties:
         id:
           type: integer
@@ -3530,6 +3531,9 @@ components:
           format: date-time
         service:
           $ref: '#/components/schemas/ServiceRef'
+        service_status:
+          type: string
+          description: 'Status of the service in the view: partial or down'
     AddViewServiceRequest:
       type: object
       required:
@@ -3565,6 +3569,7 @@ components:
       required:
         - id
         - name
+        - recovered
       properties:
         id:
           type: integer
@@ -3572,6 +3577,9 @@ components:
           type: string
         group_name:
           type: string
+        recovered:
+          type: boolean
+          description: Whether the component is fine again while the incident goes on for others
     AuthStatus:
       type: object
       required:
@@ -3795,7 +3803,7 @@ components:
           description: UTC date, YYYY-MM-DD
         status:
           type: string
-          description: up, down or no_data
+          description: up, partial, down or no_data
     Incident:
       type: object
       required:
@@ -4010,6 +4018,7 @@ components:
         - services
         - total_count
         - up_count
+        - partial_count
         - down_count
       properties:
         services:
@@ -4019,6 +4028,8 @@ components:
         total_count:
           type: integer
         up_count:
+          type: integer
+        partial_count:
           type: integer
         down_count:
           type: integer
@@ -4565,6 +4576,7 @@ components:
       required:
         - total_count
         - up_count
+        - partial_count
         - down_count
         - active_incidents
         - upcoming_maintenances
@@ -4572,6 +4584,8 @@ components:
         total_count:
           type: integer
         up_count:
+          type: integer
+        partial_count:
           type: integer
         down_count:
           type: integer
@@ -4595,7 +4609,7 @@ components:
           $ref: '#/components/schemas/ServiceRef'
         status:
           type: string
-          description: up or down
+          description: up, partial or down
         uptime_90d:
           type: number
           format: double
@@ -4665,7 +4679,7 @@ components:
           description: URL-friendly slug of the service
         status:
           type: string
-          description: Aggregated status of the service (up or down)
+          description: 'Aggregated status of the service: up, partial or down'
         last_incident:
           type: string
           description: Active incident description (empty string if none)

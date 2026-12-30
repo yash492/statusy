@@ -25,7 +25,7 @@ func serviceRef(s views.ServiceRef) api.ServiceRef {
 func affectedComponents(affected []components.Affected) []api.AffectedComponent {
 	result := make([]api.AffectedComponent, 0, len(affected))
 	for _, c := range affected {
-		result = append(result, api.AffectedComponent{Id: int(c.ID), Name: c.Name, GroupName: c.GroupName})
+		result = append(result, api.AffectedComponent{Id: int(c.ID), Name: c.Name, GroupName: c.GroupName, Recovered: c.Recovered})
 	}
 	return result
 }
@@ -42,19 +42,21 @@ func (h Handler) GetViewOverview(ctx context.Context, request api.GetViewOvervie
 	}
 
 	resp := api.GetViewOverview200JSONResponse{
-		TotalCount:           int(result.TotalCount),
-		UpCount:              int(result.UpCount),
-		DownCount:            int(result.DownCount),
+		TotalCount:           result.Counts.Total,
+		UpCount:              result.Counts.Up,
+		PartialCount:         result.Counts.Partial,
+		DownCount:            result.Counts.Down,
 		ActiveIncidents:      make([]api.ActiveIncident, 0, len(result.ActiveIncidents)),
 		UpcomingMaintenances: make([]api.UpcomingMaintenance, 0, len(result.UpcomingMaintenances)),
 	}
 	for _, i := range result.ActiveIncidents {
 		resp.ActiveIncidents = append(resp.ActiveIncidents, api.ActiveIncident{
-			Id:        int(i.ID),
-			Title:     i.Title,
-			Status:    i.Status,
-			StartedAt: i.StartedAt,
-			Service:   serviceRef(i.Service),
+			Id:            int(i.ID),
+			Title:         i.Title,
+			Status:        i.Status,
+			StartedAt:     i.StartedAt,
+			Service:       serviceRef(i.Service),
+			ServiceStatus: i.ServiceStatus,
 		})
 	}
 	for _, m := range result.UpcomingMaintenances {

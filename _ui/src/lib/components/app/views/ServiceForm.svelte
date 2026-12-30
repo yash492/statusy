@@ -33,13 +33,17 @@
 	let error = $state('');
 	let busy = $state(false);
 
-	const matches = (name: string) => name.toLowerCase().includes(filter.trim().toLowerCase());
+	const query = $derived(filter.trim().toLowerCase());
+	const matches = (name: string) => name.toLowerCase().includes(query);
+	/** Provider IDs hold short names people search for, like `ec2-us-east-1`. */
+	const matchesComponent = (c: { name: string; provider_id: string }) =>
+		matches(c.name) || c.provider_id.toLowerCase().startsWith(query);
 	const groups = $derived(
 		components.grouped_components.filter(
-			(g) => matches(g.name) || g.components.some((c) => matches(c.name))
+			(g) => matches(g.name) || g.components.some(matchesComponent)
 		)
 	);
-	const ungrouped = $derived(components.ungrouped_components.filter((c) => matches(c.name)));
+	const ungrouped = $derived(components.ungrouped_components.filter(matchesComponent));
 	const hasComponents = $derived(
 		components.grouped_components.length + components.ungrouped_components.length > 0
 	);
@@ -133,7 +137,7 @@
 								/>
 								{group.name || 'Unnamed group'}
 							</label>
-							{#each group.components.filter((c) => matches(c.name) || matches(group.name)) as c (c.id)}
+							{#each group.components.filter((c) => matchesComponent(c) || matches(group.name)) as c (c.id)}
 								<label class="flex items-center gap-2 pl-6 text-sm">
 									<Checkbox
 										disabled={whole}
@@ -158,6 +162,9 @@
 							{c.name}
 						</label>
 					{/each}
+					{#if !groups.length && !ungrouped.length}
+						<p class="text-sm text-muted-foreground">No components match “{filter}”.</p>
+					{/if}
 				</div>
 			</div>
 		{/if}

@@ -7,6 +7,7 @@
 	const colors: Record<string, string> = {
 		down: 'bg-destructive',
 		investigating: 'bg-destructive',
+		partial: 'bg-warning',
 		identified: 'bg-warning',
 		monitoring: 'bg-warning',
 		up: 'bg-success',

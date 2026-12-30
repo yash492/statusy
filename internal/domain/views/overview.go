@@ -9,11 +9,12 @@ type ServiceRef struct {
 }
 
 type ActiveIncident struct {
-	ID        uint
-	Title     string
-	Status    string
-	StartedAt time.Time
-	Service   ServiceRef
+	ServiceStatus string // of the service in the view
+	ID            uint
+	Title         string
+	Status        string
+	StartedAt     time.Time
+	Service       ServiceRef
 }
 
 type UpcomingMaintenance struct {
