@@ -29,7 +29,11 @@ model Me {
 model User {
   id: integer;
   name: string;
-  email: string;
+
+  @doc("Absent for API users")
+  email?: string;
+
+  type: "user" | "api";
   status: "enabled" | "disabled";
   role: RoleRef;
   totp_enabled: boolean;
@@ -105,10 +109,15 @@ model ChangePasswordRequest {
 }
 
 model CreateUserRequest {
-  name: string;
-  email: string;
+  @doc("Defaults to user")
+  type?: "user" | "api";
 
-  @doc("Required unless SSO is enabled")
+  name: string;
+
+  @doc("Required unless type is api")
+  email?: string;
+
+  @doc("Required unless type is api or SSO is enabled")
   password?: string;
   role_id: integer;
   status: "enabled" | "disabled";
@@ -116,7 +125,9 @@ model CreateUserRequest {
 
 model UpdateUserRequest {
   name: string;
-  email: string;
+
+  @doc("Required for users, ignored for API users")
+  email?: string;
   role_id: integer;
   status: "enabled" | "disabled";
 
@@ -184,7 +195,7 @@ op listUsers(): UserList | StandardErrors;
 
 @post
 @route("/users")
-op createUser(@body body: CreateUserRequest): User | StandardErrors;
+op createUser(@body body: CreateUserRequest): CreatedUser | StandardErrors;
 
 @get
 @route("/users/{userId}")
@@ -225,6 +236,17 @@ op deleteRole(@path roleId: integer): void | StandardErrors;
 model TwoFactorRequiredResponse {
   @statusCode statusCode: 202;
   two_factor_required: boolean;
+}
+
+model CreatedUser {
+  ...User;
+
+  @doc("Only for API users, and only in this response")
+  token?: string;
+}
+
+model APIToken {
+  token: string;
 }
 
 model RedirectResponse {
@@ -354,6 +376,10 @@ op getOidcSettings(): OIDCSettings | StandardErrors;
 @put
 @route("/settings/oidc")
 op updateOidcSettings(@body body: OIDCSettingsRequest): OIDCSettings | StandardErrors;
+
+@post
+@route("/users/{userId}/token")
+op regenerateUserToken(@path userId: integer): APIToken | StandardErrors;
 
 @delete
 @route("/users/{userId}/sign-in-methods")

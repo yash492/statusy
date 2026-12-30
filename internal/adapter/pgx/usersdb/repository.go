@@ -69,6 +69,8 @@ var (
 	deleteSessionQuery string
 	//go:embed queries/delete_user_sessions.sql
 	deleteUserSessionsQuery string
+	//go:embed queries/set_token_hash.sql
+	setTokenHashQuery string
 	//go:embed queries/reset_sign_in.sql
 	resetSignInQuery string
 )
@@ -84,6 +86,7 @@ type userDto struct {
 	RoleID          int        `db:"role_id"`
 	RoleName        string     `db:"role_name"`
 	RolePermissions []string   `db:"role_permissions"`
+	Type            string     `db:"type"`
 	TOTPEnabled     bool       `db:"totp_enabled"`
 	PasskeyCount    int        `db:"passkey_count"`
 	UpdatedAt       time.Time  `db:"updated_at"`
@@ -103,6 +106,7 @@ func (d userDto) toDomain() users.User {
 		HasPassword:  d.HasPassword,
 		LoggedInAt:   d.LoggedInAt,
 		CreatedAt:    d.CreatedAt,
+		Type:         users.Type(d.Type),
 		TOTPEnabled:  d.TOTPEnabled,
 		PasskeyCount: d.PasskeyCount,
 		UpdatedAt:    d.UpdatedAt,
@@ -140,7 +144,8 @@ func (r *PostgresUsersRepository) Setup(ctx context.Context, user users.User, pa
 		}
 
 		user.Role.ID = roles.SuperAdminID
-		return insertUser(ctx, tx, &user, &password)
+		user.Type = users.TypeUser
+		return insertUser(ctx, tx, &user, &password, nil)
 	})
 	if err != nil {
 		return users.User{}, userError(err, "failed to set up")
@@ -212,10 +217,18 @@ func (r *PostgresUsersRepository) GetByEmail(ctx context.Context, email string) 
 	return r.one(ctx, userFilter{email: email})
 }
 
+func (r *PostgresUsersRepository) GetByTokenHash(ctx context.Context, hash string) (users.User, error) {
+	if hash == "" {
+		return users.User{}, apperrors.NotFoundError("user not found", nil)
+	}
+	return r.one(ctx, userFilter{tokenHash: hash})
+}
+
 // userFilter narrows a user query; zero fields match everyone.
 type userFilter struct {
-	id    int
-	email string
+	id        int
+	email     string
+	tokenHash string
 }
 
 func (r *PostgresUsersRepository) one(ctx context.Context, f userFilter) (users.User, error) {
@@ -230,7 +243,7 @@ func (r *PostgresUsersRepository) one(ctx context.Context, f userFilter) (users.
 }
 
 func (r *PostgresUsersRepository) query(ctx context.Context, f userFilter) ([]users.User, error) {
-	rows, err := r.db.Query(ctx, getUsersQuery, pgx.NamedArgs{"id": f.id, "email": f.email})
+	rows, err := r.db.Query(ctx, getUsersQuery, pgx.NamedArgs{"id": f.id, "email": f.email, "token_hash": f.tokenHash})
 	if err != nil {
 		return nil, apperrors.InternalError("failed to query users", err)
 	}
@@ -247,11 +260,22 @@ func (r *PostgresUsersRepository) query(ctx context.Context, f userFilter) ([]us
 	return result, nil
 }
 
-func (r *PostgresUsersRepository) Create(ctx context.Context, user users.User, password *string) (users.User, error) {
-	if err := insertUser(ctx, r.db, &user, password); err != nil {
+func (r *PostgresUsersRepository) Create(ctx context.Context, user users.User, password, tokenHash *string) (users.User, error) {
+	if err := insertUser(ctx, r.db, &user, password, tokenHash); err != nil {
 		return users.User{}, userError(err, "failed to create user")
 	}
 	return r.Get(ctx, user.ID)
+}
+
+func (r *PostgresUsersRepository) SetTokenHash(ctx context.Context, id int, hash string) error {
+	tag, err := r.db.Exec(ctx, setTokenHashQuery, pgx.NamedArgs{"id": id, "hash": hash})
+	if err != nil {
+		return apperrors.InternalError("failed to set the token", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return apperrors.NotFoundError("API user not found", nil)
+	}
+	return nil
 }
 
 func (r *PostgresUsersRepository) ResetSignIn(ctx context.Context, id int) error {
@@ -271,13 +295,15 @@ type queryRower interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func insertUser(ctx context.Context, db queryRower, user *users.User, password *string) error {
+func insertUser(ctx context.Context, db queryRower, user *users.User, password, tokenHash *string) error {
 	return db.QueryRow(ctx, insertUserQuery, pgx.NamedArgs{
-		"email":    user.Email,
-		"name":     user.Name,
-		"password": password,
-		"role_id":  user.Role.ID,
-		"status":   string(user.Status),
+		"email":      user.Email,
+		"name":       user.Name,
+		"password":   password,
+		"role_id":    user.Role.ID,
+		"status":     string(user.Status),
+		"type":       string(user.Type),
+		"token_hash": tokenHash,
 	}).Scan(&user.ID)
 }
 

@@ -3,6 +3,7 @@ package httphandler
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/yash492/statusy/internal/common/apperrors"
@@ -69,6 +70,7 @@ var routePermissions = map[string]string{
 	"GET /api/users/{userId}/sessions":    roles.UsersManage,
 	"DELETE /api/users/{userId}/sessions": roles.UsersManage,
 
+	"POST /api/users/{userId}/token":             roles.UsersManage,
 	"DELETE /api/users/{userId}/sign-in-methods": roles.UsersManage,
 
 	"GET /api/roles":             roles.RolesGet,
@@ -122,6 +124,16 @@ func current(ctx context.Context) request {
 	return req
 }
 
+func bearerToken(r *http.Request) (string, bool) {
+	scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	return strings.TrimSpace(token), strings.EqualFold(scheme, "Bearer")
+}
+
+// isOwnAccountRoute covers what only a person has.
+func isOwnAccountRoute(route string) bool {
+	return route == "/api/auth/logout" || route == "/api/profile" || strings.HasPrefix(route, "/api/profile/")
+}
+
 // Auth is the one place requests are authenticated and authorised. It runs on
 // every route of the generated router.
 func (h Handler) Auth(writeError func(http.ResponseWriter, *http.Request, error)) api.MiddlewareFunc {
@@ -143,11 +155,16 @@ func (h Handler) Auth(writeError func(http.ResponseWriter, *http.Request, error)
 			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			if permission != public {
 				var err error
-				if req.session, err = h.Sessions.Get(w, r); err != nil {
-					writeError(w, r, err)
-					return
+				if token, ok := bearerToken(r); ok {
+					// Never falls back to the cookie.
+					req.user, err = h.UsersCmd.Authenticate(r.Context(), token)
+					if err == nil && isOwnAccountRoute(route) {
+						err = apperrors.ForbiddenError("API users have no profile or session", nil)
+					}
+				} else if req.session, err = h.Sessions.Get(w, r); err == nil {
+					req.user, err = h.AccountCmd.CurrentUser(r.Context(), req.session.UserID)
 				}
-				if req.user, err = h.AccountCmd.CurrentUser(r.Context(), req.session.UserID); err != nil {
+				if err != nil {
 					writeError(w, r, err)
 					return
 				}

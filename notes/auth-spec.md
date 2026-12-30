@@ -80,6 +80,13 @@ SAML is not covered. Removing someone at the SSO provider does not end their Sta
 - Disabled users are refused. A sign counter that goes backwards is refused.
 - Still work when password login is turned off.
 
+### API users
+
+- A user with `type: api`: a name and a role, no email or password. Cannot log in, and cannot use the profile, 2FA or passkey routes.
+- The token is random (32 bytes), returned once when the user is created or the token is regenerated, and stored as SHA-256. Sent as `Authorization: Bearer <token>`. A request with that header never falls back to the cookie.
+- Permissions, disabling and the escalation rules work as for other users.
+- An API user does not count as the last Super Admin.
+
 ### Resetting someone's sign-in
 
 `DELETE /api/users/{id}/sign-in-methods` (`users:manage`, same escalation rules) removes the user's TOTP and passkeys and ends their sessions.
@@ -96,9 +103,9 @@ SAML is not covered. Removing someone at the SSO provider does not end their Sta
 | `GET /api/profile/passkeys` → `[{id, name, created_at, last_used_at?}]`; `POST .../begin` `{current_password?}`; `POST .../finish` `{name, credential}`; `DELETE .../{id}` | signed in |
 | `GET /api/settings/oidc` | `settings:get` |
 | `PUT /api/settings/oidc` | Super Admin |
-| `DELETE /api/users/{id}/sign-in-methods` | `users:manage` |
+| `POST /api/users` accepts `type`; for `api` the response has `token` once. `POST /api/users/{id}/token` → `{token}`. `DELETE /api/users/{id}/sign-in-methods` | `users:manage` |
 
-`Me` adds `totp_enabled` and `method`. `User` adds `totp_enabled` and `passkey_count`. The WebAuthn payloads are the library's JSON, passed through.
+`Me` adds `totp_enabled` and `method`. `User` adds `type`, `totp_enabled` and `passkey_count`; `email` is absent for API users. The WebAuthn payloads are the library's JSON, passed through.
 
 ### SSO (OIDC)
 
@@ -157,6 +164,7 @@ auto_create_users (default true), default_role_id, allowed_domains
 - A wrong or missing state, nonce or PKCE verifier is rejected.
 - A pending TOTP login cannot reach any signed-in route; a used code is refused; attempts are limited.
 - A passkey can be added and used in Chrome (virtual authenticator), and is refused for a disabled user or another origin.
+- An API token works, stops working at once when regenerated or the user is disabled, and is never shown again.
 - The secret never appears in a response or log.
 - With password login off, password login is refused, and the server command restores it.
 

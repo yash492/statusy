@@ -193,7 +193,7 @@ func (c SSOCmd) Finish(ctx context.Context, flow signin.Flow, state, code string
 	if err != nil {
 		return none, err
 	}
-	if user.Status != users.StatusEnabled {
+	if user.Status != users.StatusEnabled || user.Type != users.TypeUser {
 		return none, errors.New("user may not sign in")
 	}
 	return user, c.users.RecordLogin(ctx, user.ID)
@@ -221,11 +221,12 @@ func (c SSOCmd) create(ctx context.Context, email, name string) (users.User, err
 
 	c.lg.InfoContext(ctx, "creating user from SSO", slog.Int("role_id", s.DefaultRoleID))
 	user, err := c.users.Create(ctx, users.User{
+		Type:   users.TypeUser,
 		Email:  email,
 		Name:   name,
 		Status: users.StatusEnabled,
 		Role:   roles.Role{ID: s.DefaultRoleID},
-	}, nil)
+	}, nil, nil)
 	// Two sign-ins at once: the other one made the account.
 	if appErr, ok := errors.AsType[*apperrors.AppError](err); ok && appErr.Type == apperrors.TypeConflict {
 		return c.users.GetByEmail(ctx, email)
