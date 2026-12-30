@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
-	import { api, errorMessage, type Role, type User, type UserStatus } from '#lib/api.js';
+	import {
+		api,
+		errorMessage,
+		type Role,
+		type User,
+		type UserStatus,
+		type UserType
+	} from '#lib/api.js';
 	import FormError from '#lib/components/app/shared/FormError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -20,6 +27,7 @@
 		ssoEnabled = false,
 		passwordsOff = false,
 		onsaved,
+		ontoken,
 		onclose
 	}: {
 		user?: User;
@@ -31,6 +39,8 @@
 		/** With password sign-in off, the server refuses passwords. */
 		passwordsOff?: boolean;
 		onsaved: () => void;
+		/** A new API user's token, which can't be read again. */
+		ontoken: (name: string, token: string) => void;
 		onclose: () => void;
 	} = $props();
 
@@ -39,6 +49,12 @@
 	const initial = user;
 	const isSelf = initial?.id === session.me?.id;
 
+	let type = $state<UserType>(initial?.type ?? 'user');
+	const isApi = $derived(type === 'api');
+	const typeItems: { value: UserType; label: string }[] = [
+		{ value: 'user', label: 'Person' },
+		{ value: 'api', label: 'API user' }
+	];
 	let name = $state(initial?.name ?? '');
 	let email = $state(initial?.email ?? '');
 	let roleId = $state(initial ? String(initial.role.id) : '');
@@ -70,21 +86,24 @@
 			: role && !holdsRole(role)
 				? 'Choose a role you can assign.'
 				: '';
-		const optional = passwordsOff || initial || ssoEnabled;
+		const optional = isApi || passwordsOff || initial || ssoEnabled;
 		passwordError = optional && !password ? '' : passwordProblem(password);
 		if (roleError || passwordError) return;
 
 		const body = {
 			name: name.trim(),
-			email: email.trim(),
+			email: isApi ? undefined : email.trim(),
 			role_id: Number(roleId),
 			status,
-			password: passwordsOff ? undefined : password || undefined
+			password: isApi || passwordsOff ? undefined : password || undefined
 		};
 		busy = true;
 		try {
 			if (initial) await api.updateUser(initial.id, body);
-			else await api.createUser(body);
+			else {
+				const created = await api.createUser({ ...body, type });
+				if (created.token) ontoken(created.name, created.token);
+			}
 			toast.success(initial ? 'User saved.' : 'User created.');
 			if (isSelf) await refreshMe();
 			onsaved();
@@ -103,7 +122,9 @@
 			<Dialog.Title>{initial ? 'Edit user' : 'New user'}</Dialog.Title>
 			<Dialog.Description>
 				{#if initial}
-					{initial.email}
+					{initial.email ?? 'API user'}
+				{:else if isApi}
+					For scripts and integrations. You get a token instead of a password.
 				{:else if passwordsOff}
 					They sign in through SSO.
 				{:else}
@@ -114,14 +135,35 @@
 		<form onsubmit={submit}>
 			<Field.Group>
 				<FormError message={error} />
+				{#if !initial}
+					<Field.Field>
+						<Field.Label for="user-type">Type</Field.Label>
+						<Select.Root
+							type="single"
+							items={typeItems}
+							bind:value={() => type, (value) => (type = value as UserType)}
+						>
+							<Select.Trigger id="user-type" class="w-full">
+								<Select.Value />
+							</Select.Trigger>
+							<Select.Content>
+								{#each typeItems as item (item.value)}
+									<Select.Item {...item} />
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</Field.Field>
+				{/if}
 				<Field.Field>
 					<Field.Label for="user-name">Name</Field.Label>
 					<Input id="user-name" autocomplete="off" required bind:value={name} />
 				</Field.Field>
-				<Field.Field>
-					<Field.Label for="user-email">Email</Field.Label>
-					<Input id="user-email" type="email" autocomplete="off" required bind:value={email} />
-				</Field.Field>
+				{#if !isApi}
+					<Field.Field>
+						<Field.Label for="user-email">Email</Field.Label>
+						<Input id="user-email" type="email" autocomplete="off" required bind:value={email} />
+					</Field.Field>
+				{/if}
 				<Field.Field data-invalid={!!roleError}>
 					<Field.Label for="user-role">Role</Field.Label>
 					<Select.Root
@@ -177,7 +219,7 @@
 						Change your password and sign-in methods on
 						<a class="underline" href={resolve('/profile')} onclick={onclose}>your profile</a>.
 					</p>
-				{:else if !passwordsOff}
+				{:else if !isApi && !passwordsOff}
 					<Field.Field data-invalid={!!passwordError}>
 						<Field.Label for="user-password">
 							{initial ? 'New password' : 'Password'}
