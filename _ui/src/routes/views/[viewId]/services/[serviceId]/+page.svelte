@@ -132,7 +132,7 @@
 	/>
 
 	<header class="flex items-center gap-3">
-		<Monogram name={service.name} />
+		<Monogram name={service.name} slug={service.slug} />
 		<div class="min-w-0 flex-1">
 			<h1 class="text-xl font-semibold wrap-anywhere">{service.name}</h1>
 			<div class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">

@@ -203,7 +203,7 @@
 						})}
 						class="flex min-w-0 flex-1 items-center gap-3 p-3 hover:bg-muted/50"
 					>
-						<Monogram name={service.name} />
+						<Monogram name={service.name} slug={service.slug} />
 						<span class="min-w-0 flex-1">
 							<span class="block truncate font-medium">{service.name}</span>
 							{#if service.monitor_incidents && service.last_incident}

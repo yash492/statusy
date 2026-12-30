@@ -64,7 +64,7 @@
 
 <header class="flex flex-col gap-2">
 	<div class="flex items-center gap-2 text-sm text-muted-foreground">
-		<Monogram name={event.service.name} />
+		<Monogram name={event.service.name} slug={event.service.slug} />
 		{event.service.name}
 	</div>
 	<h1 class="text-xl font-semibold wrap-anywhere">{event.title}</h1>
