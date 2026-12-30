@@ -50,5 +50,8 @@ func (h AddViewNotificationHandler) Handle(ctx context.Context, cmd AddViewNotif
 		Type:   cmd.Type,
 		Config: cmd.Config,
 	}
+	if err := vn.Validate(); err != nil {
+		return notifications.ViewNotification{}, apperrors.InvalidInputError(err.Error(), err)
+	}
 	return h.repo.Save(ctx, vn)
 }

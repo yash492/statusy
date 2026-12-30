@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	"github.com/yash492/statusy/internal/common/apperrors"
 	"github.com/yash492/statusy/internal/domain/views"
@@ -28,6 +29,10 @@ func NewEditViewCmd(lg *slog.Logger, viewsRepo views.Repository) EditViewCmd {
 }
 
 func (c EditViewCmd) Execute(ctx context.Context, params EditViewParams) (views.View, error) {
+	if strings.TrimSpace(params.Name) == "" {
+		return views.View{}, apperrors.InvalidInputError("view name cannot be empty", nil)
+	}
+
 	view, err := c.viewsRepo.GetByPublicID(ctx, params.PublicID)
 	if err != nil {
 		return views.View{}, err

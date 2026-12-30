@@ -18,6 +18,5 @@ WHERE
     OR slug ILIKE '%' || @search || '%'
   )
 ORDER BY
-  name ASC
-LIMIT 5;
+  name ASC;
 

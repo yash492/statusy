@@ -20,5 +20,5 @@ func NewListViewsCmd(lg *slog.Logger, viewsRepo views.Repository) ListViewsCmd {
 }
 
 func (c ListViewsCmd) Execute(ctx context.Context, search string) ([]views.View, int64, error) {
-	return c.viewsRepo.GetAll(ctx, search, 5)
+	return c.viewsRepo.GetAll(ctx, search)
 }

@@ -78,7 +78,13 @@
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="notification-target">{channel.field}</Field.Label>
-			<Input id="notification-target" required autocomplete="off" bind:value={target} />
+			<Input
+				id="notification-target"
+				type={channel.key === 'routing_key' ? 'text' : 'url'}
+				required
+				autocomplete="off"
+				bind:value={target}
+			/>
 		</Field.Field>
 		{#if channel.value === 'webhook'}
 			<Field.Field>
