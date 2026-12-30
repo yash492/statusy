@@ -19,6 +19,17 @@ export type Me = {
 	has_password: boolean;
 };
 
+export type Session = {
+	id: string;
+	ip: string;
+	os: string;
+	browser: string;
+	method: string;
+	created_at: string;
+	last_active?: string;
+	is_current: boolean;
+};
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -86,7 +97,14 @@ export const api = {
 		request<Me>('POST', '/auth/login', { body, allow401: true }),
 	logout: () => request<void>('POST', '/auth/logout', { allow401: true }),
 
-	profile: () => request<Me>('GET', '/profile', { allow401: true })
+	profile: () => request<Me>('GET', '/profile', { allow401: true }),
+	updateProfile: (name: string) => request<Me>('PUT', '/profile', { body: { name } }),
+	// A 401 here may mean "wrong current password", so the caller checks the session itself.
+	changePassword: (body: { current_password: string; new_password: string }) =>
+		request<void>('PUT', '/profile/password', { body, allow401: true }),
+	mySessions: () => request<{ sessions: Session[] }>('GET', '/profile/sessions'),
+	endMySession: (id: string) =>
+		request<void>('DELETE', `/profile/sessions/${encodeURIComponent(id)}`)
 };
 
 export function errorMessage(error: unknown): string {
