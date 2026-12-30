@@ -63,7 +63,7 @@
 	<div class="flex max-w-2xl flex-col gap-6">
 		{#if picked}
 			<div class="flex items-center gap-3 rounded-xl border p-3">
-				<Monogram name={picked.name} />
+				<Monogram name={picked.name} slug={picked.slug} />
 				<span class="min-w-0 flex-1 truncate font-medium">{picked.name}</span>
 				<Button variant="outline" size="sm" onclick={() => (picked = undefined)}>Change</Button>
 			</div>
@@ -98,7 +98,7 @@
 								class="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
 								onclick={() => pick(service)}
 							>
-								<Monogram name={service.name} />
+								<Monogram name={service.name} slug={service.slug} />
 								{service.name}
 							</button>
 						</li>
