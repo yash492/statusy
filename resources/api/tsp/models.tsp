@@ -4,16 +4,6 @@ using Http;
 
 namespace Statuspage;
 
-model PaginationQuery {
-  @doc("Page number for paginated results (default: 1)")
-  @query
-  page_number?: integer;
-
-  @doc("Number of items per page (default: 20)")
-  @query
-  page_size?: integer;
-}
-
 model ErrorResponse {
   @doc("Error code identifier")
   code: string;

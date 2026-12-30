@@ -1,5 +1,4 @@
 import "@typespec/http";
-import "@typespec/versioning";
 
 import "./models.tsp";
 import "./statuspage.tsp";

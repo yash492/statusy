@@ -3,8 +3,7 @@ package services
 type ServiceSlug string
 
 type Service struct {
-	ID   uint
-	Name string
+	ID uint
 }
 
 func (s ServiceSlug) String() string {

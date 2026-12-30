@@ -27,7 +27,6 @@ type incidentTags map[string]incidentTag
 
 type incidentTag struct {
 	Value string `json:"value"`
-	Color string `json:"color,omitempty"`
 }
 
 type SolarwindsDispatcher struct {

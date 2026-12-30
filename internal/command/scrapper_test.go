@@ -22,9 +22,6 @@ import (
 
 type mockQueue struct{}
 
-func (mockQueue) Send(ctx context.Context, queueName queue.QueueName, payload json.RawMessage) (string, error) {
-	return "1", nil
-}
 func (mockQueue) SendBatch(ctx context.Context, queueName queue.QueueName, payloads []json.RawMessage) ([]string, error) {
 	return []string{"1"}, nil
 }

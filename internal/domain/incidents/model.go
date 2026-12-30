@@ -8,13 +8,11 @@ import (
 )
 
 type IncidentUpdate struct {
-	IncidentID         uint
-	Description        string
-	IncidentProviderID string
-	ProviderID         string
-	Status             string
-	ProviderStatus     string
-	StatusTime         time.Time
+	Description    string
+	ProviderID     string
+	Status         string
+	ProviderStatus string
+	StatusTime     time.Time
 }
 
 type Incident struct {

@@ -26,20 +26,6 @@ func NewPGMQQueue(db *pgxpool.Pool) *PGMQQueue {
 
 var _ Queue = &PGMQQueue{}
 
-func (q *PGMQQueue) Send(ctx context.Context, queueName QueueName, payload json.RawMessage) (string, error) {
-	bytes, err := json.Marshal(payload)
-	if err != nil {
-		return "", fmt.Errorf("failed to marshal payload: %w", err)
-	}
-
-	var msgID int64
-	err = q.db.QueryRow(ctx, "SELECT pgmq.send($1, $2::jsonb);", queueName, string(bytes)).Scan(&msgID)
-	if err != nil {
-		return "", fmt.Errorf("failed to send pgmq message: %w", err)
-	}
-	return strconv.FormatInt(msgID, 10), nil
-}
-
 func (q *PGMQQueue) SendBatch(ctx context.Context, queueName QueueName, payloads []json.RawMessage) ([]string, error) {
 	if len(payloads) == 0 {
 		return nil, nil

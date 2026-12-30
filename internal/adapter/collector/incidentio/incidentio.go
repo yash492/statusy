@@ -178,12 +178,11 @@ func FetchIncidentsHelper(req IncidentsReq, statusPageUrl string) []incidents.In
 		incident.Updates = make([]incidents.IncidentUpdate, len(incidentReq.Updates))
 		for idx, update := range incidentReq.Updates {
 			incident.Updates[idx] = incidents.IncidentUpdate{
-				Description:        update.MessageString,
-				IncidentProviderID: incident.ProviderID,
-				ProviderID:         update.ID,
-				ProviderStatus:     update.ToStatus,
-				Status:             statusnormalizer.NormalizeIncidentStatus(update.ToStatus),
-				StatusTime:         update.PublishedAt,
+				Description:    update.MessageString,
+				ProviderID:     update.ID,
+				ProviderStatus: update.ToStatus,
+				Status:         statusnormalizer.NormalizeIncidentStatus(update.ToStatus),
+				StatusTime:     update.PublishedAt,
 			}
 		}
 
@@ -245,12 +244,11 @@ func FetchScheduledMaintenancesHelper(req IncidentsReq, statusPageUrl string) []
 		maintenance.Updates = make([]scheduledmaintenance.ScheduledMaintenanceUpdate, len(incidentReq.Updates))
 		for idx, update := range incidentReq.Updates {
 			maintenance.Updates[idx] = scheduledmaintenance.ScheduledMaintenanceUpdate{
-				Description:                    update.MessageString,
-				ScheduledMaintenanceProviderID: maintenance.ProviderID,
-				ProviderID:                     update.ID,
-				Status:                         statusnormalizer.NormalizeMaintenanceStatus(update.ToStatus),
-				ProviderStatus:                 update.ToStatus,
-				StatusTime:                     update.PublishedAt,
+				Description:    update.MessageString,
+				ProviderID:     update.ID,
+				Status:         statusnormalizer.NormalizeMaintenanceStatus(update.ToStatus),
+				ProviderStatus: update.ToStatus,
+				StatusTime:     update.PublishedAt,
 			}
 		}
 
