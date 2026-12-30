@@ -2,16 +2,24 @@
 	import { resolve } from '$app/paths';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import Shield from '@lucide/svelte/icons/shield';
 	import User from '@lucide/svelte/icons/user';
 	import { toast } from 'svelte-sonner';
 	import { errorMessage } from '#lib/api.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { session, signOut } from '#lib/session.svelte.js';
+	import { can, session, signOut } from '#lib/session.svelte.js';
 
 	const links = $derived(
 		[
-			{ href: resolve('/profile'), label: 'Profile', icon: User, show: true, desktopOnly: false }
+			{ href: resolve('/profile'), label: 'Profile', icon: User, show: true, desktopOnly: false },
+			{
+				href: resolve('/roles'),
+				label: 'Roles',
+				icon: Shield,
+				show: can('roles:get'),
+				desktopOnly: true
+			}
 		].filter((link) => link.show)
 	);
 </script>

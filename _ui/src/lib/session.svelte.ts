@@ -1,13 +1,29 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
-import { api, ApiError, setApiHandlers, type Me, type Permission } from '#lib/api.js';
+import { api, ApiError, setApiHandlers, type Me, type Permission, type Role } from '#lib/api.js';
 import { loginUrl } from '#lib/redirect.js';
+
+const SUPER_ADMIN_ROLE_ID = 1;
 
 export const session = $state<{ me: Me | null }>({ me: null });
 
 export function can(permission: Permission): boolean {
 	return session.me?.permissions.includes(permission) ?? false;
+}
+
+export function isSuperAdmin(): boolean {
+	return session.me?.role.id === SUPER_ADMIN_ROLE_ID;
+}
+
+export function isSuperAdminRole(roleId: number): boolean {
+	return roleId === SUPER_ADMIN_ROLE_ID;
+}
+
+/** Whether the signed-in user may give someone this role, or edit the role itself. */
+export function holdsRole(role: Role): boolean {
+	if (isSuperAdmin()) return true;
+	return !role.is_super_admin && role.permissions.every((p) => can(p));
 }
 
 /** Re-reads the current user, after something that may have changed their name or permissions. */
