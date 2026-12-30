@@ -25,4 +25,6 @@ type Incident struct {
 	ProviderCreatedAt time.Time
 	Updates           []IncidentUpdate
 	Components        []components.Component
+	// RecoveredAt holds, by provider ID, the components that recovered before or with the incident.
+	RecoveredAt map[string]time.Time
 }

@@ -9,7 +9,7 @@ SELECT
 FROM view_services vs
 JOIN services s ON s.id = vs.service_id AND s.deleted_at IS NULL
 LEFT JOIN LATERAL (
-  SELECT i.provider_created_at AS started_at, r.resolved_at
+  SELECT i.provider_created_at AS started_at, e.ended_at AS resolved_at
   FROM incidents i
   LEFT JOIN LATERAL (
     -- The first of the trailing resolved updates: a later postmortem does not move it.
@@ -25,26 +25,37 @@ LEFT JOIN LATERAL (
         WHERE o.incident_id = i.id AND o.deleted_at IS NULL AND o.status NOT IN ('resolved', 'postmortem')
       ), '-infinity')
   ) r ON true
+  CROSS JOIN LATERAL (
+    -- The incident's components, and those of them the view watches.
+    SELECT
+      COUNT(*) = 0 AS no_components,
+      COUNT(*) FILTER (WHERE w.watched) AS watched,
+      COUNT(*) FILTER (WHERE w.watched AND ic.recovered_at IS NULL) AS affected,
+      MAX(ic.recovered_at) FILTER (WHERE w.watched) AS last_recovered_at
+    FROM incident_components ic
+    CROSS JOIN LATERAL (
+      SELECT
+        ic.component_id IN (SELECT component_id FROM view_service_components WHERE view_service_id = vs.id AND deleted_at IS NULL)
+        OR ic.component_id IN (
+          SELECT c.id FROM components c
+          JOIN view_service_component_groups vscg ON c.component_group_id = vscg.component_group_id
+          WHERE vscg.view_service_id = vs.id AND vscg.deleted_at IS NULL AND c.deleted_at IS NULL
+        ) AS watched
+    ) w
+    WHERE ic.incident_id = i.id
+  ) m
+  CROSS JOIN LATERAL (
+    -- For the view, an incident is over once everything it watches has recovered.
+    SELECT CASE
+      WHEN vs.include_all_components OR m.no_components OR m.affected > 0 THEN r.resolved_at
+      ELSE LEAST(r.resolved_at, m.last_recovered_at)
+    END AS ended_at
+  ) e
   WHERE vs.monitor_incidents
     AND i.service_id = s.id
     AND i.deleted_at IS NULL
-    AND (NOT i.is_resolved OR GREATEST(r.resolved_at, i.provider_created_at) >= @since)
-    AND (
-      vs.include_all_components = true
-      OR NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = i.id)
-      OR EXISTS (
-        SELECT 1 FROM incident_components ic
-        WHERE ic.incident_id = i.id
-          AND (
-            ic.component_id IN (SELECT component_id FROM view_service_components WHERE view_service_id = vs.id AND deleted_at IS NULL)
-            OR ic.component_id IN (
-              SELECT c.id FROM components c
-              JOIN view_service_component_groups vscg ON c.component_group_id = vscg.component_group_id
-              WHERE vscg.view_service_id = vs.id AND vscg.deleted_at IS NULL AND c.deleted_at IS NULL
-            )
-          )
-      )
-    )
+    AND (vs.include_all_components OR m.no_components OR m.watched > 0)
+    AND ((NOT i.is_resolved AND e.ended_at IS NULL) OR GREATEST(e.ended_at, i.provider_created_at) >= @since)
 ) h ON true
 WHERE vs.view_id = @view_id
   AND vs.service_id = ANY(@service_ids::bigint[])

@@ -89,7 +89,8 @@ func TestFetchIncidentsHelper(t *testing.T) {
 	var req HistoryEventsReq
 	require.NoError(t, json.Unmarshal([]byte(raw), &req))
 
-	result := fetchIncidentsHelper(req)
+	result, skipped := fetchIncidentsHelper(req)
+	require.Empty(t, skipped)
 	// events without updates are skipped and the repeated arn is only returned once
 	require.Len(t, result, 2)
 
@@ -142,10 +143,73 @@ func TestFetchIncidentsHelperUnknownImpact(t *testing.T) {
 	var req HistoryEventsReq
 	require.NoError(t, json.Unmarshal([]byte(raw), &req))
 
-	result := fetchIncidentsHelper(req)
+	result, skipped := fetchIncidentsHelper(req)
+	require.Empty(t, skipped)
 	require.Len(t, result, 1)
 	_, ok := result[0].Impact.Get()
 	assert.False(t, ok)
 	_, ok = result[0].ProviderImpact.Get()
 	assert.False(t, ok)
+}
+
+func TestFetchIncidentsHelperResolution(t *testing.T) {
+	raw := `{
+		"s3-eu-central-2": [{"arn": "a", "summary": "[Resolved] Errors", "status": "2", "date": "1",
+			"impacted_services": {"batch-eu-central-2": {"service_name": "AWS Batch", "current": "0"}},
+			"event_log": [{"message": "x", "status": "1", "timestamp": 10}, {"message": "y", "status": "1", "timestamp": 20}]}],
+		"multipleservices-me-south-1": [{"arn": "b", "summary": "Region Availability", "status": "3", "date": "1",
+			"impacted_services": {
+				"cloudfront": {"service_name": "Amazon CloudFront", "current": "0"},
+				"route53": {"service_name": "Amazon Route 53", "current": "0"},
+				"ec2-me-south-1": {"service_name": "Amazon EC2", "current": "3"}
+			},
+			"impacted_service_status_changes": [
+				{"service": "route53", "previous_status": "0", "current_status": "1", "timestamp": 10000},
+				{"service": "route53", "previous_status": "1", "current_status": "0", "timestamp": 25000}
+			],
+			"event_log": [{"message": "x", "status": "3", "timestamp": 30}, {"message": "y", "status": "3", "timestamp": 30}]}]
+	}`
+	var req HistoryEventsReq
+	require.NoError(t, json.Unmarshal([]byte(raw), &req))
+
+	result, skipped := fetchIncidentsHelper(req)
+	require.Empty(t, skipped)
+	require.Len(t, result, 2)
+
+	open := result[0]
+	require.Len(t, open.Updates, 2)
+	assert.Equal(t, "b#30", open.Updates[0].ProviderID)
+	assert.Equal(t, "b#30#2", open.Updates[1].ProviderID, "updates in the same second are both kept")
+	assert.Equal(t, map[string]time.Time{
+		"cloudfront": time.Unix(30, 0).UTC(),
+		"route53":    time.Unix(25, 0).UTC(),
+	}, open.RecoveredAt)
+
+	closed := result[1]
+	assert.Equal(t, "Errors", closed.Name)
+	require.Len(t, closed.Updates, 3)
+	assert.Equal(t, "resolved", closed.Updates[2].Status)
+	assert.Equal(t, time.Unix(20, 0).UTC(), closed.Updates[2].StatusTime)
+	// the service the event is filed under is affected, listed or not
+	require.Len(t, closed.Components, 2)
+	assert.Equal(t, "s3-eu-central-2", closed.Components[1].ProviderID)
+}
+
+func TestFetchIncidentsHelperMalformedEvent(t *testing.T) {
+	raw := `{"ec2-us-west-2": [
+		{"arn": "a", "summary": "bad status", "status": "open", "date": "1", "event_log": []},
+		{"arn": "b", "summary": "bad services", "status": "1", "date": "1", "impacted_services": [], "event_log": []},
+		{"arn": "c", "summary": "bad time", "status": "1", "date": "1", "event_log": [{"message": "m", "status": "1", "timestamp": 1.5}]},
+		{"summary": "no arn", "status": "1", "date": "1", "event_log": []},
+		{"arn": "good", "summary": "o\u0000k", "status": "1", "date": "1", "event_log": [{"message": "m\u0000\u0000", "status": "1", "timestamp": "5"}]}
+	]}`
+	var req HistoryEventsReq
+	require.NoError(t, json.Unmarshal([]byte(raw), &req))
+
+	result, skipped := fetchIncidentsHelper(req)
+	assert.Len(t, skipped, 4)
+	require.Len(t, result, 1)
+	assert.Equal(t, "ok", result[0].Name)
+	assert.Equal(t, "m", result[0].Updates[0].Description)
+	assert.Equal(t, time.Unix(5, 0).UTC(), result[0].Updates[0].StatusTime)
 }

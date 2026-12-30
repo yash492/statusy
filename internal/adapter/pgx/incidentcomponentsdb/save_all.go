@@ -34,6 +34,7 @@ func (r *PostgresIncidentComponentsRepository) SaveAll(ctx context.Context, para
 		queryArgs := pgx.NamedArgs{
 			"incident_id":  param.IncidentID,
 			"component_id": param.ComponentID,
+			"recovered_at": param.RecoveredAt,
 		}
 
 		preparedQuery := batchInserts.Queue(insertIncidentComponentsQuery, queryArgs)

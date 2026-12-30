@@ -77,7 +77,8 @@ The project follows **Hexagonal Architecture (Ports and Adapters / Clean Archite
 ### Collector Notes: AWS Health Dashboard
 - Data source: `historyevents.json` (gzip) and `services.json` on the public S3 buckets referenced by `https://health.aws.amazon.com/health/status`. `currentevents` is not used because history already contains active events.
 - Impact mapping: `ProviderImpact` stores AWS's raw event `status` (`"1"`, `"2"`, `"3"`). `Impact` stores the AWS UI label: `1` → `impacted`, `2` → `degraded`, `3` → `disrupted`. Both are unset when the status is `0`.
-- Resolution is decided by the latest `event_log` entry having status `0`, not by the `[RESOLVED]` summary prefix.
+- An event is over when its latest `event_log` entry has status `0` or its summary starts with `[RESOLVED]`. AWS closes some events with the prefix only; those get a resolved update at the time of their last entry.
+- An event affects the service it is filed under (its key) plus `impacted_services`, which often leaves that service out. `current: "0"` there means the service has recovered; `impacted_service_status_changes` says when, in milliseconds.
 
 ---
 

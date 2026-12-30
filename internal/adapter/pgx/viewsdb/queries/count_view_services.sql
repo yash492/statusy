@@ -17,6 +17,7 @@ LEFT JOIN LATERAL (
       OR EXISTS (
         SELECT 1 FROM incident_components ic
         WHERE ic.incident_id = i.id
+          AND ic.recovered_at IS NULL
           AND (
             ic.component_id IN (SELECT component_id FROM view_service_components WHERE view_service_id = vs.id AND deleted_at IS NULL)
             OR ic.component_id IN (
