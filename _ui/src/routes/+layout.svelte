@@ -1,5 +1,6 @@
 <script lang="ts">
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.svg';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import './layout.css';
 
 	let { children } = $props();
@@ -11,3 +12,5 @@
 </svelte:head>
 
 {@render children()}
+
+<Toaster />
