@@ -21,7 +21,7 @@ WHERE vs.view_id = @view_id
   AND vs.monitor_incidents
   AND (
     vs.include_all_components = true
-    OR NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = i.id)
+    OR (NOT i.components_unmatched AND NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = i.id))
     OR EXISTS (
       SELECT 1 FROM incident_components ic
       WHERE ic.incident_id = i.id

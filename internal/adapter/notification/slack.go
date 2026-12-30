@@ -11,6 +11,9 @@ import (
 	"github.com/yash492/statusy/internal/common/jsonutil"
 )
 
+// slackMaxText is the most a section holds. A longer text gets the whole message refused.
+const slackMaxText = 3000
+
 type SlackConfig struct {
 	WebhookURL string `json:"webhook_url"`
 }
@@ -57,10 +60,15 @@ func (s *SlackDispatcher) Send(
 		fieldsText += fmt.Sprintf("\n*End Time:* `%s`", data.EndTime.UTC().Format(time.RFC822))
 	}
 
+	more := ""
+	if data.Link != "" {
+		more = fmt.Sprintf(" <%s|Read more>", data.Link)
+	}
+
 	msg := slack.NewBlockMessage(
 		slack.NewSectionBlock(&slack.TextBlockObject{Type: slack.MarkdownType, Text: titleText}, nil, nil),
 		slack.NewSectionBlock(&slack.TextBlockObject{Type: slack.MarkdownType, Text: fieldsText}, nil, nil),
-		slack.NewSectionBlock(&slack.TextBlockObject{Type: slack.MarkdownType, Text: fmt.Sprintf("*Description:*\n%s", data.Description)}, nil, nil),
+		slack.NewSectionBlock(&slack.TextBlockObject{Type: slack.MarkdownType, Text: shorten("*Description:*\n"+data.Description, slackMaxText, more)}, nil, nil),
 	)
 
 	payload := &slack.WebhookMessage{

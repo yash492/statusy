@@ -21,7 +21,7 @@ WITH
             AND scheduled_maintenances.deleted_at IS NULL
             AND (
                 @has_filter::boolean = false
-                OR NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = scheduled_maintenances.id)
+                OR (NOT scheduled_maintenances.components_unmatched AND NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = scheduled_maintenances.id))
                 OR EXISTS (
                     SELECT 1 FROM scheduled_maintenance_components smc
                     WHERE smc.scheduled_maintenance_id = scheduled_maintenances.id

@@ -39,7 +39,7 @@ LEFT JOIN LATERAL (
     AND NOT i.is_resolved
     AND (
       vs.include_all_components = true
-      OR NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = i.id)
+      OR (NOT i.components_unmatched AND NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = i.id))
       OR EXISTS (
         SELECT 1 FROM incident_components ic
         WHERE ic.incident_id = i.id
@@ -65,7 +65,7 @@ LEFT JOIN LATERAL (
     AND sm.ends_at > NOW()
     AND (
       vs.include_all_components = true
-      OR NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id)
+      OR (NOT sm.components_unmatched AND NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id))
       OR EXISTS (
         SELECT 1 FROM scheduled_maintenance_components smc
         WHERE smc.scheduled_maintenance_id = sm.id

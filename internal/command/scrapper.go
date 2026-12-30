@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"slices"
 	"sort"
 	"time"
 
@@ -192,6 +193,18 @@ func (s ScrapperCmd) saveService(
 		return err
 	}
 
+	// A component can be missing from this scrape, after an error or once the provider drops it.
+	// Match incidents with what is stored too, so they still reach the views that watch it.
+	stored, err := s.componentsRepo.GetByServiceID(ctx, serviceID)
+	if err != nil {
+		return err
+	}
+	for _, component := range stored {
+		if _, ok := componentsProviderMap[component.ProviderID]; !ok {
+			componentsProviderMap[component.ProviderID] = component.ID
+		}
+	}
+
 	return errors.Join(
 		s.saveIncidents(ctx, scrappedIncidents, componentsProviderMap, skipEnqueue),
 		s.incidentsRepo.UpdateResolutionStatus(ctx, []uint{serviceID}),
@@ -214,14 +227,15 @@ func (s ScrapperCmd) saveIncidents(
 	incidentParams := make([]incidents.IncidentParams, 0, len(scrappedIncidents))
 	for _, incident := range scrappedIncidents {
 		incidentParams = append(incidentParams, incidents.IncidentParams{
-			Title:             incident.Name,
-			Link:              incident.Link,
-			ProviderImpact:    incident.ProviderImpact,
-			Severity:          incident.Severity,
-			Impact:            incident.Impact,
-			ServiceID:         incident.ServiceID,
-			ProviderID:        incident.ProviderID,
-			ProviderCreatedAt: incident.ProviderCreatedAt,
+			ComponentsUnmatched: noneKnown(incident.Components, componentsProviderMap),
+			Title:               incident.Name,
+			Link:                incident.Link,
+			ProviderImpact:      incident.ProviderImpact,
+			Severity:            incident.Severity,
+			Impact:              incident.Impact,
+			ServiceID:           incident.ServiceID,
+			ProviderID:          incident.ProviderID,
+			ProviderCreatedAt:   incident.ProviderCreatedAt,
 		})
 	}
 
@@ -319,15 +333,16 @@ func (s ScrapperCmd) saveScheduledMaintenance(
 	smParams := make([]scheduledmaintenance.ScheduledMaintenanceParams, 0, len(scrappedScheduledMaintenances))
 	for _, sm := range scrappedScheduledMaintenances {
 		smParams = append(smParams, scheduledmaintenance.ScheduledMaintenanceParams{
-			Title:             sm.Name,
-			Link:              sm.Link,
-			ProviderImpact:    sm.ProviderImpact,
-			Impact:            sm.Impact,
-			StartsAt:          sm.StartsAt,
-			EndsAt:            sm.EndsAt,
-			ServiceID:         sm.ServiceID,
-			ProviderID:        sm.ProviderID,
-			ProviderCreatedAt: sm.ProviderCreatedAt,
+			ComponentsUnmatched: noneKnown(sm.Components, componentsProviderMap),
+			Title:               sm.Name,
+			Link:                sm.Link,
+			ProviderImpact:      sm.ProviderImpact,
+			Impact:              sm.Impact,
+			StartsAt:            sm.StartsAt,
+			EndsAt:              sm.EndsAt,
+			ServiceID:           sm.ServiceID,
+			ProviderID:          sm.ProviderID,
+			ProviderCreatedAt:   sm.ProviderCreatedAt,
 		})
 	}
 
@@ -404,6 +419,14 @@ func (s ScrapperCmd) saveScheduledMaintenance(
 		s.logger.InfoContext(ctx, "scheduled maintenance components saved", slog.Int("components_count", len(componentParams)))
 	}
 	return err
+}
+
+// noneKnown reports whether the provider listed components without one we know.
+func noneKnown(listed []components.Component, known map[string]uint) bool {
+	return len(listed) > 0 && !slices.ContainsFunc(listed, func(c components.Component) bool {
+		_, ok := known[c.ProviderID]
+		return ok
+	})
 }
 
 func (s ScrapperCmd) enqueueUpdates(ctx context.Context, updateIDs []uint, eventType queue.EventType) error {

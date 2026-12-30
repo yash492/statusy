@@ -134,6 +134,10 @@ func (fakeComponents) SaveAll(context.Context, []components.ComponentParams) ([]
 	return nil, nil
 }
 
+func (fakeComponents) GetByServiceID(context.Context, uint) ([]components.ComponentResult, error) {
+	return []components.ComponentResult{{ID: 7, ProviderID: "stored"}}, nil
+}
+
 func (fakeGroups) SaveAll(context.Context, []components.GroupParams) ([]components.ComponentGroupResult, error) {
 	return nil, nil
 }
@@ -223,4 +227,12 @@ func TestScrapperDoesNotWaitForSlowService(t *testing.T) {
 
 	close(release)
 	require.NoError(t, <-done)
+}
+
+func TestScrapperKeepsKnownComponentsLinked(t *testing.T) {
+	known := map[string]uint{"stored": 7}
+	component := func(id string) components.Component { return components.Component{ProviderID: id} }
+	require.False(t, noneKnown(nil, known), "an incident without components concerns everyone")
+	require.False(t, noneKnown([]components.Component{component("new"), component("stored")}, known))
+	require.True(t, noneKnown([]components.Component{component("new")}, known))
 }
