@@ -19,17 +19,20 @@ export type Me = {
 	permissions: Permission[];
 	has_password: boolean;
 	totp_enabled: boolean;
-	method: 'password' | 'oidc';
+	method: 'password' | 'oidc' | 'passkey';
 };
 
 export type AuthStatus = {
 	setup_required: boolean;
 	password_login_enabled: boolean;
+	passkeys_enabled: boolean;
 	oidc: { enabled: boolean; provider_name: string };
 };
 
 /** A password login either finishes, or asks for a code from an authenticator app. */
 export type LoginResult = Me | { two_factor_required: true };
+
+export type Passkey = { id: number; name: string; created_at: string; last_used_at?: string };
 
 export type OidcSettings = {
 	enabled: boolean;
@@ -59,6 +62,7 @@ export type User = {
 	created_at: string;
 	has_password: boolean;
 	totp_enabled: boolean;
+	passkey_count: number;
 };
 
 export type UserInput = {
@@ -286,6 +290,12 @@ export const api = {
 		request<LoginResult>('POST', '/auth/login', { body, allow401: true }),
 	loginCode: (code: string) =>
 		request<Me>('POST', '/auth/login/totp', { body: { code }, allow401: true }),
+	beginPasskeyLogin: () =>
+		request<{ publicKey: PublicKeyCredentialRequestOptionsJSON }>('POST', '/auth/passkey/begin', {
+			allow401: true
+		}),
+	finishPasskeyLogin: (credential: unknown) =>
+		request<Me>('POST', '/auth/passkey/finish', { body: credential, allow401: true }),
 	logout: () => request<void>('POST', '/auth/logout', { allow401: true }),
 
 	profile: () => request<Me>('GET', '/profile', { allow401: true }),
@@ -306,6 +316,16 @@ export const api = {
 		request<void>('POST', '/profile/totp/confirm', { body: { code }, allow401: true }),
 	disableTotp: (current_password: string) =>
 		request<void>('DELETE', '/profile/totp', { body: { current_password }, allow401: true }),
+	passkeys: () => request<Passkey[]>('GET', '/profile/passkeys'),
+	beginPasskey: (current_password?: string) =>
+		request<{ publicKey: PublicKeyCredentialCreationOptionsJSON }>(
+			'POST',
+			'/profile/passkeys/begin',
+			{ body: { current_password }, allow401: true }
+		),
+	finishPasskey: (body: { name: string; credential: unknown }) =>
+		request<Passkey>('POST', '/profile/passkeys/finish', { body }),
+	deletePasskey: (id: number) => request<void>('DELETE', `/profile/passkeys/${id}`),
 
 	oidcSettings: () => request<OidcSettings>('GET', '/settings/oidc'),
 	saveOidcSettings: (body: OidcSettingsInput) =>
