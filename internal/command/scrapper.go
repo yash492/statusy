@@ -243,7 +243,7 @@ func (s ScrapperCmd) saveIncidents(
 		saved := savedIncidentsByProviderID[incident.ProviderID]
 
 		// Sort updates in chronological order (oldest first) so they are enqueued and notified in order.
-		sort.Slice(incident.Updates, func(i, j int) bool {
+		sort.SliceStable(incident.Updates, func(i, j int) bool {
 			return incident.Updates[i].StatusTime.Before(incident.Updates[j].StatusTime)
 		})
 
@@ -263,10 +263,14 @@ func (s ScrapperCmd) saveIncidents(
 			if !ok {
 				continue
 			}
-			componentParams = append(componentParams, incidents.IncidentComponentParams{
+			param := incidents.IncidentComponentParams{
 				IncidentID:  saved.ID,
 				ComponentID: componentID,
-			})
+			}
+			if at, ok := incident.RecoveredAt[component.ProviderID]; ok {
+				param.RecoveredAt = &at
+			}
+			componentParams = append(componentParams, param)
 		}
 	}
 

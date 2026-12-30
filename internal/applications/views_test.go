@@ -7,11 +7,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/yash492/statusy/internal/adapter/pgx/incidentcomponentsdb"
+	"github.com/yash492/statusy/internal/adapter/pgx/notificationsdb"
+	"github.com/yash492/statusy/internal/domain/incidents"
 )
 
 func (e *env) exec(sql string, args ...any) {
@@ -185,4 +189,68 @@ func TestEveryViewAndServiceIsListed(t *testing.T) {
 	res := admin.expect(200, "GET", "/api/views/"+publicID+"/unconfigured-services", nil)
 	require.NoError(t, json.Unmarshal([]byte(res.body), &services))
 	assert.Len(t, services, 12)
+}
+
+func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
+	e := newEnv(t)
+	e.exec("TRUNCATE services RESTART IDENTITY CASCADE")
+	admin := e.setup()
+	now := time.Now().UTC().Truncate(time.Second)
+	started, recovered := now.Add(-20*24*time.Hour), now.Add(-10*24*time.Hour)
+
+	service := e.insert("INSERT INTO services (name, slug, created_at) VALUES ('aws', 'aws', $1)", now.Add(-200*24*time.Hour))
+	incident := e.insert("INSERT INTO incidents (title, link, service_id, provider_id, provider_created_at) VALUES ('region', 'https://x', $1, 'region', $2)", service, started)
+	e.exec("INSERT INTO incident_updates (incident_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', '3', 'investigating', $2, 'u')", incident, started)
+
+	view := func(name string, recoveredAt any) {
+		component := e.insert("INSERT INTO components (name, service_id, provider_id) VALUES ($1, $2, $1)", name, service)
+		e.exec("INSERT INTO incident_components (incident_id, component_id, recovered_at) VALUES ($1, $2, $3)", incident, component, recoveredAt)
+		id := e.insert("INSERT INTO views (name, public_id) VALUES ($1, $1)", name)
+		row := e.insert("INSERT INTO view_services (view_id, service_id, include_all_components) VALUES ($1, $2, false)", id, service)
+		e.exec("INSERT INTO view_service_components (view_service_id, component_id) VALUES ($1, $2)", row, component)
+		e.exec("INSERT INTO view_notifications (view_id, type, name, config) VALUES ($1, 'webhook', $2, '{}')", id, name)
+	}
+	view("cloudfront", recovered)
+	view("ec2", nil)
+
+	// Scraping again keeps when a recovery was first seen, and clears it if the component is hit again.
+	saver := incidentcomponentsdb.NewPostgresIncidentComponentsRepository(slog.New(slog.DiscardHandler), e.db, e.db)
+	for _, tt := range []struct{ scraped, want *time.Time }{{&now, &recovered}, {nil, nil}, {&recovered, &recovered}} {
+		saved, err := saver.SaveAll(t.Context(), []incidents.IncidentComponentParams{{IncidentID: uint(incident), ComponentID: 1, RecoveredAt: tt.scraped}})
+		require.NoError(t, err)
+		require.Len(t, saved, 1)
+		var got *time.Time
+		require.NoError(t, e.db.QueryRow(t.Context(), "SELECT recovered_at FROM incident_components WHERE incident_id = $1 AND component_id = 1", incident).Scan(&got))
+		assert.True(t, (got == nil) == (tt.want == nil) && (got == nil || got.Equal(*tt.want)), "%v", got)
+	}
+
+	// Views hear of the first update since their components recovered, and no later one.
+	repo := notificationsdb.NewPostgresNotificationsRepository(slog.New(slog.DiscardHandler), e.db, e.db)
+	for i, want := range []int{2, 2, 1} {
+		update := e.insert("INSERT INTO incident_updates (incident_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', '3', 'investigating', $2, $3)",
+			incident, recovered.Add(time.Duration(2*i-1)*time.Hour), fmt.Sprintf("after-%d", i))
+		configs, err := repo.GetNotificationConfigsForIncidentUpdate(t.Context(), uint(update))
+		require.NoError(t, err)
+		assert.Len(t, configs, want, "update %d", i)
+		details, err := repo.GetIncidentNotificationDetails(t.Context(), uint(update))
+		require.NoError(t, err)
+		assert.Len(t, details.Components, want, "update %d", i)
+	}
+
+	for name, want := range map[string]struct {
+		status string
+		active int
+		day5   string
+	}{"cloudfront": {"up", 0, "up"}, "ec2": {"down", 1, "down"}} {
+		overview := admin.expect(200, "GET", "/api/views/"+name+"/overview", nil).json(t)
+		assert.Len(t, list(overview["active_incidents"]), want.active, name)
+		assert.EqualValues(t, want.active, overview["down_count"], name)
+		services := list(admin.expect(200, "GET", "/api/views/"+name+"/view-services", nil).json(t)["services"])
+		assert.Equal(t, want.status, services[0]["status"], name)
+		status := admin.expect(200, "GET", fmt.Sprintf("/api/views/%s/services/%d/status", name, service), nil).json(t)
+		assert.Equal(t, want.status, status["status"], name)
+		days := list(status["days"])
+		assert.Equal(t, "down", days[len(days)-1-15]["status"], name)
+		assert.Equal(t, want.day5, days[len(days)-1-5]["status"], name)
+	}
 }

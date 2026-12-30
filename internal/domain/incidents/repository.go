@@ -75,6 +75,7 @@ type IncidentUpdateResult struct {
 type IncidentComponentParams struct {
 	IncidentID  uint
 	ComponentID uint
+	RecoveredAt *time.Time // nil while the component is affected
 }
 
 type IncidentComponentResult struct {

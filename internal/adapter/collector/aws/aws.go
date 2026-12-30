@@ -1,6 +1,9 @@
 package aws
 
 import (
+	"errors"
+	"log/slog"
+
 	"github.com/yash492/statusy/internal/adapter/collector/registry"
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
@@ -65,7 +68,11 @@ func (a aws) ScrapIncidents() ([]incidents.Incident, error) {
 		return nil, err
 	}
 
-	return fetchIncidentsHelper(req), nil
+	result, skipped := fetchIncidentsHelper(req)
+	if len(skipped) > 0 {
+		slog.Error("skipped malformed AWS events", slog.Int("count", len(skipped)), slog.Any("error", errors.Join(skipped...)))
+	}
+	return result, nil
 }
 
 // ScrapScheduledMaintenance implements statuspage.StatusPageProvider.
