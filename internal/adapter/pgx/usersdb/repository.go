@@ -63,6 +63,10 @@ var (
 	updateNameQuery string
 	//go:embed queries/update_password.sql
 	updatePasswordQuery string
+	//go:embed queries/get_sessions.sql
+	getSessionsQuery string
+	//go:embed queries/delete_session.sql
+	deleteSessionQuery string
 	//go:embed queries/delete_user_sessions.sql
 	deleteUserSessionsQuery string
 )
