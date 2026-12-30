@@ -2036,6 +2036,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/views/{publicId}/overview:
+    get:
+      operationId: getViewOverview
+      description: 'Summary of a view: counts, active incidents and upcoming maintenances'
+      parameters:
+        - name: publicId
+          in: path
+          required: true
+          description: The view public ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewOverview'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/views/{publicId}/services:
     post:
       operationId: addViewService
@@ -2416,6 +2470,26 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    ActiveIncident:
+      type: object
+      required:
+        - id
+        - title
+        - status
+        - started_at
+        - service
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        service:
+          $ref: '#/components/schemas/ServiceRef'
     AddViewServiceRequest:
       type: object
       required:
@@ -2816,6 +2890,19 @@ components:
           items:
             $ref: '#/components/schemas/Component'
           description: List of ungrouped components for the service
+    ServiceRef:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
     Session:
       type: object
       required:
@@ -2918,6 +3005,30 @@ components:
           $ref: '#/components/schemas/Statuspage'
         total_count:
           type: integer
+    UpcomingMaintenance:
+      type: object
+      required:
+        - id
+        - title
+        - status
+        - starts_at
+        - ends_at
+        - service
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        service:
+          $ref: '#/components/schemas/ServiceRef'
     UpdateProfileRequest:
       type: object
       required:
@@ -3058,6 +3169,29 @@ components:
           type: string
           format: date-time
           description: Creation timestamp
+    ViewOverview:
+      type: object
+      required:
+        - total_count
+        - up_count
+        - down_count
+        - active_incidents
+        - upcoming_maintenances
+      properties:
+        total_count:
+          type: integer
+        up_count:
+          type: integer
+        down_count:
+          type: integer
+        active_incidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveIncident'
+        upcoming_maintenances:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpcomingMaintenance'
     ViewServiceResponse:
       type: object
       required:

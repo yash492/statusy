@@ -74,6 +74,7 @@ var routePermissions = map[string]string{
 	"GET /api/views/{publicId}/services/{serviceId}":    roles.ViewsGet,
 	"PUT /api/views/{publicId}/services/{serviceId}":    roles.ViewsManage,
 	"DELETE /api/views/{publicId}/services/{serviceId}": roles.ViewsManage,
+	"GET /api/views/{publicId}/overview":                roles.ViewsGet,
 
 	"GET /api/views/{publicId}/notifications":                     roles.NotificationsGet,
 	"POST /api/views/{publicId}/notifications":                    roles.NotificationsManage,
