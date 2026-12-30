@@ -168,6 +168,16 @@ export type ServiceComponents = {
 	ungrouped_components: Component[];
 };
 
+export type NotificationType =
+	'slack' | 'discord' | 'msteams' | 'pagerduty' | 'solarwinds_incident_response' | 'webhook';
+
+export type NotificationInput = {
+	name: string;
+	type: NotificationType;
+	config: Record<string, unknown>;
+};
+export type Notification = NotificationInput & { id: number; created_at: string };
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -312,7 +322,19 @@ export const api = {
 			`/statuspages/${encodeURIComponent(slug)}/schedule-maintenances${query(params)}`
 		),
 	incident: (id: number) => request<IncidentDetail>('GET', `/incidents/${id}`),
-	maintenance: (id: number) => request<MaintenanceDetail>('GET', `/scheduled-maintenances/${id}`)
+	maintenance: (id: number) => request<MaintenanceDetail>('GET', `/scheduled-maintenances/${id}`),
+
+	notifications: (id: string) =>
+		request<{ notifications: Notification[]; total_count: number }>(
+			'GET',
+			`${view(id)}/notifications${query({ page_size: 100 })}`
+		),
+	addNotification: (id: string, body: NotificationInput) =>
+		request<Notification>('POST', `${view(id)}/notifications`, { body }),
+	updateNotification: (id: string, notificationId: number, body: NotificationInput) =>
+		request<Notification>('PUT', `${view(id)}/notifications/${notificationId}`, { body }),
+	deleteNotification: (id: string, notificationId: number) =>
+		request<void>('DELETE', `${view(id)}/notifications/${notificationId}`)
 };
 
 export function errorMessage(error: unknown): string {
