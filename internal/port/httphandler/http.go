@@ -36,6 +36,8 @@ type Handler struct {
 	EditViewNotificationCmd             command.EditViewNotificationHandler
 	DeleteViewNotificationCmd           command.DeleteViewNotificationHandler
 	AccountCmd                          command.AccountCmd
+	UsersCmd                            command.UsersCmd
+	RolesCmd                            command.RolesCmd
 	Sessions                            SessionStore
 }
 

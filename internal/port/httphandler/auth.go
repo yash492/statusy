@@ -41,6 +41,19 @@ var routePermissions = map[string]string{
 	"GET /api/profile/sessions":                  signedIn,
 	"DELETE /api/profile/sessions/{sessionHash}": signedIn,
 
+	"GET /api/users":                      roles.UsersGet,
+	"GET /api/users/{userId}":             roles.UsersGet,
+	"POST /api/users":                     roles.UsersManage,
+	"PUT /api/users/{userId}":             roles.UsersManage,
+	"DELETE /api/users/{userId}":          roles.UsersManage,
+	"GET /api/users/{userId}/sessions":    roles.UsersManage,
+	"DELETE /api/users/{userId}/sessions": roles.UsersManage,
+
+	"GET /api/roles":             roles.RolesGet,
+	"POST /api/roles":            roles.RolesManage,
+	"PUT /api/roles/{roleId}":    roles.RolesManage,
+	"DELETE /api/roles/{roleId}": roles.RolesManage,
+
 	"GET /api/statuspages":                                        signedIn,
 	"GET /api/statuspages/{statuspageSlug}":                       signedIn,
 	"GET /api/statuspages/{statuspageSlug}/feed.atom":             signedIn,
