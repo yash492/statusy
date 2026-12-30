@@ -20,6 +20,8 @@
 
 	const users = resource(async () => (await api.users()).users);
 	const roles = resource(async () => (await api.roles()).roles);
+	const status = resource(() => api.authStatus());
+	$effect(() => void status.reload());
 
 	// Derived, so that refreshing the current user only refetches when access changes.
 	const canList = $derived(can('users:get'));
@@ -223,6 +225,8 @@
 		{user}
 		roles={roleList}
 		lastSuperAdmin={!!user && isLastSuperAdmin(user)}
+		ssoEnabled={status.data?.oidc.enabled}
+		passwordsOff={status.data?.password_login_enabled === false}
 		onsaved={users.reload}
 		onclose={() => (editing = undefined)}
 	/>

@@ -25,7 +25,9 @@
 	let error = $state('');
 	let busy = $state(false);
 
-	const missingSome = $derived(permissionRows.some((row) => !can(row.get) || !can(row.manage)));
+	const missingSome = $derived(
+		permissionRows.some((row) => !can(row.get) || (row.manage && !can(row.manage)))
+	);
 
 	function toggle(permission: Permission, on: boolean) {
 		permissions = on ? [...permissions, permission] : permissions.filter((p) => p !== permission);
@@ -88,7 +90,11 @@
 								<Table.Row>
 									<Table.Cell>{row.label}</Table.Cell>
 									{@render box(row.get, `Read ${row.label.toLowerCase()}`)}
-									{@render box(row.manage, `Manage ${row.label.toLowerCase()}`)}
+									{#if row.manage}
+										{@render box(row.manage, `Manage ${row.label.toLowerCase()}`)}
+									{:else}
+										<Table.Cell class="text-center text-muted-foreground">–</Table.Cell>
+									{/if}
 								</Table.Row>
 							{/each}
 						</Table.Body>

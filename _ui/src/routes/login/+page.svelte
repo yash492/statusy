@@ -1,23 +1,35 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { api, ApiError, errorMessage, type Me } from '#lib/api.js';
 	import AuthCard from '#lib/components/app/auth/AuthCard.svelte';
 	import FormError from '#lib/components/app/shared/FormError.svelte';
+	import LoadState from '#lib/components/app/shared/LoadState.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { safeNext } from '#lib/redirect.js';
+	import { resource } from '#lib/resource.svelte.js';
 	import { session } from '#lib/session.svelte.js';
+
+	const status = resource(() => api.authStatus());
+	onMount(() => void status.reload());
 
 	let email = $state('');
 	let password = $state('');
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state(
+		page.url.searchParams.get('error') === 'sso'
+			? 'Single sign-on failed. Try again, or ask an admin to check your account.'
+			: ''
+	);
 
 	const next = $derived(safeNext(page.url.searchParams.get('next')));
+	const sso = $derived(status.data?.oidc.enabled ? status.data.oidc : undefined);
+	const withPassword = $derived(status.data?.password_login_enabled);
 
 	async function signedIn(me: Me) {
 		session.me = me;
@@ -53,29 +65,53 @@
 
 <svelte:head><title>Sign in · Statusy</title></svelte:head>
 
-<AuthCard title="Sign in" description="Use your Statusy email and password.">
-	<form onsubmit={submitPassword}>
+<AuthCard
+	title="Sign in"
+	description={withPassword === false
+		? 'Password sign-in is turned off.'
+		: 'Use your Statusy account.'}
+>
+	{#if !status.data}
+		<LoadState error={status.error} onretry={status.reload} />
+	{:else}
 		<Field.Group>
 			<FormError message={error} />
-			<Field.Field>
-				<Field.Label for="email">Email</Field.Label>
-				<Input id="email" type="email" autocomplete="username" required bind:value={email} />
-			</Field.Field>
-			<Field.Field>
-				<Field.Label for="password">Password</Field.Label>
-				<Input
-					id="password"
-					type="password"
-					autocomplete="current-password"
-					required
-					bind:value={password}
-				/>
-				<Field.Description>Forgot it? Ask an admin to set a new one.</Field.Description>
-			</Field.Field>
-			<Button type="submit" disabled={busy}>
-				{#if busy}<Spinner />{/if}
-				Sign in
-			</Button>
+			{#if withPassword}
+				<form onsubmit={submitPassword}>
+					<Field.Group>
+						<Field.Field>
+							<Field.Label for="email">Email</Field.Label>
+							<Input id="email" type="email" autocomplete="username" required bind:value={email} />
+						</Field.Field>
+						<Field.Field>
+							<Field.Label for="password">Password</Field.Label>
+							<Input
+								id="password"
+								type="password"
+								autocomplete="current-password"
+								required
+								bind:value={password}
+							/>
+							<Field.Description>Forgot it? Ask an admin to set a new one.</Field.Description>
+						</Field.Field>
+						<Button type="submit" disabled={busy}>
+							{#if busy}<Spinner />{/if}
+							Sign in
+						</Button>
+					</Field.Group>
+				</form>
+			{/if}
+			{#if sso}
+				{#if withPassword}<Field.Separator>or</Field.Separator>{/if}
+				<!-- A full page load: the server redirects to the provider. -->
+				<Button
+					variant={withPassword ? 'outline' : 'default'}
+					href="/api/auth/oidc/login?{new URLSearchParams({ next })}"
+					data-sveltekit-reload
+				>
+					Sign in with {sso.provider_name || 'SSO'}
+				</Button>
+			{/if}
 		</Field.Group>
-	</form>
+	{/if}
 </AuthCard>
