@@ -205,3 +205,42 @@ op updateRole(@path roleId: integer, @body body: RoleRequest): Role | StandardEr
 @delete
 @route("/roles/{roleId}")
 op deleteRole(@path roleId: integer): void | StandardErrors;
+
+model OIDCSettings {
+  enabled: boolean;
+  provider_name: string;
+  provider_url: string;
+  client_id: string;
+  client_secret_set: boolean;
+  redirect_url: string;
+  auto_create_users: boolean;
+
+  @doc("Absent if there is no role to give")
+  default_role_id?: integer;
+
+  allowed_domains: string[];
+}
+
+model OIDCSettingsRequest {
+  enabled: boolean;
+  provider_name: string;
+  provider_url: string;
+  client_id: string;
+
+  @doc("Absent or blank keeps the current one")
+  client_secret?: string;
+
+  redirect_url: string;
+  auto_create_users: boolean;
+  default_role_id?: integer;
+  allowed_domains: string[];
+}
+
+@get
+@route("/settings/oidc")
+op getOidcSettings(): OIDCSettings | StandardErrors;
+
+@put
+@route("/settings/oidc")
+op updateOidcSettings(@body body: OIDCSettingsRequest): OIDCSettings | StandardErrors;
+

@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/yash492/statusy"
+	"github.com/yash492/statusy/internal/adapter/oidc"
 	"github.com/yash492/statusy/internal/adapter/pgx/componentgroupsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/componentsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/incidentsdb"
@@ -26,6 +27,7 @@ import (
 	"github.com/yash492/statusy/internal/adapter/pgx/rolesdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/scheduledmaintenancesdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/servicesdb"
+	"github.com/yash492/statusy/internal/adapter/pgx/settingsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/usersdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/viewsdb"
 	"github.com/yash492/statusy/internal/adapter/session"
@@ -104,6 +106,7 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 	)
 	usersRepo := usersdb.NewPostgresUsersRepository(deps.writeDB, deps.auth.SessionDuration)
 	rolesRepo := rolesdb.NewPostgresRolesRepository(deps.readDB, deps.writeDB)
+	settingsRepo := settingsdb.NewPostgresSettingsRepository(deps.writeDB)
 	sessions, err := session.New(lg, stdlib.OpenDBFromPool(deps.writeDB), deps.auth.SessionDuration, deps.auth.SecureCookies)
 	if err != nil {
 		return ServerApplication{}, fmt.Errorf("failed to set up the session store: %w", err)
@@ -111,6 +114,7 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 	handler := httphandler.Handler{
 		AccountCmd:                          command.NewAccountCmd(lg, usersRepo, usersRepo.Sessions()),
 		UsersCmd:                            command.NewUsersCmd(lg, usersRepo, rolesRepo, usersRepo.Sessions()),
+		SSOCmd:                              command.NewSSOCmd(lg, rolesRepo, settingsRepo, oidc.New()),
 		RolesCmd:                            command.NewRolesCmd(lg, rolesRepo),
 		Sessions:                            sessions,
 		ListStatuspageCmd:                   command.NewListStatuspageCmd(lg, servicesRepo),
