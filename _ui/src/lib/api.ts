@@ -59,6 +59,125 @@ export type Role = {
 	user_count: number;
 };
 
+export type View = { name: string; public_id: string; description: string; is_default: boolean };
+export type ViewInput = { name: string; description: string };
+
+export type ServiceRef = { id: number; name: string; slug: string };
+
+export type ViewIncident = {
+	id: number;
+	title: string;
+	status: string;
+	started_at: string;
+	service: ServiceRef;
+};
+
+export type ViewMaintenance = {
+	id: number;
+	title: string;
+	status: string;
+	starts_at: string;
+	ends_at: string;
+	service: ServiceRef;
+};
+
+export type ViewOverview = {
+	total_count: number;
+	up_count: number;
+	down_count: number;
+	active_incidents: ViewIncident[];
+	upcoming_maintenances: ViewMaintenance[];
+};
+
+export type ViewServiceConfig = {
+	include_all_components: boolean;
+	monitor_incidents: boolean;
+	monitor_scheduled_maintenances: boolean;
+	component_ids?: number[];
+	component_group_ids?: number[];
+};
+
+export type ViewServiceRow = ViewServiceConfig &
+	ServiceRef & {
+		status: 'up' | 'down';
+		last_incident: string;
+		upcoming_maintenance: string;
+		uptime_90d: number;
+		last_incident_id?: number;
+		upcoming_maintenance_id?: number;
+		last_incident_started_at?: string;
+	};
+
+export type ViewServicePage = {
+	services: ViewServiceRow[];
+	total_count: number;
+	up_count: number;
+	down_count: number;
+};
+
+export type Day = { date: string; status: 'up' | 'down' | 'no_data' };
+
+export type ServiceStatus = {
+	service: ServiceRef;
+	status: 'up' | 'down';
+	uptime_90d: number;
+	days: Day[];
+};
+
+export type IncidentSummary = {
+	id: number;
+	title: string;
+	status: string;
+	incident_url: string;
+	provider_created_at: string;
+	resolved_at?: string;
+};
+
+export type MaintenanceSummary = {
+	id: number;
+	title: string;
+	status: string;
+	scheduled_maintenance_url: string;
+	starts_at: string;
+	ends_at: string;
+};
+
+export type EventDetail = {
+	id: number;
+	title: string;
+	status: string;
+	impact?: string;
+	provider_created_at: string;
+	service: ServiceRef;
+	updates: { status: string; provider_status: string; description: string; status_time: string }[];
+	components: { id: number; name: string; group_name?: string }[];
+};
+
+export type IncidentDetail = EventDetail & { incident_url: string; resolved_at?: string };
+export type MaintenanceDetail = EventDetail & {
+	scheduled_maintenance_url: string;
+	starts_at: string;
+	ends_at: string;
+};
+
+export type Statuspage = ServiceRef & { url: string };
+export type Component = { id: number; name: string };
+export type ServiceComponents = {
+	service_id: number;
+	grouped_components: { id: number; name: string; components: Component[] }[];
+	ungrouped_components: Component[];
+};
+
+export type NotificationType =
+	'slack' | 'discord' | 'msteams' | 'pagerduty' | 'solarwinds_incident_response' | 'webhook';
+
+export type NotificationInput = {
+	name: string;
+	type: NotificationType;
+	config: Record<string, unknown>;
+};
+export type Notification = NotificationInput & { id: number; created_at: string };
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -88,6 +207,18 @@ const fallbackMessages: Record<number, string> = {
 	403: "You don't have permission to do that.",
 	429: 'Too many attempts. Wait a minute and try again.'
 };
+
+function query(params: Record<string, string | number | number[] | undefined>): string {
+	const search = new URLSearchParams();
+	for (const [key, value] of Object.entries(params)) {
+		for (const item of [value].flat()) {
+			if (item !== undefined && item !== '') search.append(key, String(item));
+		}
+	}
+	return search.size ? `?${search}` : '';
+}
+
+const view = (id: string) => `/views/${encodeURIComponent(id)}`;
 
 async function request<T>(method: string, path: string, options: Options = {}): Promise<T> {
 	let res: Response;
@@ -147,7 +278,63 @@ export const api = {
 		request<Role>('POST', '/roles', { body }),
 	updateRole: (id: number, body: { name: string; permissions: Permission[] }) =>
 		request<Role>('PUT', `/roles/${id}`, { body }),
-	deleteRole: (id: number) => request<void>('DELETE', `/roles/${id}`)
+	deleteRole: (id: number) => request<void>('DELETE', `/roles/${id}`),
+
+	views: () => request<{ views: View[] }>('GET', '/views'),
+	defaultView: () => request<View>('POST', '/views/default'),
+	createView: (body: ViewInput) => request<View>('POST', '/views', { body }),
+	updateView: (id: string, body: ViewInput & { is_default: boolean }) =>
+		request<View>('PUT', view(id), { body }),
+	deleteView: (id: string) => request<void>('DELETE', view(id)),
+
+	overview: (id: string) => request<ViewOverview>('GET', `${view(id)}/overview`),
+	viewServices: (id: string, params: { page_number?: number; search?: string } = {}) =>
+		request<ViewServicePage>('GET', `${view(id)}/view-services${query(params)}`),
+	unconfiguredServices: (id: string, search: string) =>
+		request<Statuspage[]>('GET', `${view(id)}/unconfigured-services${query({ search })}`),
+	viewService: (id: string, serviceId: number) =>
+		request<ViewServiceConfig>('GET', `${view(id)}/services/${serviceId}`),
+	addViewService: (id: string, body: ViewServiceConfig & { service_id: number }) =>
+		request<unknown>('POST', `${view(id)}/services`, { body }),
+	updateViewService: (id: string, serviceId: number, body: ViewServiceConfig) =>
+		request<unknown>('PUT', `${view(id)}/services/${serviceId}`, { body }),
+	removeViewService: (id: string, serviceId: number) =>
+		request<void>('DELETE', `${view(id)}/services/${serviceId}`),
+	serviceStatus: (id: string, serviceId: number) =>
+		request<ServiceStatus>('GET', `${view(id)}/services/${serviceId}/status`),
+	components: (slug: string) =>
+		request<ServiceComponents>('GET', `/services/${encodeURIComponent(slug)}/components`),
+
+	incidents: (
+		slug: string,
+		params: { page_number: number; component_ids?: number[]; component_group_ids?: number[] }
+	) =>
+		request<{ incidents: IncidentSummary[]; total_count: number }>(
+			'GET',
+			`/statuspages/${encodeURIComponent(slug)}/incidents${query(params)}`
+		),
+	maintenances: (
+		slug: string,
+		params: { page_number: number; component_ids?: number[]; component_group_ids?: number[] }
+	) =>
+		request<{ scheduled_maintenances: MaintenanceSummary[]; total_count: number }>(
+			'GET',
+			`/statuspages/${encodeURIComponent(slug)}/schedule-maintenances${query(params)}`
+		),
+	incident: (id: number) => request<IncidentDetail>('GET', `/incidents/${id}`),
+	maintenance: (id: number) => request<MaintenanceDetail>('GET', `/scheduled-maintenances/${id}`),
+
+	notifications: (id: string) =>
+		request<{ notifications: Notification[]; total_count: number }>(
+			'GET',
+			`${view(id)}/notifications${query({ page_size: 100 })}`
+		),
+	addNotification: (id: string, body: NotificationInput) =>
+		request<Notification>('POST', `${view(id)}/notifications`, { body }),
+	updateNotification: (id: string, notificationId: number, body: NotificationInput) =>
+		request<Notification>('PUT', `${view(id)}/notifications/${notificationId}`, { body }),
+	deleteNotification: (id: string, notificationId: number) =>
+		request<void>('DELETE', `${view(id)}/notifications/${notificationId}`)
 };
 
 export function errorMessage(error: unknown): string {
