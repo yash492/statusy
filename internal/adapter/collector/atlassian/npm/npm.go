@@ -15,10 +15,10 @@ const slug = "npm"
 const name = "npm"
 
 const (
-	incidentsUrl            = "https://npm.statuspage.io/api/v2/incidents.json"
-	componentsUrl           = "https://npm.statuspage.io/api/v2/components.json"
-	scheduledMaintenanceUrl = "https://npm.statuspage.io/api/v2/scheduled-maintenances.json"
-	statusPageUrl           = "https://npm.statuspage.io"
+	incidentsUrl            = "https://status.npmjs.org/api/v2/incidents.json"
+	componentsUrl           = "https://status.npmjs.org/api/v2/components.json"
+	scheduledMaintenanceUrl = "https://status.npmjs.org/api/v2/scheduled-maintenances.json"
+	statusPageUrl           = "https://status.npmjs.org"
 )
 
 type provider struct {

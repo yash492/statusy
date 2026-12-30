@@ -15,10 +15,10 @@ const slug = "onfido"
 const name = "Onfido"
 
 const (
-	incidentsUrl            = "https://onfido.statuspage.io/api/v2/incidents.json"
-	componentsUrl           = "https://onfido.statuspage.io/api/v2/components.json"
-	scheduledMaintenanceUrl = "https://onfido.statuspage.io/api/v2/scheduled-maintenances.json"
-	statusPageUrl           = "https://onfido.statuspage.io"
+	incidentsUrl            = "https://status.onfido.com/api/v2/incidents.json"
+	componentsUrl           = "https://status.onfido.com/api/v2/components.json"
+	scheduledMaintenanceUrl = "https://status.onfido.com/api/v2/scheduled-maintenances.json"
+	statusPageUrl           = "https://status.onfido.com"
 )
 
 type provider struct {

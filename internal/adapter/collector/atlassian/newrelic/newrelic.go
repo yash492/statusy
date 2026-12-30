@@ -63,7 +63,7 @@ func (n newrelic) ScrapIncidents() ([]incidents.Incident, error) {
 	_, err := n.RestyClient.
 		R().
 		SetResult(&req).
-		Get(scheduledMaintenanceUrl)
+		Get(incidentsUrl)
 	if err != nil {
 		return nil, err
 	}
