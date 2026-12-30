@@ -14,6 +14,7 @@ VALUES
   )
 ON CONFLICT (provider_id) DO UPDATE
 SET
-  name = EXCLUDED.name
+  name = EXCLUDED.name,
+  component_group_id = EXCLUDED.component_group_id
 RETURNING
   *;
