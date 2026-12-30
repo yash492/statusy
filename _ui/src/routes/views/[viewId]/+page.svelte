@@ -10,6 +10,7 @@
 	import ConfirmDialog from '#lib/components/app/shared/ConfirmDialog.svelte';
 	import FormError from '#lib/components/app/shared/FormError.svelte';
 	import LoadState from '#lib/components/app/shared/LoadState.svelte';
+	import EventPanel, { type PanelItem } from '#lib/components/app/views/EventPanel.svelte';
 	import Monogram from '#lib/components/app/views/Monogram.svelte';
 	import Pager from '#lib/components/app/views/Pager.svelte';
 	import StatusDot from '#lib/components/app/views/StatusDot.svelte';
@@ -19,6 +20,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { formatDateTime, formatDuration } from '#lib/format.js';
 	import { poll } from '#lib/poll.js';
 	import { resource } from '#lib/resource.svelte.js';
 	import { can } from '#lib/session.svelte.js';
@@ -62,6 +64,49 @@
 		pageNumber = next;
 		void services.reload();
 	}
+
+	/** One row per service: down services' latest incident, newest first. */
+	const incidents = $derived.by((): PanelItem[] => {
+		const all = overview.data?.active_incidents ?? [];
+		const byService = Map.groupBy(all, (incident) => incident.service.id);
+		return [...byService.values()].map((list) => {
+			const [latest] = list;
+			const ids = { viewId, serviceId: String(latest.service.id) };
+			return {
+				key: String(latest.service.id),
+				title: latest.title,
+				subtitle: latest.service.name + (list.length > 1 ? ` · +${list.length - 1} more` : ''),
+				meta: formatDuration(latest.started_at),
+				tone: 'down',
+				href:
+					list.length > 1
+						? resolve('/views/[viewId]/services/[serviceId]', ids)
+						: resolve('/views/[viewId]/incidents/[incidentId]', {
+								viewId,
+								incidentId: String(latest.id)
+							})
+			};
+		});
+	});
+
+	const maintenances = $derived(
+		(overview.data?.upcoming_maintenances ?? []).map((m): PanelItem => {
+			const started = new Date(m.starts_at).getTime() <= Date.now();
+			return {
+				key: String(m.id),
+				title: m.title,
+				subtitle: m.service.name + (started ? ' · in progress' : ''),
+				meta: started
+					? `ends in ${formatDuration(new Date().toISOString(), m.ends_at)}`
+					: formatDateTime(m.starts_at),
+				tone: started ? 'info' : 'muted',
+				href: resolve('/views/[viewId]/maintenances/[maintenanceId]', {
+					viewId,
+					maintenanceId: String(m.id)
+				})
+			};
+		})
+	);
 
 	async function remove(service: ViewServiceRow) {
 		await api.removeViewService(viewId, service.id);
@@ -112,7 +157,23 @@
 		{/if}
 	</Empty.Root>
 {:else}
-	{#if overview.error}
+	{#if overview.data}
+		<FormError message={overview.error} />
+		<div class="grid gap-3 md:grid-cols-2">
+			<EventPanel
+				title="Active incidents"
+				items={incidents}
+				count={overview.data.active_incidents.length}
+				empty="No active incidents."
+			/>
+			<EventPanel
+				title="Upcoming maintenance"
+				items={maintenances}
+				count={maintenances.length}
+				empty="Nothing scheduled in the next 14 days."
+			/>
+		</div>
+	{:else}
 		<LoadState error={overview.error} onretry={overview.reload} />
 	{/if}
 
