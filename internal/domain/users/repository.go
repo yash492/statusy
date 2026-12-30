@@ -15,9 +15,12 @@ type Repository interface {
 
 	List(ctx context.Context) ([]User, error)
 	Get(ctx context.Context, id int) (User, error)
-	// Create stores a user; password is nil for none.
-	Create(ctx context.Context, user User, password *string) (User, error)
+	// Create stores a user; password is nil for none, tokenHash for people.
+	Create(ctx context.Context, user User, password, tokenHash *string) (User, error)
 	GetByEmail(ctx context.Context, email string) (User, error)
+	GetByTokenHash(ctx context.Context, hash string) (User, error)
+	// SetTokenHash replaces an API user's token.
+	SetTokenHash(ctx context.Context, id int, hash string) error
 	// ResetSignIn removes TOTP and passkeys and ends the user's sessions.
 	ResetSignIn(ctx context.Context, id int) error
 	// Update ends the user's sessions when a password is given or the user is disabled.

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -155,6 +156,115 @@ func TestTOTP(t *testing.T) {
 	pending.expect(202, "POST", "/api/auth/login", map[string]any{"email": "v@example.com", "password": password})
 	admin.expect(200, "PUT", fmt.Sprintf("/api/users/%d", other), map[string]any{"name": "V", "email": "v@example.com", "role_id": 3, "status": "disabled"})
 	pending.expect(401, "POST", "/api/auth/login/totp", map[string]any{"code": code(t, secret, 0)})
+}
+
+// bearer makes a request with only a token, or with a token and c's cookies.
+func (c *client) bearer(token, method, path string) response {
+	t := c.env.t
+	req, err := http.NewRequest(method, c.env.server.URL+path, strings.NewReader("{}"))
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := c.http.Do(req)
+	require.NoError(t, err)
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	return response{status: res.StatusCode, body: string(body), header: res.Header}
+}
+
+func TestAPIUsers(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	anonymous := e.client()
+
+	res := admin.expect(200, "POST", "/api/users", map[string]any{"type": "api", "name": "CI", "role_id": 3, "status": "enabled"}).json(t)
+	token := res["token"].(string)
+	id := int(res["id"].(float64))
+	assert.Len(t, token, 43)
+	assert.Equal(t, "api", res["type"])
+	assert.NotContains(t, res, "email")
+	admin.expect(400, "POST", "/api/users", map[string]any{"type": "api", "name": "CI", "role_id": 3, "status": "enabled", "password": password})
+	admin.expect(400, "POST", "/api/users", map[string]any{"type": "robot", "name": "CI", "role_id": 3, "status": "enabled"})
+	// A second API user: no email does not clash.
+	admin.expect(200, "POST", "/api/users", map[string]any{"type": "api", "name": "CI 2", "role_id": 3, "status": "enabled"})
+
+	var stored string
+	require.NoError(t, e.db.QueryRow(context.Background(), "SELECT token_hash FROM users WHERE id = $1", id).Scan(&stored))
+	assert.Len(t, stored, 64)
+	for _, body := range []string{
+		admin.expect(200, "GET", "/api/users", nil).body,
+		admin.expect(200, "GET", fmt.Sprintf("/api/users/%d", id), nil).body,
+	} {
+		assert.NotContains(t, body, token)
+		assert.NotContains(t, body, stored)
+	}
+
+	ok := func(token string, status int, method, path string) {
+		t.Helper()
+		got := anonymous.bearer(token, method, path)
+		assert.Equal(t, status, got.status, "%s %s: %s", method, path, got.body)
+		assert.Empty(t, got.header.Get("Set-Cookie"))
+	}
+	ok(token, 200, "GET", "/api/views")
+	ok(token, 403, "POST", "/api/views")
+	ok(token, 403, "GET", "/api/users")
+	for _, route := range e.apiRoutes() {
+		method, path := concrete(route)
+		if strings.HasPrefix(path, "/api/profile") || path == "/api/auth/logout" {
+			ok(token, 403, method, path)
+		}
+	}
+	ok("wrong", 401, "GET", "/api/views")
+	ok("", 401, "GET", "/api/views")
+	ok(stored, 401, "GET", "/api/views")
+	// A bad token never falls back to the cookie.
+	assert.Equal(t, 401, admin.bearer("wrong", "GET", "/api/views").status)
+
+	// No way to sign in as one.
+	e.client().expect(401, "POST", "/api/auth/login", map[string]any{"email": "", "password": ""})
+
+	// Regenerating ends the old token; so does disabling.
+	next := admin.expect(200, "POST", fmt.Sprintf("/api/users/%d/token", id), nil).json(t)["token"].(string)
+	ok(token, 401, "GET", "/api/views")
+	ok(next, 200, "GET", "/api/views")
+	body := func(status string) map[string]any {
+		return map[string]any{"name": "CI", "role_id": 3, "status": status}
+	}
+	admin.expect(200, "PUT", fmt.Sprintf("/api/users/%d", id), body("disabled"))
+	ok(next, 401, "GET", "/api/views")
+	admin.expect(200, "PUT", fmt.Sprintf("/api/users/%d", id), body("enabled"))
+	ok(next, 200, "GET", "/api/views")
+	assert.NotContains(t, e.logs.String(), token)
+	assert.NotContains(t, e.logs.String(), next)
+
+	// A token is the user: a manager cannot take one with more permissions.
+	manager, _ := e.userWith(admin, "manager", "users:manage")
+	manager.expect(403, "POST", fmt.Sprintf("/api/users/%d/token", id), nil)
+	manager.expect(403, "DELETE", fmt.Sprintf("/api/users/%d/sign-in-methods", id), nil)
+	admin.expect(400, "POST", "/api/users/1/token", nil)
+
+	// An API user is never the last Super Admin.
+	boss := admin.expect(200, "POST", "/api/users", map[string]any{"type": "api", "name": "Boss", "role_id": 1, "status": "enabled"}).json(t)
+	bossToken := boss["token"].(string)
+	manager.expect(403, "POST", fmt.Sprintf("/api/users/%v/token", boss["id"]), nil)
+	for _, change := range []map[string]any{
+		{"name": "A", "email": "admin@example.com", "role_id": 3, "status": "enabled"},
+		{"name": "A", "email": "admin@example.com", "role_id": 1, "status": "disabled"},
+	} {
+		got := anonymous.bearer(bossToken, "GET", "/api/users")
+		require.Equal(t, 200, got.status)
+		res := admin.do("PUT", "/api/users/1", change)
+		assert.Equal(t, 409, res.status, res.body)
+	}
+	req, err := http.NewRequest("DELETE", e.server.URL+"/api/users/1", nil)
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+bossToken)
+	deleted, err := anonymous.http.Do(req)
+	require.NoError(t, err)
+	deleted.Body.Close()
+	assert.Equal(t, 409, deleted.StatusCode)
+	// The API Super Admin itself can go.
+	admin.expect(204, "DELETE", fmt.Sprintf("/api/users/%v", boss["id"]), nil)
 }
 
 func TestPasswordsUseCost12(t *testing.T) {
@@ -372,4 +482,15 @@ func TestPasskeysNeedARootURL(t *testing.T) {
 	admin.expect(404, "GET", "/api/profile/passkeys", nil)
 	admin.expect(404, "POST", "/api/profile/passkeys/begin", map[string]any{"current_password": password})
 	admin.expect(404, "DELETE", "/api/profile/passkeys/1", nil)
+}
+
+func TestAPIUserHasNoProfileHoweverThePathIsWritten(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	created := admin.expect(200, "POST", "/api/users", map[string]any{"type": "api", "name": "bot", "role_id": 1, "status": "enabled"}).json(t)
+	token := created["token"].(string)
+	for _, path := range []string{"/api/profile", "/api//profile", "/api//profile/sessions"} {
+		assert.Equal(t, 403, admin.bearer(token, "GET", path).status, path)
+	}
+	assert.Equal(t, 200, admin.bearer(token, "GET", "/api/views").status)
 }

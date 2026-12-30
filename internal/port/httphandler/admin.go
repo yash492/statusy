@@ -33,17 +33,33 @@ func (h Handler) GetUser(ctx context.Context, request api.GetUserRequestObject) 
 
 // (POST /api/users)
 func (h Handler) CreateUser(ctx context.Context, request api.CreateUserRequestObject) (api.CreateUserResponseObject, error) {
-	user, err := h.UsersCmd.Create(ctx, current(ctx).user, command.UserParams{
-		Name:     request.Body.Name,
-		Email:    request.Body.Email,
-		RoleID:   request.Body.RoleId,
-		Status:   users.Status(request.Body.Status),
-		Password: nonEmpty(request.Body.Password),
-	})
+	body := request.Body
+	params := command.UserParams{
+		Name:     body.Name,
+		RoleID:   body.RoleId,
+		Status:   users.Status(body.Status),
+		Password: nonEmpty(body.Password),
+	}
+	if body.Type != nil {
+		params.Type = users.Type(*body.Type)
+	}
+	if body.Email != nil {
+		params.Email = *body.Email
+	}
+	user, token, err := h.UsersCmd.Create(ctx, current(ctx).user, params)
 	if err != nil {
 		return nil, err
 	}
-	return api.CreateUser200JSONResponse(toUser(user)), nil
+	u := toUser(user)
+	response := api.CreateUser200JSONResponse{
+		Id: u.Id, Name: u.Name, Email: u.Email, Type: api.CreatedUserType(u.Type), Status: api.CreatedUserStatus(u.Status),
+		Role: u.Role, TotpEnabled: u.TotpEnabled, PasskeyCount: u.PasskeyCount,
+		LoggedinAt: u.LoggedinAt, CreatedAt: u.CreatedAt, HasPassword: u.HasPassword,
+	}
+	if token != "" {
+		response.Token = &token
+	}
+	return response, nil
 }
 
 // nonEmpty treats a blank form field as absent.
@@ -63,12 +79,23 @@ func (h Handler) UpdateUser(ctx context.Context, request api.UpdateUserRequestOb
 		// A blank field on the form keeps the current password.
 		Password: nonEmpty(request.Body.Password),
 	}
-	params.Email = request.Body.Email
+	if request.Body.Email != nil {
+		params.Email = *request.Body.Email
+	}
 	user, err := h.UsersCmd.Update(ctx, current(ctx).user, request.UserId, params)
 	if err != nil {
 		return nil, err
 	}
 	return api.UpdateUser200JSONResponse(toUser(user)), nil
+}
+
+// (POST /api/users/{userId}/token)
+func (h Handler) RegenerateUserToken(ctx context.Context, request api.RegenerateUserTokenRequestObject) (api.RegenerateUserTokenResponseObject, error) {
+	token, err := h.UsersCmd.RegenerateToken(ctx, current(ctx).user, request.UserId)
+	if err != nil {
+		return nil, err
+	}
+	return api.RegenerateUserToken200JSONResponse{Token: token}, nil
 }
 
 // (DELETE /api/users/{userId}/sign-in-methods)
@@ -144,12 +171,17 @@ func (h Handler) DeleteRole(ctx context.Context, request api.DeleteRoleRequestOb
 }
 
 func toUser(u users.User) api.User {
+	var email *string
+	if u.Email != "" {
+		email = &u.Email
+	}
 	return api.User{
+		Type:         api.UserType(u.Type),
 		TotpEnabled:  u.TOTPEnabled,
 		PasskeyCount: u.PasskeyCount,
 		Id:           u.ID,
 		Name:         u.Name,
-		Email:        u.Email,
+		Email:        email,
 		Status:       api.UserStatus(u.Status),
 		Role:         api.RoleRef{Id: u.Role.ID, Name: u.Role.Name},
 		LoggedinAt:   u.LoggedInAt,

@@ -13,7 +13,16 @@ const (
 	StatusDisabled Status = "disabled"
 )
 
+type Type string
+
+const (
+	TypeUser Type = "user"
+	// TypeAPI signs in with a token only: no email, password or sessions.
+	TypeAPI Type = "api"
+)
+
 type User struct {
+	Type         Type
 	TOTPEnabled  bool
 	PasskeyCount int
 	UpdatedAt    time.Time

@@ -2,6 +2,8 @@ package command
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"log/slog"
 
 	"github.com/yash492/statusy/internal/common/apperrors"
@@ -24,6 +26,7 @@ func NewUsersCmd(lg *slog.Logger, repo users.Repository, rolesRepo roles.Reposit
 }
 
 type UserParams struct {
+	Type     users.Type // only read on create; empty means a person
 	Name     string
 	Email    string
 	RoleID   int
@@ -39,28 +42,50 @@ func (c UsersCmd) Get(ctx context.Context, id int) (users.User, error) {
 	return c.users.Get(ctx, id)
 }
 
-func (c UsersCmd) Create(ctx context.Context, actor users.User, p UserParams) (users.User, error) {
+// Create returns the token too for an API user. It is not stored and cannot be
+// shown again.
+func (c UsersCmd) Create(ctx context.Context, actor users.User, p UserParams) (users.User, string, error) {
+	var none users.User
+	if p.Type == "" {
+		p.Type = users.TypeUser
+	}
+	if p.Type != users.TypeUser && p.Type != users.TypeAPI {
+		return none, "", apperrors.InvalidInputError("type must be user or api", nil)
+	}
 	user, err := c.build(ctx, actor, p)
 	if err != nil {
-		return users.User{}, err
+		return none, "", err
 	}
-	if p.Password == nil {
+
+	var token string
+	var tokenHash *string
+	if p.Type == users.TypeAPI {
+		token = randomToken()
+		hash := hashToken(token)
+		tokenHash = &hash
+	} else if p.Password == nil {
 		settings, err := c.settings.OIDC(ctx)
 		if err != nil {
-			return users.User{}, err
+			return none, "", err
 		}
 		if !settings.Enabled {
-			return users.User{}, apperrors.InvalidInputError("password is required", nil)
+			return none, "", apperrors.InvalidInputError("password is required", nil)
 		}
 	}
-	c.lg.InfoContext(ctx, "creating user", slog.Int("by", actor.ID), slog.Int("role_id", user.Role.ID))
-	return c.users.Create(ctx, user, p.Password)
+	c.lg.InfoContext(ctx, "creating user", slog.Int("by", actor.ID), slog.Int("role_id", user.Role.ID), slog.String("type", string(p.Type)))
+	created, err := c.users.Create(ctx, user, p.Password, tokenHash)
+	if err != nil {
+		return none, "", err
+	}
+	return created, token, nil
 }
 
 func (c UsersCmd) Update(ctx context.Context, actor users.User, id int, p UserParams) (users.User, error) {
-	if _, err := c.coveredTarget(ctx, actor, id); err != nil {
+	target, err := c.coveredTarget(ctx, actor, id)
+	if err != nil {
 		return users.User{}, err
 	}
+	p.Type = target.Type
 	user, err := c.build(ctx, actor, p)
 	if err != nil {
 		return users.User{}, err
@@ -76,6 +101,24 @@ func (c UsersCmd) Update(ctx context.Context, actor users.User, id int, p UserPa
 	}
 	c.lg.InfoContext(ctx, "updating user", slog.Int("by", actor.ID), slog.Int("user_id", id))
 	return c.users.Update(ctx, user, p.Password)
+}
+
+// RegenerateToken ends the old token at once. Holding a token is being that
+// user, so the actor must cover their role.
+func (c UsersCmd) RegenerateToken(ctx context.Context, actor users.User, id int) (string, error) {
+	target, err := c.coveredTarget(ctx, actor, id)
+	if err != nil {
+		return "", err
+	}
+	if target.Type != users.TypeAPI {
+		return "", apperrors.InvalidInputError("only API users have a token", nil)
+	}
+	token := randomToken()
+	c.lg.InfoContext(ctx, "regenerating token", slog.Int("by", actor.ID), slog.Int("user_id", id))
+	if err := c.users.SetTokenHash(ctx, id, hashToken(token)); err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 // ResetSignInMethods removes TOTP and passkeys and ends the user's sessions.
@@ -97,6 +140,31 @@ func (c UsersCmd) ResetSignInByEmail(ctx context.Context, email string) error {
 		return err
 	}
 	return c.users.ResetSignIn(ctx, user.ID)
+}
+
+// Authenticate returns the API user holding token.
+func (c UsersCmd) Authenticate(ctx context.Context, token string) (users.User, error) {
+	unauthorized := apperrors.UnauthorizedError("invalid token", nil)
+	if token == "" {
+		return users.User{}, unauthorized
+	}
+	user, err := c.users.GetByTokenHash(ctx, hashToken(token))
+	if appErr, ok := err.(*apperrors.AppError); ok && appErr.Type == apperrors.TypeNotFound {
+		return users.User{}, unauthorized
+	}
+	if err != nil {
+		return users.User{}, err
+	}
+	if user.Type != users.TypeAPI || user.Status != users.StatusEnabled {
+		return users.User{}, unauthorized
+	}
+	return user, nil
+}
+
+// hashToken needs no salt or stretching: the token is 32 random bytes.
+func hashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
 }
 
 func (c UsersCmd) Delete(ctx context.Context, actor users.User, id int) error {
@@ -153,8 +221,12 @@ func (c UsersCmd) build(ctx context.Context, actor users.User, p UserParams) (us
 	if err != nil {
 		return users.User{}, err
 	}
-	email, err := validEmail(p.Email)
-	if err != nil {
+	var email string
+	if p.Type == users.TypeAPI {
+		if p.Password != nil {
+			return users.User{}, apperrors.InvalidInputError("API users have no password", nil)
+		}
+	} else if email, err = validEmail(p.Email); err != nil {
 		return users.User{}, err
 	}
 	if p.Status != users.StatusEnabled && p.Status != users.StatusDisabled {
@@ -180,5 +252,5 @@ func (c UsersCmd) build(ctx context.Context, actor users.User, p UserParams) (us
 		return users.User{}, apperrors.ForbiddenError("you cannot assign a role with permissions you do not have", nil)
 	}
 
-	return users.User{Name: name, Email: email, Status: p.Status, Role: role}, nil
+	return users.User{Type: p.Type, Name: name, Email: email, Status: p.Status, Role: role}, nil
 }

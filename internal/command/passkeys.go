@@ -156,7 +156,7 @@ func (c PasskeyCmd) FinishLogin(ctx context.Context, token string, response []by
 		if err != nil {
 			return signin.PasskeyUser{}, err
 		}
-		if found.Status != users.StatusEnabled {
+		if found.Status != users.StatusEnabled || found.Type != users.TypeUser {
 			return signin.PasskeyUser{}, errors.New("user may not sign in")
 		}
 		user = found

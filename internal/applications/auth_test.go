@@ -228,7 +228,7 @@ func permissionFor(method, route string) string {
 		return "super admin only"
 	case route == "/api/settings/oidc":
 		return "settings:get"
-	case strings.HasSuffix(route, "/sign-in-methods"):
+	case strings.HasSuffix(route, "{userId}/token"), strings.HasSuffix(route, "/sign-in-methods"):
 		return "users:manage"
 	case strings.Contains(route, "/notifications"):
 		return pick("notifications")

@@ -2038,7 +2038,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/CreatedUser'
         '400':
           description: The server could not understand the request due to invalid syntax.
           content:
@@ -2348,6 +2348,58 @@ paths:
       responses:
         '204':
           description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/users/{userId}/token:
+    post:
+      operationId: regenerateUserToken
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIToken'
         '400':
           description: The server could not understand the request due to invalid syntax.
           content:
@@ -3451,6 +3503,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    APIToken:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
     ActiveIncident:
       type: object
       required:
@@ -3581,17 +3640,23 @@ components:
       type: object
       required:
         - name
-        - email
         - role_id
         - status
       properties:
+        type:
+          type: string
+          enum:
+            - user
+            - api
+          description: Defaults to user
         name:
           type: string
         email:
           type: string
+          description: Required unless type is api
         password:
           type: string
-          description: Required unless SSO is enabled
+          description: Required unless type is api or SSO is enabled
         role_id:
           type: integer
         status:
@@ -3611,6 +3676,53 @@ components:
         description:
           type: string
           description: Description of the view
+    CreatedUser:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - status
+        - role
+        - totp_enabled
+        - passkey_count
+        - created_at
+        - has_password
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          description: Absent for API users
+        type:
+          type: string
+          enum:
+            - user
+            - api
+        status:
+          type: string
+          enum:
+            - enabled
+            - disabled
+        role:
+          $ref: '#/components/schemas/RoleRef'
+        totp_enabled:
+          type: boolean
+        passkey_count:
+          type: integer
+        loggedin_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        has_password:
+          type: boolean
+        token:
+          type: string
+          description: Only for API users, and only in this response
     CurrentPasswordRequest:
       type: object
       required:
@@ -4316,7 +4428,6 @@ components:
       type: object
       required:
         - name
-        - email
         - role_id
         - status
       properties:
@@ -4324,6 +4435,7 @@ components:
           type: string
         email:
           type: string
+          description: Required for users, ignored for API users
         role_id:
           type: integer
         status:
@@ -4339,7 +4451,7 @@ components:
       required:
         - id
         - name
-        - email
+        - type
         - status
         - role
         - totp_enabled
@@ -4353,6 +4465,12 @@ components:
           type: string
         email:
           type: string
+          description: Absent for API users
+        type:
+          type: string
+          enum:
+            - user
+            - api
         status:
           type: string
           enum:
