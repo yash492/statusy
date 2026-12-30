@@ -40,6 +40,7 @@
 	let viewingSessions = $state<User>();
 	let disabling = $state<User>();
 	let deleting = $state<User>();
+	let resetting = $state<User>();
 
 	function isLastSuperAdmin(user: User): boolean {
 		const enabled = (users.data ?? []).filter(
@@ -62,6 +63,12 @@
 			status
 		});
 		toast.success(status === 'enabled' ? 'User enabled.' : 'User disabled.');
+		void users.reload();
+	}
+
+	async function resetSignIn(user: User) {
+		await api.resetSignIn(user.id);
+		toast.success('Two-factor removed.');
 		void users.reload();
 	}
 
@@ -127,6 +134,11 @@
 								{#if isSelf}<Badge variant="secondary" class="ml-2">You</Badge>{/if}
 							</p>
 							<p class="text-muted-foreground">{user.email}</p>
+							{#if user.totp_enabled}
+								<div class="mt-1 flex flex-wrap gap-1">
+									{#if user.totp_enabled}<Badge variant="outline">2FA</Badge>{/if}
+								</div>
+							{/if}
 							<div class="mt-1 flex flex-wrap items-center gap-2 md:hidden">
 								<span>{user.role.name}</span>
 								{@render statusBadge(user)}
@@ -173,7 +185,7 @@
 											{isSelf || uncovered ? 'Edit' : 'Edit or set password'}
 										</DropdownMenu.Item>
 										{#if isSelf}
-											<!-- Your own password and sessions. -->
+											<!-- Your own password, sign-in methods and sessions. -->
 											<DropdownMenu.Item>
 												{#snippet child({ props })}
 													<a href={resolve('/profile')} {...props}>Manage on your profile</a>
@@ -183,6 +195,14 @@
 											<DropdownMenu.Item onSelect={() => (viewingSessions = user)}>
 												Sessions
 											</DropdownMenu.Item>
+											{#if user.totp_enabled}
+												<DropdownMenu.Item
+													disabled={locked || uncovered}
+													onSelect={() => (resetting = user)}
+												>
+													Reset sign-in methods
+												</DropdownMenu.Item>
+											{/if}
 										{/if}
 										{#if user.status === 'enabled'}
 											<DropdownMenu.Item
@@ -259,5 +279,16 @@
 		action="Delete"
 		onconfirm={() => remove(user)}
 		onclose={() => (deleting = undefined)}
+	/>
+{/if}
+
+{#if resetting}
+	{@const user = resetting}
+	<ConfirmDialog
+		title="Reset sign-in methods for {user.name}?"
+		description="Removes their two-factor, and signs them out."
+		action="Reset"
+		onconfirm={() => resetSignIn(user)}
+		onclose={() => (resetting = undefined)}
 	/>
 {/if}

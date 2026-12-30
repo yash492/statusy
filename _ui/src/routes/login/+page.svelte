@@ -20,6 +20,8 @@
 
 	let email = $state('');
 	let password = $state('');
+	let code = $state('');
+	let step = $state<'password' | 'code'>('password');
 	let busy = $state(false);
 	let error = $state(
 		page.url.searchParams.get('error') === 'sso'
@@ -54,9 +56,27 @@
 		event.preventDefault();
 		void attempt(async () => {
 			try {
-				await signedIn(await api.login({ email: email.trim(), password }));
+				const result = await api.login({ email: email.trim(), password });
+				if ('two_factor_required' in result) {
+					password = code = '';
+					step = 'code';
+				} else {
+					await signedIn(result);
+				}
 			} catch (e) {
 				if (!(e instanceof ApiError && e.status === 429)) password = '';
+				throw e;
+			}
+		});
+	}
+
+	function submitCode(event: SubmitEvent) {
+		event.preventDefault();
+		void attempt(async () => {
+			try {
+				await signedIn(await api.loginCode(code.replace(/\s/g, '')));
+			} catch (e) {
+				code = '';
 				throw e;
 			}
 		});
@@ -66,13 +86,46 @@
 <svelte:head><title>Sign in · Statusy</title></svelte:head>
 
 <AuthCard
-	title="Sign in"
-	description={withPassword === false
-		? 'Password sign-in is turned off.'
-		: 'Use your Statusy account.'}
+	title={step === 'code' ? 'Enter your code' : 'Sign in'}
+	description={step === 'code'
+		? 'Open your authenticator app and type the 6-digit code for Statusy.'
+		: withPassword === false
+			? 'Password sign-in is turned off.'
+			: 'Use your Statusy account.'}
 >
 	{#if !status.data}
 		<LoadState error={status.error} onretry={status.reload} />
+	{:else if step === 'code'}
+		<form onsubmit={submitCode}>
+			<Field.Group>
+				<FormError message={error} />
+				<Field.Field>
+					<Field.Label for="code">Code</Field.Label>
+					<Input
+						id="code"
+						inputmode="numeric"
+						autocomplete="one-time-code"
+						required
+						autofocus
+						bind:value={code}
+					/>
+					<Field.Description>Lost your device? Ask an admin to reset it.</Field.Description>
+				</Field.Field>
+				<Button type="submit" disabled={busy}>
+					{#if busy}<Spinner />{/if}
+					Verify
+				</Button>
+				<Button
+					variant="ghost"
+					onclick={() => {
+						step = 'password';
+						error = '';
+					}}
+				>
+					Back to sign in
+				</Button>
+			</Field.Group>
+		</form>
 	{:else}
 		<Field.Group>
 			<FormError message={error} />
