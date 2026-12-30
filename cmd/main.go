@@ -57,8 +57,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	serverDeps := applications.NewServerDeps(logger, readDB, writeDB)
-	serverApp := applications.NewServerApplication(serverDeps)
+	serverDeps := applications.NewServerDeps(logger, readDB, writeDB, cfg.Auth)
+	serverApp, err := applications.NewServerApplication(serverDeps)
+	if err != nil {
+		logger.Error("failed to create the server", slog.Any("err", err))
+		os.Exit(1)
+	}
 	scrapperDeps := applications.NewScrapperDeps(logger, readDB, writeDB)
 	scrapperApp := applications.NewScrapperApplication(scrapperDeps)
 

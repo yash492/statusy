@@ -35,6 +35,10 @@ type Handler struct {
 	GetViewNotificationsCmd             command.GetViewNotificationsHandler
 	EditViewNotificationCmd             command.EditViewNotificationHandler
 	DeleteViewNotificationCmd           command.DeleteViewNotificationHandler
+	AccountCmd                          command.AccountCmd
+	UsersCmd                            command.UsersCmd
+	RolesCmd                            command.RolesCmd
+	Sessions                            SessionStore
 }
 
 // (GET /statuspages)
@@ -677,10 +681,11 @@ func (h Handler) EditViewNotification(ctx context.Context, request api.EditViewN
 	}
 
 	result, err := h.EditViewNotificationCmd.Handle(ctx, command.EditViewNotification{
-		ID:     uint(request.NotificationId),
-		Name:   request.Body.Name,
-		Type:   notifications.NotificationType(request.Body.Type),
-		Config: configJSON,
+		ViewPublicID: request.PublicId,
+		ID:           uint(request.NotificationId),
+		Name:         request.Body.Name,
+		Type:         notifications.NotificationType(request.Body.Type),
+		Config:       configJSON,
 	})
 	if err != nil {
 		return nil, err
@@ -703,7 +708,8 @@ func (h Handler) EditViewNotification(ctx context.Context, request api.EditViewN
 // (DELETE /views/{publicId}/notifications/{notificationId})
 func (h Handler) DeleteViewNotification(ctx context.Context, request api.DeleteViewNotificationRequestObject) (api.DeleteViewNotificationResponseObject, error) {
 	err := h.DeleteViewNotificationCmd.Handle(ctx, command.DeleteViewNotification{
-		ID: uint(request.NotificationId),
+		ViewPublicID: request.PublicId,
+		ID:           uint(request.NotificationId),
 	})
 	if err != nil {
 		return nil, err

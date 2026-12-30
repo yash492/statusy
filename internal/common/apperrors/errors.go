@@ -9,6 +9,9 @@ const (
 	TypeInvalidInput ErrorType = "INVALID_INPUT"
 	TypeConflict     ErrorType = "CONFLICT"
 	TypeInternal     ErrorType = "INTERNAL"
+	TypeUnauthorized ErrorType = "UNAUTHORIZED"
+	TypeForbidden    ErrorType = "FORBIDDEN"
+	TypeRateLimited  ErrorType = "RATE_LIMITED"
 )
 
 type AppError struct {
@@ -43,4 +46,16 @@ func ConflictError(msg string, err error) *AppError {
 
 func InternalError(msg string, err error) *AppError {
 	return &AppError{StatusCode: http.StatusInternalServerError, Type: TypeInternal, Message: msg, Err: err}
+}
+
+func UnauthorizedError(msg string, err error) *AppError {
+	return &AppError{StatusCode: http.StatusUnauthorized, Type: TypeUnauthorized, Message: msg, Err: err}
+}
+
+func ForbiddenError(msg string, err error) *AppError {
+	return &AppError{StatusCode: http.StatusForbidden, Type: TypeForbidden, Message: msg, Err: err}
+}
+
+func RateLimitedError(msg string, err error) *AppError {
+	return &AppError{StatusCode: http.StatusTooManyRequests, Type: TypeRateLimited, Message: msg, Err: err}
 }

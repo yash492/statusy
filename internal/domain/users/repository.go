@@ -1,0 +1,33 @@
+package users
+
+import "context"
+
+type Repository interface {
+	Count(ctx context.Context) (int, error)
+	// Setup creates the initial roles and the first user. It fails with a
+	// conflict once any user exists, including for concurrent calls.
+	Setup(ctx context.Context, user User, password string) (User, error)
+	// Authenticate returns the user matching email and password, taking the
+	// same time whether or not the email exists.
+	Authenticate(ctx context.Context, email, password string) (User, bool, error)
+	CheckPassword(ctx context.Context, id int, password string) (bool, error)
+	RecordLogin(ctx context.Context, id int) error
+
+	List(ctx context.Context) ([]User, error)
+	Get(ctx context.Context, id int) (User, error)
+	Create(ctx context.Context, user User, password string) (User, error)
+	// Update ends the user's sessions when a password is given or the user is disabled.
+	Update(ctx context.Context, user User, password *string) (User, error)
+	UpdateName(ctx context.Context, id int, name string) error
+	// SetPassword ends every session of the user except keepSessionID.
+	SetPassword(ctx context.Context, id int, password, keepSessionID string) error
+	Delete(ctx context.Context, id int) error
+}
+
+type SessionRepository interface {
+	// List returns the user's unexpired sessions.
+	List(ctx context.Context, userID int) ([]Session, error)
+	// Delete ends the user's session whose SHA-256 is hash.
+	Delete(ctx context.Context, userID int, hash string) error
+	DeleteAll(ctx context.Context, userID int) error
+}

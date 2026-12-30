@@ -1,0 +1,131 @@
+package httphandler
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/yash492/statusy/internal/common/apperrors"
+	"github.com/yash492/statusy/internal/domain/roles"
+	"github.com/yash492/statusy/internal/domain/users"
+	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
+)
+
+const (
+	public   = "public" // no session needed
+	signedIn = ""       // any signed-in user
+
+	// Bounds the body of the routes anyone can post to.
+	maxPublicBodyBytes = 1 << 16
+)
+
+// SessionStore keeps a browser signed in.
+type SessionStore interface {
+	Create(w http.ResponseWriter, r *http.Request, userID int, method string) error
+	Get(w http.ResponseWriter, r *http.Request) (users.CurrentSession, error)
+	Destroy(w http.ResponseWriter, r *http.Request) error
+}
+
+// routePermissions says what every API route needs. A route missing from it is
+// refused to everyone, and a test fails if the router has one.
+var routePermissions = map[string]string{
+	"GET /api/auth/status":  public,
+	"POST /api/auth/setup":  public,
+	"POST /api/auth/login":  public,
+	"POST /api/auth/logout": signedIn,
+
+	"GET /api/profile":                           signedIn,
+	"PUT /api/profile":                           signedIn,
+	"PUT /api/profile/password":                  signedIn,
+	"GET /api/profile/sessions":                  signedIn,
+	"DELETE /api/profile/sessions/{sessionHash}": signedIn,
+
+	"GET /api/users":                      roles.UsersGet,
+	"GET /api/users/{userId}":             roles.UsersGet,
+	"POST /api/users":                     roles.UsersManage,
+	"PUT /api/users/{userId}":             roles.UsersManage,
+	"DELETE /api/users/{userId}":          roles.UsersManage,
+	"GET /api/users/{userId}/sessions":    roles.UsersManage,
+	"DELETE /api/users/{userId}/sessions": roles.UsersManage,
+
+	"GET /api/roles":             roles.RolesGet,
+	"POST /api/roles":            roles.RolesManage,
+	"PUT /api/roles/{roleId}":    roles.RolesManage,
+	"DELETE /api/roles/{roleId}": roles.RolesManage,
+
+	"GET /api/statuspages":                                        signedIn,
+	"GET /api/statuspages/{statuspageSlug}":                       signedIn,
+	"GET /api/statuspages/{statuspageSlug}/feed.atom":             signedIn,
+	"GET /api/statuspages/{statuspageSlug}/feed.rss":              signedIn,
+	"GET /api/statuspages/{statuspageSlug}/incidents":             signedIn,
+	"GET /api/statuspages/{statuspageSlug}/schedule-maintenances": signedIn,
+	"GET /api/services/{serviceSlug}/components":                  signedIn,
+
+	"GET /api/views":                                    roles.ViewsGet,
+	"POST /api/views":                                   roles.ViewsManage,
+	"POST /api/views/default":                           roles.ViewsGet,
+	"GET /api/views/{publicId}":                         roles.ViewsGet,
+	"PUT /api/views/{publicId}":                         roles.ViewsManage,
+	"DELETE /api/views/{publicId}":                      roles.ViewsManage,
+	"GET /api/views/{publicId}/view-services":           roles.ViewsGet,
+	"GET /api/views/{publicId}/unconfigured-services":   roles.ViewsGet,
+	"POST /api/views/{publicId}/services":               roles.ViewsManage,
+	"GET /api/views/{publicId}/services/{serviceId}":    roles.ViewsGet,
+	"PUT /api/views/{publicId}/services/{serviceId}":    roles.ViewsManage,
+	"DELETE /api/views/{publicId}/services/{serviceId}": roles.ViewsManage,
+
+	"GET /api/views/{publicId}/notifications":                     roles.NotificationsGet,
+	"POST /api/views/{publicId}/notifications":                    roles.NotificationsManage,
+	"PUT /api/views/{publicId}/notifications/{notificationId}":    roles.NotificationsManage,
+	"DELETE /api/views/{publicId}/notifications/{notificationId}": roles.NotificationsManage,
+}
+
+type requestKey struct{}
+
+// request is what the middleware hands to the handlers.
+type request struct {
+	w       http.ResponseWriter
+	r       *http.Request
+	user    users.User // zero on public routes
+	session users.CurrentSession
+}
+
+func current(ctx context.Context) request {
+	req, _ := ctx.Value(requestKey{}).(request)
+	return req
+}
+
+// Auth is the one place requests are authenticated and authorised. It runs on
+// every route of the generated router.
+func (h Handler) Auth(writeError func(http.ResponseWriter, *http.Request, error)) api.MiddlewareFunc {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			permission, listed := routePermissions[r.Method+" "+chi.RouteContext(r.Context()).RoutePattern()]
+			if !listed {
+				writeError(w, r, apperrors.ForbiddenError("forbidden", nil))
+				return
+			}
+
+			req := request{w: w, r: r}
+			if permission == public {
+				r.Body = http.MaxBytesReader(w, r.Body, maxPublicBodyBytes)
+			} else {
+				var err error
+				if req.session, err = h.Sessions.Get(w, r); err != nil {
+					writeError(w, r, err)
+					return
+				}
+				if req.user, err = h.AccountCmd.CurrentUser(r.Context(), req.session.UserID); err != nil {
+					writeError(w, r, err)
+					return
+				}
+				if permission != signedIn && !req.user.Role.Can(permission) {
+					writeError(w, r, apperrors.ForbiddenError("you do not have permission to do this", nil))
+					return
+				}
+			}
+
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), requestKey{}, req)))
+		})
+	}
+}

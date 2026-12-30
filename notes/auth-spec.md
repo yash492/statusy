@@ -140,6 +140,9 @@ Each user has one role. A role is a list of permission strings. Each route names
 - The `Super Admin` role passes every check and cannot be edited or deleted.
 - The last enabled Super Admin cannot be deleted, disabled or demoted. Enforced in SQL.
 - A role in use cannot be deleted.
+- Only a Super Admin can create, change or delete a Super Admin user, or assign that role.
+- Nobody else can grant a permission they do not hold, whether by assigning a role or editing one.
+- You cannot delete or disable yourself.
 - **Existing bug to fix:** editing or deleting a notification uses only the notification ID and ignores the view in the URL. Both must match.
 
 ### Request path
@@ -190,6 +193,7 @@ Route permissions are declared as `security` entries in the API spec, default "s
 - Login by email; listmonk logs in by username.
 - No emailed password reset, because Statusy has no system email settings.
 - One role per user; listmonk also has list roles.
+- The three escalation rules under Authorization, and the `Member` and `Viewer` roles.
 
 ## Known limits carried over from listmonk
 

@@ -16,18 +16,22 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/yash492/statusy"
 	"github.com/yash492/statusy/internal/adapter/pgx/componentgroupsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/componentsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/incidentsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/notificationsdb"
+	"github.com/yash492/statusy/internal/adapter/pgx/rolesdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/scheduledmaintenancesdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/servicesdb"
+	"github.com/yash492/statusy/internal/adapter/pgx/usersdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/viewsdb"
+	"github.com/yash492/statusy/internal/adapter/session"
 	"github.com/yash492/statusy/internal/command"
 	"github.com/yash492/statusy/internal/common/apperrors"
+	"github.com/yash492/statusy/internal/config"
 	"github.com/yash492/statusy/internal/port/httphandler"
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
 )
@@ -36,26 +40,32 @@ type ServerDeps struct {
 	lg      *slog.Logger
 	readDB  *pgxpool.Pool
 	writeDB *pgxpool.Pool
+	auth    config.AuthConfig
 }
 
 func NewServerDeps(
 	lg *slog.Logger,
 	readDB *pgxpool.Pool,
 	writeDB *pgxpool.Pool,
+	auth config.AuthConfig,
 ) ServerDeps {
 	return ServerDeps{
 		lg:      lg,
 		readDB:  readDB,
 		writeDB: writeDB,
+		auth:    auth,
 	}
 }
 
 type ServerApplication struct {
 	HttpHandler httphandler.Handler
+	sessions    *session.Manager
 	lg          *slog.Logger
 }
 
-func NewServerApplication(deps ServerDeps) ServerApplication {
+// NewServerApplication needs a migrated database: the session store prepares its
+// statements here.
+func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 	lg := deps.lg
 	servicesRepo := servicesdb.NewPostgresServiceRepository(
 		lg,
@@ -92,7 +102,17 @@ func NewServerApplication(deps ServerDeps) ServerApplication {
 		deps.readDB,
 		deps.writeDB,
 	)
+	usersRepo := usersdb.NewPostgresUsersRepository(deps.writeDB, deps.auth.SessionDuration)
+	rolesRepo := rolesdb.NewPostgresRolesRepository(deps.readDB, deps.writeDB)
+	sessions, err := session.New(lg, stdlib.OpenDBFromPool(deps.writeDB), deps.auth.SessionDuration, deps.auth.SecureCookies)
+	if err != nil {
+		return ServerApplication{}, fmt.Errorf("failed to set up the session store: %w", err)
+	}
 	handler := httphandler.Handler{
+		AccountCmd:                          command.NewAccountCmd(lg, usersRepo, usersRepo.Sessions()),
+		UsersCmd:                            command.NewUsersCmd(lg, usersRepo, rolesRepo, usersRepo.Sessions()),
+		RolesCmd:                            command.NewRolesCmd(lg, rolesRepo),
+		Sessions:                            sessions,
 		ListStatuspageCmd:                   command.NewListStatuspageCmd(lg, servicesRepo),
 		StatuspageBySlugCmd:                 command.NewStatuspageBySlugCmd(lg, servicesRepo),
 		IncidentByStatuspageCmd:             command.NewIncidentByStatuspageCmd(lg, servicesRepo, incidentsRepo),
@@ -112,75 +132,82 @@ func NewServerApplication(deps ServerDeps) ServerApplication {
 		GetViewCmd:                          command.NewGetViewCmd(lg, viewsRepo),
 		AddViewNotificationCmd:              command.NewAddViewNotificationHandler(lg, notificationsRepo, viewsRepo),
 		GetViewNotificationsCmd:             command.NewGetViewNotificationsHandler(lg, notificationsRepo, viewsRepo),
-		EditViewNotificationCmd:             command.NewEditViewNotificationHandler(lg, notificationsRepo),
-		DeleteViewNotificationCmd:           command.NewDeleteViewNotificationHandler(lg, notificationsRepo),
+		EditViewNotificationCmd:             command.NewEditViewNotificationHandler(lg, notificationsRepo, viewsRepo),
+		DeleteViewNotificationCmd:           command.NewDeleteViewNotificationHandler(lg, notificationsRepo, viewsRepo),
 	}
 	return ServerApplication{
 		HttpHandler: handler,
+		sessions:    sessions,
 		lg:          lg,
-	}
+	}, nil
 }
 
-func (s ServerApplication) Start(ctx context.Context, addr string) error {
-	options := api.StrictHTTPServerOptions{
-		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			_ = json.NewEncoder(w).Encode(api.ErrorResponse{
-				Code:    string(apperrors.TypeInvalidInput),
-				Message: err.Error(),
-			})
-		},
-		ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-			if appErr, isError := errors.AsType[*apperrors.AppError](err); isError {
-				s.lg.ErrorContext(r.Context(), "request failed",
-					slog.String("type", string(appErr.Type)),
-					slog.Any("err", err),
-				)
+// Router serves the API and the built UI.
+func (s ServerApplication) Router() http.Handler {
+	writeError := func(w http.ResponseWriter, r *http.Request, err error) {
+		if appErr, isError := errors.AsType[*apperrors.AppError](err); isError {
+			s.lg.ErrorContext(r.Context(), "request failed",
+				slog.String("type", string(appErr.Type)),
+				slog.Any("err", err),
+			)
 
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(appErr.StatusCode)
-				_ = json.NewEncoder(w).Encode(api.ErrorResponse{
-					Code:    string(appErr.Type),
-					Message: appErr.Message,
-				})
-				return
-			}
-
-			// Unhandled error — safe 500
-			s.lg.ErrorContext(r.Context(), "unhandled error", slog.Any("err", err))
 			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusInternalServerError)
+			w.WriteHeader(appErr.StatusCode)
 			_ = json.NewEncoder(w).Encode(api.ErrorResponse{
-				Code:    string(apperrors.TypeInternal),
-				Message: "internal server error",
+				Code:    string(appErr.Type),
+				Message: appErr.Message,
 			})
-		},
+			return
+		}
+
+		// Unhandled error — safe 500
+		s.lg.ErrorContext(r.Context(), "unhandled error", slog.Any("err", err))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		_ = json.NewEncoder(w).Encode(api.ErrorResponse{
+			Code:    string(apperrors.TypeInternal),
+			Message: "internal server error",
+		})
 	}
-	serverInterface := api.NewStrictHandlerWithOptions(s.HttpHandler, nil, options)
+	badRequest := func(w http.ResponseWriter, r *http.Request, err error) {
+		writeError(w, r, apperrors.InvalidInputError(err.Error(), nil))
+	}
+	serverInterface := api.NewStrictHandlerWithOptions(s.HttpHandler, nil, api.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  badRequest,
+		ResponseErrorHandlerFunc: writeError,
+	})
 
 	r := chi.NewRouter()
 	r.Use(
 		middleware.RequestID,
 		middleware.RequestLogger(&CustomLogFormatter{Logger: s.lg}),
 		middleware.CleanPath,
-		cors.Handler(cors.Options{
-			AllowedOrigins:   []string{"http://*"},
-			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
-			AllowCredentials: false,
-			MaxAge:           300,
-		}),
 		middleware.Recoverer,
 	)
 
-	handler := api.HandlerFromMux(serverInterface, r)
+	api.HandlerWithOptions(serverInterface, api.ChiServerOptions{
+		BaseRouter:       r,
+		Middlewares:      []api.MiddlewareFunc{s.HttpHandler.Auth(writeError)},
+		ErrorHandlerFunc: badRequest,
+	})
+
+	// Without these, unknown API paths would fall through to the UI.
+	apiNotFound := func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, r, apperrors.NotFoundError("not found", nil))
+	}
+	r.HandleFunc("/api", apiNotFound)
+	r.HandleFunc("/api/*", apiNotFound)
 
 	r.Get("/*", serveStatic(statusy.FrontendFs, "_ui/build"))
+	return r
+}
+
+func (s ServerApplication) Start(ctx context.Context, addr string) error {
+	go s.sessions.Prune(ctx)
 
 	httpServer := &http.Server{
 		Addr:    addr,
-		Handler: handler,
+		Handler: s.Router(),
 	}
 
 	errCh := make(chan error, 1)

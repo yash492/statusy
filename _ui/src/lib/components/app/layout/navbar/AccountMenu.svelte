@@ -1,0 +1,71 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import Shield from '@lucide/svelte/icons/shield';
+	import User from '@lucide/svelte/icons/user';
+	import Users from '@lucide/svelte/icons/users';
+	import { toast } from 'svelte-sonner';
+	import { errorMessage } from '#lib/api.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { can, session, signOut } from '#lib/session.svelte.js';
+
+	const links = $derived(
+		[
+			{ href: resolve('/profile'), label: 'Profile', icon: User, show: true, desktopOnly: false },
+			{
+				href: resolve('/users'),
+				label: 'Users',
+				icon: Users,
+				show: can('users:get'),
+				desktopOnly: true
+			},
+			{
+				href: resolve('/roles'),
+				label: 'Roles',
+				icon: Shield,
+				show: can('roles:get'),
+				desktopOnly: true
+			}
+		].filter((link) => link.show)
+	);
+</script>
+
+<DropdownMenu.Root>
+	<DropdownMenu.Trigger>
+		{#snippet child({ props })}
+			<Button variant="ghost" aria-label="Account menu" {...props}>
+				<User class="sm:hidden" />
+				<span class="hidden max-w-40 truncate sm:inline">{session.me?.name}</span>
+				<ChevronDown class="hidden sm:block" />
+			</Button>
+		{/snippet}
+	</DropdownMenu.Trigger>
+	<DropdownMenu.Content align="end" class="w-56">
+		<DropdownMenu.Group>
+			<DropdownMenu.Label>
+				<p class="truncate text-sm text-foreground">{session.me?.name}</p>
+				<p class="truncate">{session.me?.role.name}</p>
+			</DropdownMenu.Label>
+		</DropdownMenu.Group>
+		<DropdownMenu.Separator />
+		<DropdownMenu.Group>
+			{#each links as link (link.href)}
+				<DropdownMenu.Item class={link.desktopOnly ? 'hidden sm:flex' : ''}>
+					{#snippet child({ props })}
+						<a href={link.href} {...props}>
+							<link.icon />
+							{link.label}
+						</a>
+					{/snippet}
+				</DropdownMenu.Item>
+			{/each}
+		</DropdownMenu.Group>
+		<DropdownMenu.Separator />
+		<DropdownMenu.Item onSelect={() => signOut().catch((e) => toast.error(errorMessage(e)))}>
+			<LogOut />
+			Sign out
+		</DropdownMenu.Item>
+	</DropdownMenu.Content>
+</DropdownMenu.Root>

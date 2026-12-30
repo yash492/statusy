@@ -1,0 +1,207 @@
+import "@typespec/http";
+
+using Http;
+
+namespace Statuspage;
+
+model RoleRef {
+  id: integer;
+  name: string;
+}
+
+@doc("The signed-in user")
+model Me {
+  id: integer;
+  name: string;
+  email: string;
+  role: RoleRef;
+
+  @doc("Every permission the user holds")
+  permissions: string[];
+
+  has_password: boolean;
+}
+
+model User {
+  id: integer;
+  name: string;
+  email: string;
+  status: "enabled" | "disabled";
+  role: RoleRef;
+  loggedin_at?: utcDateTime;
+  created_at: utcDateTime;
+  has_password: boolean;
+}
+
+model Session {
+  @doc("SHA-256 of the session ID")
+  id: string;
+
+  ip: string;
+  os: string;
+  browser: string;
+  method: string;
+  created_at: utcDateTime;
+  last_active?: utcDateTime;
+  is_current: boolean;
+}
+
+model Role {
+  id: integer;
+  name: string;
+  permissions: string[];
+  is_super_admin: boolean;
+  user_count: integer;
+}
+
+model UserList {
+  users: User[];
+}
+
+model SessionList {
+  sessions: Session[];
+}
+
+model RoleList {
+  roles: Role[];
+}
+
+model AuthStatus {
+  setup_required: boolean;
+}
+
+model SetupRequest {
+  name: string;
+  email: string;
+  password: string;
+}
+
+model LoginRequest {
+  email: string;
+  password: string;
+}
+
+model UpdateProfileRequest {
+  name: string;
+}
+
+model ChangePasswordRequest {
+  current_password: string;
+  new_password: string;
+}
+
+model CreateUserRequest {
+  name: string;
+  email: string;
+  password: string;
+  role_id: integer;
+  status: "enabled" | "disabled";
+}
+
+model UpdateUserRequest {
+  name: string;
+  email: string;
+  role_id: integer;
+  status: "enabled" | "disabled";
+
+  @doc("Set to reset the password, which ends the user's sessions")
+  password?: string;
+}
+
+model RoleRequest {
+  name: string;
+  permissions: string[];
+}
+
+// Which routes are public and what permission each needs is declared in
+// internal/port/httphandler/auth.go: OpenAPI cannot carry permission names on a
+// cookie scheme.
+
+@doc("Whether first-run setup is needed")
+@get
+@route("/auth/status")
+op getAuthStatus(): AuthStatus | StandardErrors;
+
+@doc("Create the first user and sign in")
+@post
+@route("/auth/setup")
+op setup(@body body: SetupRequest): Me | StandardErrors;
+
+@doc("Sign in with email and password")
+@post
+@route("/auth/login")
+op login(@body body: LoginRequest): Me | StandardErrors | TooManyRequestsResponse;
+
+@doc("Sign out")
+@post
+@route("/auth/logout")
+op logout(): void | StandardErrors;
+
+@doc("Get your own profile")
+@get
+@route("/profile")
+op getProfile(): Me | StandardErrors;
+
+@doc("Edit your own profile")
+@put
+@route("/profile")
+op updateProfile(@body body: UpdateProfileRequest): Me | StandardErrors;
+
+@doc("Change your password, ending your other sessions")
+@put
+@route("/profile/password")
+op changePassword(@body body: ChangePasswordRequest): void | StandardErrors | TooManyRequestsResponse;
+
+@doc("List your sessions")
+@get
+@route("/profile/sessions")
+op listProfileSessions(): SessionList | StandardErrors;
+
+@doc("End one of your sessions")
+@delete
+@route("/profile/sessions/{sessionHash}")
+op deleteProfileSession(@path sessionHash: string): void | StandardErrors;
+
+@get
+@route("/users")
+op listUsers(): UserList | StandardErrors;
+
+@post
+@route("/users")
+op createUser(@body body: CreateUserRequest): User | StandardErrors;
+
+@get
+@route("/users/{userId}")
+op getUser(@path userId: integer): User | StandardErrors;
+
+@put
+@route("/users/{userId}")
+op updateUser(@path userId: integer, @body body: UpdateUserRequest): User | StandardErrors;
+
+@delete
+@route("/users/{userId}")
+op deleteUser(@path userId: integer): void | StandardErrors;
+
+@get
+@route("/users/{userId}/sessions")
+op listUserSessions(@path userId: integer): SessionList | StandardErrors;
+
+@delete
+@route("/users/{userId}/sessions")
+op deleteUserSessions(@path userId: integer): void | StandardErrors;
+
+@get
+@route("/roles")
+op listRoles(): RoleList | StandardErrors;
+
+@post
+@route("/roles")
+op createRole(@body body: RoleRequest): Role | StandardErrors;
+
+@put
+@route("/roles/{roleId}")
+op updateRole(@path roleId: integer, @body body: RoleRequest): Role | StandardErrors;
+
+@delete
+@route("/roles/{roleId}")
+op deleteRole(@path roleId: integer): void | StandardErrors;

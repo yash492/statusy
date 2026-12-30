@@ -1,0 +1,155 @@
+export type Permission =
+	| 'views:get'
+	| 'views:manage'
+	| 'notifications:get'
+	| 'notifications:manage'
+	| 'users:get'
+	| 'users:manage'
+	| 'roles:get'
+	| 'roles:manage';
+
+export type RoleRef = { id: number; name: string };
+
+export type Me = {
+	id: number;
+	name: string;
+	email: string;
+	role: RoleRef;
+	permissions: Permission[];
+	has_password: boolean;
+};
+
+export type UserStatus = 'enabled' | 'disabled';
+
+export type User = {
+	id: number;
+	name: string;
+	email: string;
+	status: UserStatus;
+	role: RoleRef;
+	loggedin_at?: string;
+	created_at: string;
+	has_password: boolean;
+};
+
+export type UserInput = {
+	name: string;
+	email: string;
+	role_id: number;
+	status: UserStatus;
+	password?: string;
+};
+
+export type Session = {
+	id: string;
+	ip: string;
+	os: string;
+	browser: string;
+	method: string;
+	created_at: string;
+	last_active?: string;
+	is_current: boolean;
+};
+
+export type Role = {
+	id: number;
+	name: string;
+	permissions: Permission[];
+	is_super_admin: boolean;
+	user_count: number;
+};
+
+export class ApiError extends Error {
+	constructor(
+		readonly status: number,
+		readonly code: string,
+		message: string
+	) {
+		super(message);
+	}
+}
+
+type Handlers = { unauthorized: () => void; forbidden: () => void };
+
+let handlers: Handlers = { unauthorized: () => {}, forbidden: () => {} };
+
+export function setApiHandlers(next: Handlers) {
+	handlers = next;
+}
+
+type Options = {
+	body?: unknown;
+	/** The caller deals with a 401 itself instead of being sent to the login page. */
+	allow401?: boolean;
+};
+
+const fallbackMessages: Record<number, string> = {
+	401: 'You are signed out.',
+	403: "You don't have permission to do that.",
+	429: 'Too many attempts. Wait a minute and try again.'
+};
+
+async function request<T>(method: string, path: string, options: Options = {}): Promise<T> {
+	let res: Response;
+	try {
+		res = await fetch(`/api${path}`, {
+			method,
+			credentials: 'same-origin',
+			headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+			body: options.body === undefined ? undefined : JSON.stringify(options.body)
+		});
+	} catch {
+		throw new ApiError(0, 'NETWORK', 'Could not reach the server. Check your connection.');
+	}
+
+	if (!res.ok) {
+		const data = await res.json().catch(() => null);
+		const error = new ApiError(
+			res.status,
+			data?.code ?? 'INTERNAL',
+			data?.message || fallbackMessages[res.status] || `Request failed (${res.status}).`
+		);
+		if (res.status === 401 && !options.allow401) handlers.unauthorized();
+		if (res.status === 403) handlers.forbidden();
+		throw error;
+	}
+
+	if (res.status === 204) return undefined as T;
+	return (await res.json()) as T;
+}
+
+export const api = {
+	authStatus: () => request<{ setup_required: boolean }>('GET', '/auth/status', { allow401: true }),
+	setup: (body: { name: string; email: string; password: string }) =>
+		request<Me>('POST', '/auth/setup', { body, allow401: true }),
+	login: (body: { email: string; password: string }) =>
+		request<Me>('POST', '/auth/login', { body, allow401: true }),
+	logout: () => request<void>('POST', '/auth/logout', { allow401: true }),
+
+	profile: () => request<Me>('GET', '/profile', { allow401: true }),
+	updateProfile: (name: string) => request<Me>('PUT', '/profile', { body: { name } }),
+	// A 401 here may mean "wrong current password", so the caller checks the session itself.
+	changePassword: (body: { current_password: string; new_password: string }) =>
+		request<void>('PUT', '/profile/password', { body, allow401: true }),
+	mySessions: () => request<{ sessions: Session[] }>('GET', '/profile/sessions'),
+	endMySession: (id: string) =>
+		request<void>('DELETE', `/profile/sessions/${encodeURIComponent(id)}`),
+
+	users: () => request<{ users: User[] }>('GET', '/users'),
+	createUser: (body: UserInput) => request<User>('POST', '/users', { body }),
+	updateUser: (id: number, body: UserInput) => request<User>('PUT', `/users/${id}`, { body }),
+	deleteUser: (id: number) => request<void>('DELETE', `/users/${id}`),
+	userSessions: (id: number) => request<{ sessions: Session[] }>('GET', `/users/${id}/sessions`),
+	endUserSessions: (id: number) => request<void>('DELETE', `/users/${id}/sessions`),
+
+	roles: () => request<{ roles: Role[] }>('GET', '/roles'),
+	createRole: (body: { name: string; permissions: Permission[] }) =>
+		request<Role>('POST', '/roles', { body }),
+	updateRole: (id: number, body: { name: string; permissions: Permission[] }) =>
+		request<Role>('PUT', `/roles/${id}`, { body }),
+	deleteRole: (id: number) => request<void>('DELETE', `/roles/${id}`)
+};
+
+export function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : 'Something went wrong.';
+}

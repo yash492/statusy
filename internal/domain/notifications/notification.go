@@ -93,7 +93,7 @@ type MaintenanceNotificationDetails struct {
 type NotificationsRepository interface {
 	Save(ctx context.Context, vn ViewNotification) (ViewNotification, error)
 	GetByViewID(ctx context.Context, viewID uint, search string, limit int, offset int) ([]ViewNotification, int64, error)
-	Delete(ctx context.Context, id uint) error
+	Delete(ctx context.Context, viewID, id uint) error
 	Update(ctx context.Context, vn ViewNotification) (ViewNotification, error)
 
 	GetDelivery(ctx context.Context, channelID uint, alertType AlertType, alertID uint) (NotificationDelivery, error)
