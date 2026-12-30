@@ -151,8 +151,15 @@ func TestViewScreens(t *testing.T) {
 	require.Len(t, components, 1)
 	assert.Equal(t, "Core", components[0]["group_name"])
 
+	m := admin.expect(200, "GET", fmt.Sprintf("/api/scheduled-maintenances/%d", later), nil).json(t)
+	assert.Equal(t, "scheduled", m["status"])
+	assert.Equal(t, "https://x/m", m["scheduled_maintenance_url"])
+	assert.Equal(t, []any{}, m["components"])
+	assert.NotContains(t, m, "resolved_at")
+
 	for _, id := range []string{"999999", "99999999999", "-1"} {
 		admin.expect(404, "GET", "/api/incidents/"+id, nil)
+		admin.expect(404, "GET", "/api/scheduled-maintenances/"+id, nil)
 		admin.expect(404, "GET", "/api/views/v1/services/"+id+"/status", nil)
 	}
 }

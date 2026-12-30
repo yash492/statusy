@@ -51,6 +51,11 @@ Add `resolved_at?: string` to each incident (time of the resolving update; absen
   components: [{id, name, group_name?}] }
 ```
 
+## 6. New: `GET /api/scheduled-maintenances/{maintenanceId}` (any signed-in user)
+
+Same shape as (5), with `scheduled_maintenance_url` instead of `incident_url`, plus `starts_at`,
+`ends_at`, and no `resolved_at`.
+
 ## How to read the values (differences and choices)
 - **Resolved** follows the existing list query (`is_resolved`), so `postmortem` counts as resolved.
   `resolved_at` is the first resolving update after the last non-resolving one; a later postmortem does

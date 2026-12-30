@@ -62,6 +62,7 @@ var routePermissions = map[string]string{
 	"GET /api/statuspages/{statuspageSlug}/schedule-maintenances": signedIn,
 	"GET /api/services/{serviceSlug}/components":                  signedIn,
 	"GET /api/incidents/{incidentId}":                             signedIn,
+	"GET /api/scheduled-maintenances/{maintenanceId}":             signedIn,
 
 	"GET /api/views":                                        roles.ViewsGet,
 	"POST /api/views":                                       roles.ViewsManage,

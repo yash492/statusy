@@ -138,6 +138,23 @@ model IncidentDetail {
   components: AffectedComponent[];
 }
 
+model ScheduledMaintenanceDetail {
+  id: integer;
+  title: string;
+  status: string;
+  impact?: string;
+  scheduled_maintenance_url: string;
+  provider_created_at: utcDateTime;
+  starts_at: utcDateTime;
+  ends_at: utcDateTime;
+  service: ServiceRef;
+
+  @doc("Newest first")
+  updates: TimelineUpdate[];
+
+  components: AffectedComponent[];
+}
+
 @doc("Get one incident with its timeline")
 @get
 @route("/incidents/{incidentId}")
@@ -145,3 +162,11 @@ op getIncident(
   @path
   incidentId: integer,
 ): IncidentDetail | StandardErrors;
+
+@doc("Get one scheduled maintenance with its timeline")
+@get
+@route("/scheduled-maintenances/{maintenanceId}")
+op getScheduledMaintenance(
+  @path
+  maintenanceId: integer,
+): ScheduledMaintenanceDetail | StandardErrors;
