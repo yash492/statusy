@@ -50,12 +50,16 @@ export type OidcSettings = {
 /** A blank secret keeps the current one. */
 export type OidcSettingsInput = Omit<OidcSettings, 'client_secret_set'> & { client_secret: string };
 
+export type UserType = 'user' | 'api';
+
 export type UserStatus = 'enabled' | 'disabled';
 
 export type User = {
 	id: number;
 	name: string;
-	email: string;
+	/** API users have none. */
+	email?: string;
+	type: UserType;
 	status: UserStatus;
 	role: RoleRef;
 	loggedin_at?: string;
@@ -67,7 +71,7 @@ export type User = {
 
 export type UserInput = {
 	name: string;
-	email: string;
+	email?: string;
 	role_id: number;
 	status: UserStatus;
 	password?: string;
@@ -332,7 +336,9 @@ export const api = {
 		request<OidcSettings>('PUT', '/settings/oidc', { body }),
 
 	users: () => request<{ users: User[] }>('GET', '/users'),
-	createUser: (body: UserInput) => request<User>('POST', '/users', { body }),
+	createUser: (body: UserInput & { type: UserType }) =>
+		request<User & { token?: string }>('POST', '/users', { body }),
+	regenerateToken: (id: number) => request<{ token: string }>('POST', `/users/${id}/token`),
 	resetSignIn: (id: number) => request<void>('DELETE', `/users/${id}/sign-in-methods`),
 	updateUser: (id: number, body: UserInput) => request<User>('PUT', `/users/${id}`, { body }),
 	deleteUser: (id: number) => request<void>('DELETE', `/users/${id}`),

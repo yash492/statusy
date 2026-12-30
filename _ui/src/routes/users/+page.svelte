@@ -7,6 +7,7 @@
 	import LoadState from '#lib/components/app/shared/LoadState.svelte';
 	import NoAccess from '#lib/components/app/shared/NoAccess.svelte';
 	import Page from '#lib/components/app/shared/Page.svelte';
+	import TokenDialog from '#lib/components/app/users/TokenDialog.svelte';
 	import UserDialog from '#lib/components/app/users/UserDialog.svelte';
 	import UserSessionsDialog from '#lib/components/app/users/UserSessionsDialog.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -40,11 +41,13 @@
 	let viewingSessions = $state<User>();
 	let disabling = $state<User>();
 	let deleting = $state<User>();
+	let regenerating = $state<User>();
 	let resetting = $state<User>();
+	let token = $state<{ name: string; value: string }>();
 
 	function isLastSuperAdmin(user: User): boolean {
 		const enabled = (users.data ?? []).filter(
-			(u) => isSuperAdminRole(u.role.id) && u.status === 'enabled'
+			(u) => u.type !== 'api' && isSuperAdminRole(u.role.id) && u.status === 'enabled'
 		);
 		return enabled.length === 1 && enabled[0].id === user.id;
 	}
@@ -64,6 +67,11 @@
 		});
 		toast.success(status === 'enabled' ? 'User enabled.' : 'User disabled.');
 		void users.reload();
+	}
+
+	async function regenerate(user: User) {
+		const { token: value } = await api.regenerateToken(user.id);
+		token = { name: user.name, value };
 	}
 
 	async function resetSignIn(user: User) {
@@ -133,7 +141,7 @@
 								{user.name}
 								{#if isSelf}<Badge variant="secondary" class="ml-2">You</Badge>{/if}
 							</p>
-							<p class="text-muted-foreground">{user.email}</p>
+							<p class="text-muted-foreground">{user.email ?? 'API user'}</p>
 							{#if user.totp_enabled || user.passkey_count}
 								<div class="mt-1 flex flex-wrap gap-1">
 									{#if user.totp_enabled}<Badge variant="outline">2FA</Badge>{/if}
@@ -187,9 +195,16 @@
 											</DropdownMenu.Group>
 										{/if}
 										<DropdownMenu.Item disabled={locked} onSelect={() => (editing = user)}>
-											{isSelf || uncovered ? 'Edit' : 'Edit or set password'}
+											{isSelf || uncovered || user.type === 'api' ? 'Edit' : 'Edit or set password'}
 										</DropdownMenu.Item>
-										{#if isSelf}
+										{#if user.type === 'api'}
+											<DropdownMenu.Item
+												disabled={locked || uncovered}
+												onSelect={() => (regenerating = user)}
+											>
+												Regenerate token
+											</DropdownMenu.Item>
+										{:else if isSelf}
 											<!-- Your own password, sign-in methods and sessions. -->
 											<DropdownMenu.Item>
 												{#snippet child({ props })}
@@ -252,6 +267,7 @@
 		lastSuperAdmin={!!user && isLastSuperAdmin(user)}
 		ssoEnabled={status.data?.oidc.enabled}
 		passwordsOff={status.data?.password_login_enabled === false}
+		ontoken={(name, value) => (token = { name, value })}
 		onsaved={users.reload}
 		onclose={() => (editing = undefined)}
 	/>
@@ -284,6 +300,21 @@
 		action="Delete"
 		onconfirm={() => remove(user)}
 		onclose={() => (deleting = undefined)}
+	/>
+{/if}
+
+{#if token}
+	<TokenDialog name={token.name} token={token.value} onclose={() => (token = undefined)} />
+{/if}
+
+{#if regenerating}
+	{@const user = regenerating}
+	<ConfirmDialog
+		title="Regenerate the token for {user.name}?"
+		description="The current token stops working at once."
+		action="Regenerate"
+		onconfirm={() => regenerate(user)}
+		onclose={() => (regenerating = undefined)}
 	/>
 {/if}
 
