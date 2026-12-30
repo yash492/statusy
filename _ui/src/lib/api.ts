@@ -59,6 +59,9 @@ export type Role = {
 	user_count: number;
 };
 
+export type View = { name: string; public_id: string; description: string; is_default: boolean };
+export type ViewInput = { name: string; description: string };
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -88,6 +91,8 @@ const fallbackMessages: Record<number, string> = {
 	403: "You don't have permission to do that.",
 	429: 'Too many attempts. Wait a minute and try again.'
 };
+
+const view = (id: string) => `/views/${encodeURIComponent(id)}`;
 
 async function request<T>(method: string, path: string, options: Options = {}): Promise<T> {
 	let res: Response;
@@ -147,7 +152,14 @@ export const api = {
 		request<Role>('POST', '/roles', { body }),
 	updateRole: (id: number, body: { name: string; permissions: Permission[] }) =>
 		request<Role>('PUT', `/roles/${id}`, { body }),
-	deleteRole: (id: number) => request<void>('DELETE', `/roles/${id}`)
+	deleteRole: (id: number) => request<void>('DELETE', `/roles/${id}`),
+
+	views: () => request<{ views: View[] }>('GET', '/views'),
+	defaultView: () => request<View>('POST', '/views/default'),
+	createView: (body: ViewInput) => request<View>('POST', '/views', { body }),
+	updateView: (id: string, body: ViewInput & { is_default: boolean }) =>
+		request<View>('PUT', view(id), { body }),
+	deleteView: (id: string) => request<void>('DELETE', view(id))
 };
 
 export function errorMessage(error: unknown): string {
