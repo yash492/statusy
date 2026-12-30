@@ -16,7 +16,10 @@
 	const viewId = page.params.viewId!;
 	const serviceId = Number(page.params.serviceId);
 	const view = $derived(views.data!.find((v) => v.public_id === viewId)!);
-	const viewHref = resolve('/views/[viewId]', { viewId });
+	const serviceHref = resolve('/views/[viewId]/services/[serviceId]', {
+		viewId,
+		serviceId: String(serviceId)
+	});
 
 	const data = resource(async () => {
 		const [config, status] = await Promise.all([
@@ -34,7 +37,7 @@
 	async function save(config: ViewServiceConfig) {
 		await api.updateViewService(viewId, serviceId, config);
 		toast.success('Service saved.');
-		await goto(viewHref);
+		await goto(serviceHref);
 	}
 </script>
 
@@ -47,8 +50,8 @@
 {:else}
 	<Crumbs
 		items={[
-			{ label: view.name, href: viewHref },
-			{ label: data.data.service.name },
+			{ label: view.name, href: resolve('/views/[viewId]', { viewId }) },
+			{ label: data.data.service.name, href: serviceHref },
 			{ label: 'Edit' }
 		]}
 	/>
@@ -58,7 +61,7 @@
 			components={data.data.components}
 			initial={data.data.config}
 			submit="Save changes"
-			cancelHref={viewHref}
+			cancelHref={serviceHref}
 			onsubmit={save}
 		/>
 	</div>

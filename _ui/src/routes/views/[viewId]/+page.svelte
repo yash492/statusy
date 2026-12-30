@@ -135,7 +135,13 @@
 		<ul class="divide-y rounded-xl border">
 			{#each services.data.services as service (service.id)}
 				<li class="flex items-center gap-2 pr-2">
-					<div class="flex min-w-0 flex-1 items-center gap-3 p-3">
+					<a
+						href={resolve('/views/[viewId]/services/[serviceId]', {
+							viewId,
+							serviceId: String(service.id)
+						})}
+						class="flex min-w-0 flex-1 items-center gap-3 p-3 hover:bg-muted/50"
+					>
 						<Monogram name={service.name} />
 						<span class="min-w-0 flex-1">
 							<span class="block truncate font-medium">{service.name}</span>
@@ -151,7 +157,7 @@
 						<span class="hidden w-20 text-right font-mono text-sm text-muted-foreground sm:block">
 							{service.uptime_90d.toFixed(2)}%
 						</span>
-					</div>
+					</a>
 					{#if can('views:manage')}
 						<div class="hidden sm:block">
 							<DropdownMenu.Root>

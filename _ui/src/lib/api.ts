@@ -124,6 +124,24 @@ export type ServiceStatus = {
 	days: Day[];
 };
 
+export type IncidentSummary = {
+	id: number;
+	title: string;
+	status: string;
+	incident_url: string;
+	provider_created_at: string;
+	resolved_at?: string;
+};
+
+export type MaintenanceSummary = {
+	id: number;
+	title: string;
+	status: string;
+	scheduled_maintenance_url: string;
+	starts_at: string;
+	ends_at: string;
+};
+
 export type Statuspage = ServiceRef & { url: string };
 export type Component = { id: number; name: string };
 export type ServiceComponents = {
@@ -257,7 +275,24 @@ export const api = {
 	serviceStatus: (id: string, serviceId: number) =>
 		request<ServiceStatus>('GET', `${view(id)}/services/${serviceId}/status`),
 	components: (slug: string) =>
-		request<ServiceComponents>('GET', `/services/${encodeURIComponent(slug)}/components`)
+		request<ServiceComponents>('GET', `/services/${encodeURIComponent(slug)}/components`),
+
+	incidents: (
+		slug: string,
+		params: { page_number: number; component_ids?: number[]; component_group_ids?: number[] }
+	) =>
+		request<{ incidents: IncidentSummary[]; total_count: number }>(
+			'GET',
+			`/statuspages/${encodeURIComponent(slug)}/incidents${query(params)}`
+		),
+	maintenances: (
+		slug: string,
+		params: { page_number: number; component_ids?: number[]; component_group_ids?: number[] }
+	) =>
+		request<{ scheduled_maintenances: MaintenanceSummary[]; total_count: number }>(
+			'GET',
+			`/statuspages/${encodeURIComponent(slug)}/schedule-maintenances${query(params)}`
+		)
 };
 
 export function errorMessage(error: unknown): string {
