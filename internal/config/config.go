@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/spf13/viper"
 )
@@ -11,8 +12,16 @@ type Config struct {
 	Debug      bool             `mapstructure:"debug"`
 	PostgresDB PostgresDBConfig `mapstructure:"postgresdb"`
 	// Interval in seconds
-	ScrappingInterval int `mapstructure:"scrapping_interval"`
-	ServerPort        int `mapstructure:"server_port"` //:8081
+	ScrappingInterval int        `mapstructure:"scrapping_interval"`
+	ServerPort        int        `mapstructure:"server_port"` //:8081
+	Auth              AuthConfig `mapstructure:"auth"`
+}
+
+type AuthConfig struct {
+	// SecureCookies keeps the session cookie off plain HTTP. Default true.
+	SecureCookies bool `mapstructure:"secure_cookies"`
+	// SessionDuration is how long after login a session expires. Default 168h.
+	SessionDuration time.Duration `mapstructure:"session_duration"`
 }
 
 type PostgresDBConfig struct {
@@ -38,6 +47,8 @@ func LoadConfig(filePath string) Config {
 	viper.SetConfigName("config")
 	viper.SetConfigType("yaml")
 	viper.AutomaticEnv()
+	viper.SetDefault("auth.secure_cookies", true)
+	viper.SetDefault("auth.session_duration", 7*24*time.Hour)
 	err := viper.ReadInConfig()
 	if err != nil {
 		log.Fatalf("failed to read config file: %s", err.Error())
