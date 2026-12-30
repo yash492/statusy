@@ -726,7 +726,10 @@ func TestNotificationsAreScopedToTheirView(t *testing.T) {
 
 	right := fmt.Sprintf("/api/views/%s/notifications/%d", mine, id)
 	admin.expect(200, "PUT", right, body)
+	admin.expect(409, "POST", "/api/views/"+mine+"/notifications", body)
 	admin.expect(204, "DELETE", right, nil)
+	// The name is free again.
+	admin.expect(200, "POST", "/api/views/"+mine+"/notifications", body)
 	admin.expect(404, "DELETE", right, nil)
 }
 
