@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"sort"
 	"time"
@@ -16,6 +17,11 @@ import (
 	"github.com/yash492/statusy/internal/domain/statuspage"
 	"golang.org/x/sync/errgroup"
 )
+
+// maxAlertAge keeps history out of the notifications. Any update new to the
+// database counts as news, which includes a provider's whole history when its
+// first scrape failed.
+const maxAlertAge = 24 * time.Hour
 
 type ScrapperCmd struct {
 	registeredStatuspages              map[string]statuspage.StatusPageProvider
@@ -70,21 +76,11 @@ func (s ScrapperCmd) Execute(ctx context.Context, params ScrapperParams) error {
 
 	registeredServices := s.buildProviders(params.Services)
 	s.logger.InfoContext(ctx, "providers prepared", slog.Int("providers_count", len(registeredServices)))
-	type serviceScrapeResult struct {
-		Component             components.AggregateComponents
-		Incidents             []incidents.Incident
-		ScheduledMaintenances []scheduledmaintenance.ScheduledMaintenance
-	}
 
-	scrappedComponents := make([]components.AggregateComponents, 0, len(registeredServices))
-	scrappedIncidents := []incidents.Incident{}
-	scrappedScheduledMaintenances := []scheduledmaintenance.ScheduledMaintenance{}
-
-	scrapedResults := make([]serviceScrapeResult, len(registeredServices))
 	limitGroup := new(errgroup.Group)
 	limitGroup.SetLimit(10)
 
-	for i, service := range registeredServices {
+	for _, service := range registeredServices {
 		limitGroup.Go(func() error {
 			collectorStart := time.Now()
 			s.logger.InfoContext(ctx, "scraping service", slog.String("slug", service.Slug().String()), slog.Uint64("service_id", uint64(service.ID())))
@@ -155,10 +151,9 @@ func (s ScrapperCmd) Execute(ctx context.Context, params ScrapperParams) error {
 				ssm[idx].ServiceID = service.ID()
 			}
 
-			scrapedResults[i] = serviceScrapeResult{
-				Component:             sc,
-				Incidents:             si,
-				ScheduledMaintenances: ssm,
+			// Each service is saved on its own, so one that fails or is slow does not hold up the others.
+			if err := s.saveService(ctx, service.ID(), sc, si, ssm, params.SkipEnqueue); err != nil {
+				s.logger.ErrorContext(ctx, "error while saving service", slog.String("slug", service.Slug().String()), slog.Any("error", err))
 			}
 
 			s.logger.InfoContext(
@@ -176,59 +171,32 @@ func (s ScrapperCmd) Execute(ctx context.Context, params ScrapperParams) error {
 		return err
 	}
 
-	for _, result := range scrapedResults {
-		scrappedComponents = append(scrappedComponents, result.Component)
-		scrappedIncidents = append(scrappedIncidents, result.Incidents...)
-		scrappedScheduledMaintenances = append(scrappedScheduledMaintenances, result.ScheduledMaintenances...)
-	}
-
-	s.logger.InfoContext(
-		ctx,
-		"scrape collection completed",
-		slog.Int("components_aggregate_count", len(scrappedComponents)),
-		slog.Int("incidents_count", len(scrappedIncidents)),
-	)
-
-	componentsProviderMap, err := s.saveComponents(ctx, scrappedComponents)
-	if err != nil {
-		return err
-	}
-
-	err = s.saveIncidents(ctx, scrappedIncidents, componentsProviderMap, params.SkipEnqueue)
-	if err != nil {
-		return err
-	}
-
-	err = s.saveScheduledMaintenance(ctx, scrappedScheduledMaintenances, componentsProviderMap, params.SkipEnqueue)
-	if err != nil {
-		return err
-	}
-
-	// Update incident resolution status based on latest incident_updates
-	serviceIDSet := make(map[uint]struct{}, len(registeredServices))
-	for _, service := range registeredServices {
-		serviceIDSet[service.ID()] = struct{}{}
-	}
-	serviceIDs := make([]uint, 0, len(serviceIDSet))
-	for id := range serviceIDSet {
-		serviceIDs = append(serviceIDs, id)
-	}
-	if len(serviceIDs) > 0 {
-		err = s.incidentsRepo.UpdateResolutionStatus(ctx, serviceIDs)
-		if err != nil {
-			s.logger.ErrorContext(ctx, "error updating resolution status", slog.Any("err", err))
-			// Non-fatal: log and continue
-		}
-	}
-
 	s.logger.InfoContext(
 		ctx,
 		"scrape cycle completed",
-		slog.Int("component_provider_map_count", len(componentsProviderMap)),
 		slog.Int64("duration_ms", time.Since(start).Milliseconds()),
 	)
 
 	return nil
+}
+
+func (s ScrapperCmd) saveService(
+	ctx context.Context,
+	serviceID uint,
+	scrappedComponents components.AggregateComponents,
+	scrappedIncidents []incidents.Incident,
+	scrappedScheduledMaintenances []scheduledmaintenance.ScheduledMaintenance,
+	skipEnqueue bool) error {
+	componentsProviderMap, err := s.saveComponents(ctx, []components.AggregateComponents{scrappedComponents})
+	if err != nil {
+		return err
+	}
+
+	return errors.Join(
+		s.saveIncidents(ctx, scrappedIncidents, componentsProviderMap, skipEnqueue),
+		s.incidentsRepo.UpdateResolutionStatus(ctx, []uint{serviceID}),
+		s.saveScheduledMaintenance(ctx, scrappedScheduledMaintenances, componentsProviderMap, skipEnqueue),
+	)
 }
 
 func (s ScrapperCmd) saveIncidents(
@@ -313,9 +281,11 @@ func (s ScrapperCmd) saveIncidents(
 		s.logger.InfoContext(ctx, "incident components saved", slog.Int("incident_components_count", len(componentParams)))
 	}
 	if !skipEnqueue && len(savedUpdates) > 0 {
-		updateIDs := make([]uint, len(savedUpdates))
-		for idx, update := range savedUpdates {
-			updateIDs[idx] = update.ID
+		updateIDs := make([]uint, 0, len(savedUpdates))
+		for _, update := range savedUpdates {
+			if time.Since(update.StatusTime) <= maxAlertAge {
+				updateIDs = append(updateIDs, update.ID)
+			}
 		}
 
 		if len(updateIDs) > 0 {
@@ -409,9 +379,11 @@ func (s ScrapperCmd) saveScheduledMaintenance(
 	s.logger.InfoContext(ctx, "scheduled maintenance updates saved", slog.Int("updates_count", len(savedUpdates)))
 
 	if !skipEnqueue && len(savedUpdates) > 0 {
-		updateIDs := make([]uint, len(savedUpdates))
-		for idx, update := range savedUpdates {
-			updateIDs[idx] = update.ID
+		updateIDs := make([]uint, 0, len(savedUpdates))
+		for _, update := range savedUpdates {
+			if time.Since(update.StatusTime) <= maxAlertAge {
+				updateIDs = append(updateIDs, update.ID)
+			}
 		}
 
 		if len(updateIDs) > 0 {

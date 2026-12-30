@@ -25,5 +25,7 @@ SET
   link = EXCLUDED.link,
   provider_impact = EXCLUDED.provider_impact,
   impact = EXCLUDED.impact,
+  starts_at = EXCLUDED.starts_at,
+  ends_at = EXCLUDED.ends_at,
   updated_at = NOW()
 RETURNING *;
