@@ -19,6 +19,27 @@ export type Me = {
 	has_password: boolean;
 };
 
+export type UserStatus = 'enabled' | 'disabled';
+
+export type User = {
+	id: number;
+	name: string;
+	email: string;
+	status: UserStatus;
+	role: RoleRef;
+	loggedin_at?: string;
+	created_at: string;
+	has_password: boolean;
+};
+
+export type UserInput = {
+	name: string;
+	email: string;
+	role_id: number;
+	status: UserStatus;
+	password?: string;
+};
+
 export type Session = {
 	id: string;
 	ip: string;
@@ -113,6 +134,13 @@ export const api = {
 	mySessions: () => request<{ sessions: Session[] }>('GET', '/profile/sessions'),
 	endMySession: (id: string) =>
 		request<void>('DELETE', `/profile/sessions/${encodeURIComponent(id)}`),
+
+	users: () => request<{ users: User[] }>('GET', '/users'),
+	createUser: (body: UserInput) => request<User>('POST', '/users', { body }),
+	updateUser: (id: number, body: UserInput) => request<User>('PUT', `/users/${id}`, { body }),
+	deleteUser: (id: number) => request<void>('DELETE', `/users/${id}`),
+	userSessions: (id: number) => request<{ sessions: Session[] }>('GET', `/users/${id}/sessions`),
+	endUserSessions: (id: number) => request<void>('DELETE', `/users/${id}/sessions`),
 
 	roles: () => request<{ roles: Role[] }>('GET', '/roles'),
 	createRole: (body: { name: string; permissions: Permission[] }) =>
