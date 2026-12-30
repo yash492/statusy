@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Shield from '@lucide/svelte/icons/shield';
 	import User from '@lucide/svelte/icons/user';
@@ -26,6 +27,13 @@
 				label: 'Roles',
 				icon: Shield,
 				show: can('roles:get'),
+				desktopOnly: true
+			},
+			{
+				href: resolve('/settings/sso'),
+				label: 'SSO settings',
+				icon: KeyRound,
+				show: can('settings:get'),
 				desktopOnly: true
 			}
 		].filter((link) => link.show)

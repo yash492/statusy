@@ -17,6 +17,8 @@
 		user,
 		roles,
 		lastSuperAdmin = false,
+		ssoEnabled = false,
+		passwordsOff = false,
 		onsaved,
 		onclose
 	}: {
@@ -24,6 +26,10 @@
 		/** Undefined when the signed-in user may not list roles. */
 		roles?: Role[];
 		lastSuperAdmin?: boolean;
+		/** With SSO on, a new user needs no password. */
+		ssoEnabled?: boolean;
+		/** With password sign-in off, the server refuses passwords. */
+		passwordsOff?: boolean;
 		onsaved: () => void;
 		onclose: () => void;
 	} = $props();
@@ -64,7 +70,8 @@
 			: role && !holdsRole(role)
 				? 'Choose a role you can assign.'
 				: '';
-		passwordError = initial && !password ? '' : passwordProblem(password);
+		const optional = passwordsOff || initial || ssoEnabled;
+		passwordError = optional && !password ? '' : passwordProblem(password);
 		if (roleError || passwordError) return;
 
 		const body = {
@@ -72,7 +79,7 @@
 			email: email.trim(),
 			role_id: Number(roleId),
 			status,
-			password: password || undefined
+			password: passwordsOff ? undefined : password || undefined
 		};
 		busy = true;
 		try {
@@ -97,6 +104,8 @@
 			<Dialog.Description>
 				{#if initial}
 					{initial.email}
+				{:else if passwordsOff}
+					They sign in through SSO.
 				{:else}
 					Pass the password on to them yourself.
 				{/if}
@@ -168,7 +177,7 @@
 						Change your password on
 						<a class="underline" href={resolve('/profile')} onclick={onclose}>your profile</a>.
 					</p>
-				{:else}
+				{:else if !passwordsOff}
 					<Field.Field data-invalid={!!passwordError}>
 						<Field.Label for="user-password">
 							{initial ? 'New password' : 'Password'}
@@ -177,14 +186,16 @@
 							id="user-password"
 							type="password"
 							autocomplete="new-password"
-							required={!initial}
+							required={!initial && !ssoEnabled}
 							aria-invalid={!!passwordError}
 							bind:value={password}
 						/>
 						<Field.Description>
 							{initial
 								? 'Leave blank to keep the current one. A new one signs them out.'
-								: '8 to 72 characters.'}
+								: ssoEnabled
+									? 'Optional with SSO: leave blank to sign in only through the provider.'
+									: '8 to 72 characters.'}
 						</Field.Description>
 						<Field.Error>{passwordError}</Field.Error>
 					</Field.Field>

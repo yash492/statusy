@@ -6,7 +6,8 @@ export type Permission =
 	| 'users:get'
 	| 'users:manage'
 	| 'roles:get'
-	| 'roles:manage';
+	| 'roles:manage'
+	| 'settings:get';
 
 export type RoleRef = { id: number; name: string };
 
@@ -17,7 +18,30 @@ export type Me = {
 	role: RoleRef;
 	permissions: Permission[];
 	has_password: boolean;
+	method: 'password' | 'oidc';
 };
+
+export type AuthStatus = {
+	setup_required: boolean;
+	password_login_enabled: boolean;
+	oidc: { enabled: boolean; provider_name: string };
+};
+
+export type OidcSettings = {
+	enabled: boolean;
+	provider_name: string;
+	provider_url: string;
+	client_id: string;
+	client_secret_set: boolean;
+	redirect_url: string;
+	disable_password_login: boolean;
+	auto_create_users: boolean;
+	default_role_id?: number;
+	allowed_domains: string[];
+};
+
+/** A blank secret keeps the current one. */
+export type OidcSettingsInput = Omit<OidcSettings, 'client_secret_set'> & { client_secret: string };
 
 export type UserStatus = 'enabled' | 'disabled';
 
@@ -250,7 +274,7 @@ async function request<T>(method: string, path: string, options: Options = {}): 
 }
 
 export const api = {
-	authStatus: () => request<{ setup_required: boolean }>('GET', '/auth/status', { allow401: true }),
+	authStatus: () => request<AuthStatus>('GET', '/auth/status', { allow401: true }),
 	setup: (body: { name: string; email: string; password: string }) =>
 		request<Me>('POST', '/auth/setup', { body, allow401: true }),
 	login: (body: { email: string; password: string }) =>
@@ -265,6 +289,10 @@ export const api = {
 	mySessions: () => request<{ sessions: Session[] }>('GET', '/profile/sessions'),
 	endMySession: (id: string) =>
 		request<void>('DELETE', `/profile/sessions/${encodeURIComponent(id)}`),
+
+	oidcSettings: () => request<OidcSettings>('GET', '/settings/oidc'),
+	saveOidcSettings: (body: OidcSettingsInput) =>
+		request<OidcSettings>('PUT', '/settings/oidc', { body }),
 
 	users: () => request<{ users: User[] }>('GET', '/users'),
 	createUser: (body: UserInput) => request<User>('POST', '/users', { body }),

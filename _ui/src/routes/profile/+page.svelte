@@ -18,7 +18,11 @@
 	import { session, signOut } from '#lib/session.svelte.js';
 
 	const sessions = resource(async () => (await api.mySessions()).sessions);
-	onMount(() => void sessions.reload());
+	const status = resource(() => api.authStatus());
+	onMount(() => {
+		void sessions.reload();
+		void status.reload();
+	});
 
 	let name = $state(session.me?.name ?? '');
 	let busy = $state(false);
@@ -75,7 +79,12 @@
 		</Card.Content>
 	</Card.Root>
 
-	{#if session.me?.has_password}
+	<!-- Which sign-in methods apply depends on the server's settings. -->
+	{#if status.error}
+		<LoadState error={status.error} onretry={status.reload} />
+	{/if}
+
+	{#if session.me?.has_password && status.data?.password_login_enabled}
 		<Card.Root>
 			<Card.Header>
 				<Card.Title><h2>Password</h2></Card.Title>
