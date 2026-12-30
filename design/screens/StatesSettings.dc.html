@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings edge cases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+</style>
+</helmet>
+<div style="background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif; min-height: 100%; padding: 48px 32px 64px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Settings &amp; view switching — edge cases</h1>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Name — empty, duplicate, too long</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="s1" style="font-size: 13px; font-weight: 500">Name</label><input id="s1" type="text" aria-invalid="true" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #fb2c36; background: transparent; color: #fafafa; font: 400 14px Geist, sans-serif"><span style="font-size: 12px; color: #ff6467">A view needs a name.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="s2" style="font-size: 13px; font-weight: 500">Name</label><input id="s2" type="text" aria-invalid="true" value="Payments stack" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #fb2c36; background: transparent; color: #fafafa; font: 400 14px Geist, sans-serif"><span style="font-size: 12px; color: #ff6467">Another view is already called “Payments stack”.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="s3" style="font-size: 13px; font-weight: 500">Name</label><input id="s3" type="text" value="Third-party dependencies for the core API, dashboard an" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 400 14px Geist, sans-serif"><span style="display: flex; justify-content: space-between; font-size: 12px; color: #9f9fa9"><span>Long names are cut off in the switcher.</span><span style="font-family: 'Geist Mono', monospace; color: #ffb900">56 / 60</span></span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Tags — limit reached, duplicate ignored</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<label for="s4" style="font-size: 13px; font-weight: 500">Tags</label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; padding: 4px 8px; box-sizing: border-box; border-radius: 8px; border: 1px solid #27272a">
+<sc-for list="{{tags}}" as="t" hint-placeholder-count="10"><span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 2px 8px">{{t}} ×</span></sc-for>
+<input id="s4" type="text" disabled placeholder="Limit reached" style="flex: 1; min-width: 90px; height: 26px; border: none; background: transparent; color: #9f9fa9; font: 400 13px Geist, sans-serif">
+</div>
+<span style="font-size: 12px; color: #ffb900">10 of 10 tags. Remove one to add another.</span>
+<span style="font-size: 12px; color: #9f9fa9">Typing an existing tag (“Prod”) highlights the existing chip instead of adding a second one. Tags are lower-cased; spaces become dashes.</span>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Unsaved changes — bar, and leaving the tab</h2>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div role="status" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px 10px 16px; border: 1px solid #27272a; border-radius: 8px; background: #09090b; box-shadow: 0 16px 40px rgba(0,0,0,0.5)"><span style="flex: 1; min-width: 160px; font-size: 13px">Unsaved changes</span><button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: transparent; color: #d4d4d8; font: 500 13px Geist, sans-serif">Discard</button><button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 13px Geist, sans-serif">Save changes</button></div>
+<div role="alertdialog" aria-labelledby="lv" style="border: 1px solid #27272a; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 10px; max-width: 420px"><span id="lv" style="font-size: 16px; font-weight: 600">Leave without saving?</span><span style="font-size: 13px; color: #9f9fa9">Your changes to the name and tags will be lost.</span><div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Stay</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif">Leave</button></div></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Save — in progress, failed, changed elsewhere</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<button type="button" disabled style="width: fit-content; height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #3f3f46; color: #d4d4d8; font: 500 14px Geist, sans-serif">Saving…</button>
+<div role="alert" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid rgba(251,44,54,0.35); border-radius: 8px; font-size: 13px"><span style="flex: 1; min-width: 180px; color: #ff6467">Couldn't save — the server didn't respond. Your edits are still here.</span><button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Retry</button></div>
+<div role="alert" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid rgba(254,154,0,0.4); border-radius: 8px; font-size: 13px"><span style="flex: 1; min-width: 180px; color: #d4d4d8">This view was changed in another tab. <span style="color: #9f9fa9">Reload to see the latest before saving.</span></span><button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Reload</button></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Default view — moving it, and the only view</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 13px; line-height: 1.5">Make “Payments stack” the default<br><span style="color: #9f9fa9">“Default View” will stop being the default.</span></span><span role="switch" aria-checked="true" aria-label="Default" tabindex="0" style="width: 32px; height: 18px; border-radius: 999px; background: #fafafa; position: relative; flex: none"><span style="position: absolute; top: 2px; left: 16px; width: 14px; height: 14px; border-radius: 999px; background: #09090b"></span></span></div>
+<div style="height: 1px; background: #27272a"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 13px; line-height: 1.5; color: #9f9fa9">This is your only view, so it's always the default.</span><span role="switch" aria-checked="true" aria-disabled="true" aria-label="Default" style="width: 32px; height: 18px; border-radius: 999px; background: #52525c; position: relative; flex: none"><span style="position: absolute; top: 2px; left: 16px; width: 14px; height: 14px; border-radius: 999px; background: #09090b"></span></span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Delete view — type the name to confirm</h2>
+<div role="alertdialog" aria-labelledby="dv" style="border: 1px solid #27272a; border-radius: 10px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 12px; max-width: 440px">
+<span id="dv" style="font-size: 16px; font-weight: 600">Delete “Checkout API”?</span>
+<span style="font-size: 13px; line-height: 1.5; color: #9f9fa9">This removes its 6 services and 2 notifications. 1 incident is active right now — alerts for it stop immediately. This can't be undone.</span>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">Type <strong>Checkout API</strong> to confirm<input type="text" value="Checkout" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 400 14px Geist, sans-serif"></label>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Cancel</button><button type="button" disabled style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: rgba(251,44,54,0.2); color: #ff6467; font: 500 14px Geist, sans-serif; opacity: 0.5">Delete view</button></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">View switcher — one view, and first run</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid #27272a; border-radius: 8px; font-size: 14px; font-weight: 500"><span style="width: 7px; height: 7px; border-radius: 999px; background: #00bc7d"></span>Default View</span><span style="font-size: 12px; color: #9f9fa9">One view: no arrows. The drawer still opens, with a “New view” prompt.</span></div>
+<div style="height: 1px; background: #27272a"></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 16px 8px"><span style="font-size: 15px; font-weight: 500">Welcome to Statusy</span><span style="font-size: 13px; color: #9f9fa9; max-width: 340px">A view is one team's set of status pages and alerts. Create your first one to get started.</span><button type="button" style="margin-top: 6px; height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif">Create a view</button></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Opening a view that no longer exists</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">404</span>
+<span style="font-size: 15px; font-weight: 500">This view was deleted or the link is wrong</span>
+<span style="font-size: 13px; color: #9f9fa9">Bookmarks and shared links to it stop working.</span>
+<button type="button" style="margin-top: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Go to Default View</button>
+</div>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return { tags: ['platform', 'prod', 'tier-1', 'core-api', 'dashboard', 'eu', 'us', 'on-call', 'payments', 'vendor'] };
+}
+}
+</script>
+</body>
+</html>

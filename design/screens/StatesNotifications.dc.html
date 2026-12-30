@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications edge cases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+</style>
+</helmet>
+<div style="background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif; min-height: 100%; padding: 48px 32px 64px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Notifications — edge cases</h1>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Row states — delivery health in a new “Last delivery” column</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow-x: auto">
+<div style="min-width: 760px">
+<div style="display: grid; grid-template-columns: minmax(0, 1.2fr) 140px minmax(0, 1.6fr) 90px; gap: 16px; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #d4d4d8; background: #18181b; border-bottom: 1px solid #27272a"><span>Name</span><span>Type</span><span>Last delivery</span><span></span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(0, 1.2fr) 140px minmax(0, 1.6fr) 90px; gap: 16px; padding: 12px 16px; align-items: center; border-bottom: 1px solid #1f1f23">
+<span style="font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+<span style="font-size: 13px; color: #d4d4d8">{{r.type}}</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: {{r.color}}; min-width: 0"><span style="width: 6px; height: 6px; border-radius: 999px; background: {{r.dot}}; flex: none"></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.last}}</span></span>
+<span style="font-size: 13px; color: #d4d4d8; text-align: right">{{r.action}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Empty — nobody is being alerted</h2>
+<div style="border: 1px dashed #3f3f46; border-radius: 10px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+<span style="font-size: 15px; font-weight: 500">No notifications yet</span>
+<span style="font-size: 13px; color: #9f9fa9; max-width: 340px">Incidents in this view only show here in Statusy. Add a channel to be alerted when something breaks.</span>
+<button type="button" style="margin-top: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif">Add notification</button>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Form validation — on Save</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="n-name" style="font-size: 13px; font-weight: 500">Name</label><input id="n-name" type="text" aria-invalid="true" placeholder="e.g. Engineering Slack Alerts" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #fb2c36; background: transparent; color: #fafafa; font: 400 14px Geist, sans-serif"><span style="font-size: 12px; color: #ff6467">Give this notification a name.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="n-url" style="font-size: 13px; font-weight: 500">Webhook URL</label><input id="n-url" type="url" aria-invalid="true" value="hooks.slack/abc" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #fb2c36; background: transparent; color: #fafafa; font: 400 13px 'Geist Mono', monospace"><span style="font-size: 12px; color: #ff6467">Enter a full Slack webhook URL starting with https://hooks.slack.com/</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="n-dup" style="font-size: 13px; font-weight: 500">Webhook URL · duplicate</label><input id="n-dup" type="url" value="https://hooks.slack.com/services/T0/B07Q/…" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(254,154,0,0.6); background: transparent; color: #fafafa; font: 400 13px 'Geist Mono', monospace"><span style="font-size: 12px; color: #ffb900">“Engineering Slack Alerts” already sends here — you'd get every alert twice.</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Send test — sending, success, failure</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px"><button type="button" disabled style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #9f9fa9; font: 500 14px Geist, sans-serif">Sending…</button><span style="font-size: 12px; color: #9f9fa9">Button disabled while the test is in flight</span></div>
+<div role="status" style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid #27272a; border-radius: 8px; font-size: 13px"><span style="width: 6px; height: 6px; border-radius: 999px; background: #00bc7d"></span>Test delivered to Slack · 240ms</div>
+<div role="alert" style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid rgba(251,44,54,0.35); border-radius: 8px; font-size: 13px"><span style="color: #ff6467">Test failed · Slack returned 404 (no_service)</span><span style="font-size: 12px; color: #9f9fa9">The webhook was probably deleted in Slack. Create a new one and paste it above. You can still save.</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Delete — the last notification in the view</h2>
+<div role="alertdialog" aria-labelledby="dn-title" style="border: 1px solid #27272a; border-radius: 10px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 10px; max-width: 420px">
+<span id="dn-title" style="font-size: 16px; font-weight: 600">Delete “Platform on-call”?</span>
+<span style="font-size: 13px; line-height: 1.5; color: #9f9fa9">PagerDuty stops receiving alerts for Default View.</span>
+<span style="font-size: 13px; line-height: 1.5; color: #ffb900">This is the only notification here — nobody will be alerted about incidents in this view.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Cancel</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: rgba(251,44,54,0.2); color: #ff6467; font: 500 14px Geist, sans-serif">Delete</button></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Notifications exist but the view has no services</h2>
+<div role="status" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border: 1px solid #27272a; border-radius: 10px">
+<span style="flex: 1; min-width: 200px; font-size: 13px; line-height: 1.5; color: #d4d4d8">These notifications have nothing to alert on. <span style="color: #9f9fa9">Add a service to this view first.</span></span>
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Add service</button>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Leaving the form with unsaved input</h2>
+<div role="alertdialog" aria-labelledby="un-title" style="border: 1px solid #27272a; border-radius: 10px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 10px; max-width: 420px">
+<span id="un-title" style="font-size: 16px; font-weight: 600">Leave without saving?</span>
+<span style="font-size: 13px; line-height: 1.5; color: #9f9fa9">You've entered details that haven't been saved.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Keep editing</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif">Discard</button></div>
+</div>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+rows: [
+{ name: 'Engineering Slack Alerts', type: 'Slack', last: 'Delivered · 2h ago', color: '#d4d4d8', dot: '#00bc7d', action: '' },
+{ name: 'Platform on-call', type: 'PagerDuty', last: 'Failing since 09:14 · 401 invalid routing key · 6 alerts not delivered', color: '#ff6467', dot: '#fb2c36', action: 'Fix' },
+{ name: 'Status mirror', type: 'Webhook', last: 'Retrying · timed out 3 times · next try in 2m', color: '#ffb900', dot: '#fe9a00', action: 'Send test' },
+{ name: 'Teams — leadership', type: 'MS Teams', last: 'Nothing sent yet', color: '#9f9fa9', dot: '#71717a', action: 'Send test' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

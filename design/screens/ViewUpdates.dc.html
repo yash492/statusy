@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Updates · View page C</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+.rf{position:relative;margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid #27272a;border-radius:999px;font:400 12px Geist,sans-serif;color:#9f9fa9;outline:none;cursor:default}
+.rf .tip{position:absolute;z-index:50;top:calc(100% + 8px);right:0;padding:6px 12px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#d4d4d8;box-shadow:0 8px 24px rgba(0,0,0,.5);font:400 12px/16px Geist,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transform:scale(.95);transform-origin:top right;transition:opacity .15s,transform .15s}
+.rf:hover .tip,.rf:focus-visible .tip{opacity:1;transform:scale(1)}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; display: flex; flex-wrap: wrap; min-height: 1000px; background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif">
+
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+<header style="height: 56px; padding: 0 24px; border-bottom: 1px solid #27272a; display: flex; align-items: center; gap: 12px">
+<a href="ViewV3.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none"><span style="width: 24px; height: 24px; border-radius: 6px; background: #27272a; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 999px; background: #a684ff"></span></span><span style="font-size: 15px; font-weight: 600">Statusy</span></a>
+<span style="color: #3f3f46">/</span>
+<div style="position: relative">
+<button type="button" onClick="{{toggle}}" aria-haspopup="dialog" aria-expanded="{{expanded}}" style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid #27272a; border-radius: 8px; background: {{switchBg}}; color: #fafafa; font: 500 14px Geist, sans-serif; cursor: pointer">
+<span style="width: 7px; height: 7px; border-radius: 999px; background: {{curDot}}"></span>{{current}}
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg>
+</button>
+</div>
+
+
+</header>
+
+<main style="max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap">
+<div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">{{current}}</h1>
+<span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 1px 8px">platform</span>
+<span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 1px 8px">prod</span>
+<span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 1px 8px">tier-1</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #9f9fa9; max-width: 640px">Third-party dependencies for the core API and dashboard. Page the platform on-call if anything here goes down.</p>
+</div>
+<a href="AddService.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add service</a>
+</div>
+
+<nav aria-label="View sections" style="display: flex; gap: 24px; border-bottom: 1px solid #27272a; font-size: 14px; margin-top: -4px">
+<a href="ViewV3.dc.html" style="padding: 0 0 12px; color: #9f9fa9; text-decoration: none">Services <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">8</span></a>
+<a href="ViewUpdates.dc.html" aria-current="page" style="padding: 0 0 12px; font-weight: 500; text-decoration: none; border-bottom: 2px solid #fafafa">Updates <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">9</span></a>
+<a href="ViewNotifications.dc.html" style="padding: 0 0 12px; color: #9f9fa9; text-decoration: none">Notifications <span style="font-family: 'Geist Mono', monospace; font-size: 12px">3</span></a>
+<a href="ViewSettings.dc.html" style="padding: 0 0 12px; color: #9f9fa9; text-decoration: none">Settings</a>
+<span class="rf" tabindex="0" style="align-self: center; margin-bottom: 10px" role="status" aria-label="Live. Updates every 30 seconds, last refreshed 12 seconds ago"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>Updates every 30s<span class="tip" role="tooltip">Last refreshed 12s ago</span></span>
+</nav>
+<section aria-labelledby="upd-inc" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap"><h2 id="upd-inc" style="margin: 0; font-size: 16px; font-weight: 500">Active incidents <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">(41 across 4 services)</span></h2><span style="font-size: 12px; color: #9f9fa9">Down first, then latest · one row per service</span></div>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow-x: auto"><div style="min-width: 900px">
+<div style="display: grid; gap: 16px; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #d4d4d8; background: #18181b; border-bottom: 1px solid #27272a; grid-template-columns: 220px minmax(0, 1fr) 190px 110px 130px"><span>Service</span><span>Incident</span><span>Started</span><span>Duration</span><span>Status</span></div>
+<a href="ServiceC.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 190px 110px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; background: rgba(251,44,54,0.05); box-shadow: inset 2px 0 0 #fb2c36; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">AW</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">Amazon Web Services</span></span><span style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Increased invoke error rates</span><span style="font-size: 12px; color: #9f9fa9">36 more incidents on this service</span></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">11/10, 9:12 AM</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">2h 14m</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #ff6467"><span style="width: 6px; height: 6px; border-radius: 999px; background: #fb2c36"></span>Investigating</span></a>
+<a href="Incident.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 190px 110px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">TW</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">Twilio</span></span><span style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">SMS delays to some carriers</span></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">11/10, 11:21 AM</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">5m</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #ffb900"><span style="width: 6px; height: 6px; border-radius: 999px; background: #fe9a00"></span>Investigating</span></a>
+<a href="Incident.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 190px 110px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">ST</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">Stripe</span></span><span style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Elevated API latency in EU</span></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">11/10, 11:08 AM</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">18m</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #ffb900"><span style="width: 6px; height: 6px; border-radius: 999px; background: #fe9a00"></span>Identified</span></a>
+<a href="ServiceC.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 190px 110px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">GH</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">GitHub</span></span><span style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Delayed Actions job starts</span><span style="font-size: 12px; color: #9f9fa9">1 more incident on this service</span></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">11/10, 10:40 AM</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">46m</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #ffb900"><span style="width: 6px; height: 6px; border-radius: 999px; background: #fe9a00"></span>Monitoring</span></a>
+</div></div>
+<span style="font-size: 12px; color: #9f9fa9">Services with several incidents show the worst one; open the service to see all of them.</span>
+</section>
+<section aria-labelledby="upd-mx" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap"><h2 id="upd-mx" style="margin: 0; font-size: 16px; font-weight: 500">Scheduled maintenance <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">(5 in the next 14 days)</span></h2><span style="font-size: 12px; color: #9f9fa9">In progress first, then soonest · times in IST</span></div>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow-x: auto"><div style="min-width: 900px">
+<div style="display: grid; gap: 16px; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #d4d4d8; background: #18181b; border-bottom: 1px solid #27272a; grid-template-columns: 220px minmax(0, 1fr) 300px 130px"><span>Service</span><span>Maintenance</span><span>Window</span><span>Status</span></div>
+<a href="Maintenance.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; background: rgba(43,127,255,0.06); box-shadow: inset 2px 0 0 #2b7fff; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">AW</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">Amazon Web Services</span></span><span style="color: #fafafa; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Database maintenance — us-east-1 RDS</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">Today 10:00 AM – 2:00 PM · 2h 36m left</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #51a2ff"><span style="width: 6px; height: 6px; border-radius: 999px; background: #2b7fff"></span>In progress</span></a>
+<a href="Maintenance.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">ST</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">Stripe</span></span><span style="color: #fafafa; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Dashboard read-only window</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">Thu, Nov 12 · 1:00 – 1:45 AM · in 2 days</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #d4d4d8"><span style="width: 6px; height: 6px; border-radius: 999px; background: #71717a"></span>Scheduled</span></a>
+<a href="Maintenance.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">AW</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">Amazon Web Services</span></span><span style="color: #fafafa; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Network upgrade — eu-west-1</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">Sat, Nov 14 · 2:00 – 4:00 AM · in 4 days</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #d4d4d8"><span style="width: 6px; height: 6px; border-radius: 999px; background: #71717a"></span>Scheduled</span></a>
+<a href="Maintenance.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">GH</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">GitHub</span></span><span style="color: #fafafa; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Git operations maintenance</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">Tue, Nov 17 · 4:00 – 5:00 AM · in 7 days</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #d4d4d8"><span style="width: 6px; height: 6px; border-radius: 999px; background: #71717a"></span>Scheduled</span></a>
+<a href="Maintenance.dc.html" style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px 130px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">CF</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa">Cloudflare</span></span><span style="color: #fafafa; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Dashboard upgrade</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">Fri, Nov 20 · 11:00 PM – 1:00 AM · in 10 days</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #d4d4d8"><span style="width: 6px; height: 6px; border-radius: 999px; background: #71717a"></span>Scheduled</span></a>
+</div></div>
+<span style="font-size: 12px; color: #9f9fa9">Completed maintenance stays on each service’s Scheduled Maintenances tab.</span>
+</section>
+</main>
+</div>
+
+
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div onClick="{{close}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,0.6)"></div>
+<aside role="dialog" aria-modal="true" aria-labelledby="views-title" style="position: absolute; top: 0; bottom: 0; right: 0; z-index: 21; width: min(400px, 100%); box-sizing: border-box; background: #09090b; border-left: 1px solid #27272a; box-shadow: -24px 0 48px rgba(0,0,0,0.5); display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 16px 20px; border-bottom: 1px solid #27272a">
+<h2 id="views-title" style="margin: 0; flex: 1; font-size: 18px; font-weight: 600">Views</h2>
+<a href="NewView.dc.html" style="height: 32px; padding: 0 12px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 13px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New view</a>
+<button type="button" onClick="{{close}}" aria-label="Close" style="width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: #9f9fa9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+<div style="flex: 1; overflow-y: auto; padding: 8px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="8">
+<button type="button" onClick="{{v.pick}}" aria-current="{{v.checked}}" style="width: 100%; display: flex; gap: 12px; padding: 12px; border: 1px solid {{v.border}}; border-radius: 10px; background: {{v.bg}}; color: #fafafa; text-align: left; font-family: Geist, sans-serif; cursor: pointer; margin-bottom: 6px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{v.name}}</span><span style="font-size: 13px; line-height: 1.45; color: #9f9fa9">{{v.desc}}</span></span>
+</button>
+</sc-for>
+</div>
+</aside>
+</sc-if>
+
+<sc-if value="{{rmOpen}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{cancelRm}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,0.6)"></div>
+<div role="alertdialog" aria-modal="true" aria-labelledby="rm-t" style="position: absolute; left: 50%; top: 220px; transform: translateX(-50%); z-index: 31; width: min(400px, calc(100% - 32px)); box-sizing: border-box; border: 1px solid #27272a; border-radius: 10px; background: #09090b; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<span id="rm-t" style="font-size: 16px; font-weight: 600">{{rmTitle}}</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" onClick="{{cancelRm}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif; cursor: pointer">Cancel</button><button type="button" onClick="{{cancelRm}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: rgba(251,44,54,0.2); color: #ff6467; font: 500 14px Geist, sans-serif; cursor: pointer">{{rmVerb}}</button></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const open = st.open === true;
+const current = st.current || 'Default View';
+const all = [
+['Default View', '8', 'Third-party dependencies for the core API and dashboard.', 'AWS down · 2h 14m'],
+['Checkout API', '6', 'Payment and tax providers used at checkout.', 'Stripe degraded · 40m'],
+['Payments stack', '5', 'Billing, invoicing and payout providers.', ''],
+['Mobile backend', '7', 'Push, auth and analytics for the iOS and Android apps.', ''],
+['Auth providers', '3', 'SSO and identity providers.', ''],
+['Data warehouse', '4', 'Ingestion and warehouse vendors.', ''],
+['CI / CD', '5', 'Source control, builds and artifact registries.', ''],
+['Internal tools', '6', 'Chat, docs and ticketing used by the team.', '']
+];
+const views = all.map((x) => ({ name: x[0], count: x[1], desc: x[2], note: x[3], down: !!x[3], dot: x[3] ? '#fb2c36' : '#00bc7d', checked: x[0] === current ? 'true' : 'false', bg: x[0] === current ? '#18181b' : 'transparent', border: x[0] === current ? '#3f3f46' : 'transparent', pick: () => this.setState({ current: x[0], open: false }) }));
+const cur = all.find((x) => x[0] === current);
+const d30 = (reds) => { const a = []; for (let i = 0; i < 30; i++) { a.push(reds.indexOf(i) >= 0 ? '#fb2c36' : '#00bc7d'); } return a; };
+const up = (mono, name, sub, last, uptime, reds) => ({ days: d30(reds || []), mono: mono, name: name, sub: sub, subColor: '#9f9fa9', last: last, uptime: uptime, label: 'Operational', dot: '#00bc7d', text: '#d4d4d8', border: '#27272a' });
+const q = st.q || '';
+const menuName = st.menu === undefined ? 'Amazon Web Services' : st.menu;
+const deco = (list) => list.filter((x) => x.name.toLowerCase().indexOf(q.toLowerCase()) >= 0).map((x) => Object.assign(x, { menuOpen: menuName === x.name, menuExpanded: menuName === x.name ? 'true' : 'false', toggleMenu: () => this.setState({ menu: menuName === x.name ? null : x.name }), askRemove: () => this.setState({ rm: x.name, menu: null }) }));
+const rowsOut = deco([
+{ mono: 'AW', name: 'Amazon Web Services', sub: 'Increased invoke error rates', subColor: '#ff6467', last: 'Ongoing · 2h 14m', uptime: '99.71%', days: d30([18, 26, 29]), label: 'Down', dot: '#fb2c36', text: '#ff6467', border: 'rgba(251,44,54,0.35)' },
+up('CF', 'Cloudflare', '9 components', '6 days ago', '99.97%', [23]),
+up('DD', 'Datadog', '5 components', '19 days ago', '99.95%', [11]),
+Object.assign(up('GH', 'GitHub', 'Delayed Actions job starts', 'Ongoing', '99.86%', [7, 28, 29]), { subColor: '#ffb900' }),
+up('LN', 'Linear', '3 components', '41 days ago', '100.00%'),
+up('SL', 'Slack', '6 components', '12 days ago', '99.98%', [17]),
+Object.assign(up('ST', 'Stripe', 'Elevated API latency in EU', 'Ongoing', '99.99%', [29]), { subColor: '#ffb900' }),
+Object.assign(up('TW', 'Twilio', 'SMS delays to some carriers', 'Ongoing', '99.90%', [27, 29]), { subColor: '#ffb900' })
+]);
+const __st = this.state || {};
+const __cap = (list, open) => open ? list.slice(0, 10) : list.slice(0, 3);
+const __ai = [
+{ mono: 'AW', svc: 'Amazon Web Services', title: 'Increased invoke error rates', n: 37, dur: '2h 14m', sev: 'down' },
+{ mono: 'TW', svc: 'Twilio', title: 'SMS delays to some carriers', n: 1, dur: '5m', sev: 'minor' },
+{ mono: 'ST', svc: 'Stripe', title: 'Elevated API latency in EU', n: 1, dur: '18m', sev: 'minor' },
+{ mono: 'GH', svc: 'GitHub', title: 'Delayed Actions job starts', n: 2, dur: '46m', sev: 'minor' }
+].map((x) => ({ mono: x.mono, title: x.title, sub: x.svc + (x.n > 1 ? ' · +' + (x.n - 1) + ' more' : ''), dur: x.dur, href: x.n > 1 ? 'ServiceC.dc.html' : 'Incident.dc.html', dot: x.sev === 'down' ? '#fb2c36' : '#fe9a00', bg: x.sev === 'down' ? 'rgba(251,44,54,0.05)' : 'transparent', accent: x.sev === 'down' ? '#fb2c36' : 'transparent', n: x.n }));
+const __mx = [
+{ mono: 'AW', svc: 'Amazon Web Services', title: 'Database maintenance — us-east-1 RDS', when: 'Now · ends 2:00 PM', live: true },
+{ mono: 'ST', svc: 'Stripe', title: 'Dashboard read-only window', when: 'Thu 12 · 1:00 AM' },
+{ mono: 'AW', svc: 'Amazon Web Services', title: 'Network upgrade — eu-west-1', when: 'Sat 14 · 2:00 AM' },
+{ mono: 'GH', svc: 'GitHub', title: 'Git operations maintenance', when: 'Tue 17 · 4:00 AM' },
+{ mono: 'CF', svc: 'Cloudflare', title: 'Dashboard upgrade', when: 'Fri 20 · 11:00 PM' }
+].map((x) => ({ mono: x.mono, title: x.title, sub: x.svc + (x.live ? ' · in progress' : ''), when: x.when, href: 'Maintenance.dc.html', dot: x.live ? '#2b7fff' : '#71717a', bg: x.live ? 'rgba(43,127,255,0.06)' : 'transparent', accent: x.live ? '#2b7fff' : 'transparent' }));
+const __aiOpen = __st.aiOpen === true, __mxOpen = __st.mxOpen === true;
+return {
+aiRows: __ai.slice(0, 3),
+aiCount: String(__ai.reduce((n, x) => n + x.n, 0)),
+aiSide: 'Down first, then latest',
+aiEmpty: __ai.length === 0,
+aiMore: __ai.length > 3,
+aiLabel: 'View all ' + __ai.length + ' services in Updates',
+aiToggle: () => this.setState({ aiOpen: !__aiOpen }),
+mxRows: __mx.slice(0, 3),
+mxCount: String(__mx.length),
+mxSide: 'Next 14 days',
+mxEmpty: __mx.length === 0,
+mxMore: __mx.length > 3,
+mxLabel: 'View all ' + __mx.length + ' in Updates',
+mxToggle: () => this.setState({ mxOpen: !__mxOpen }),
+q: q,
+onSearch: (e) => this.setState({ q: e.target.value, menu: null }),
+rmOpen: !!st.rm,
+rmTitle: 'Remove NAME from Default View?'.replace('NAME', st.rm || ''),
+rmVerb: 'Remove',
+cancelRm: () => this.setState({ rm: null }),
+current: current,
+curDot: cur && cur[3] ? '#fb2c36' : '#00bc7d',
+viewCount: String(all.length),
+downViews: String(all.filter((x) => x[3]).length),
+close: () => this.setState({ open: false }),
+open: open,
+expanded: open ? 'true' : 'false',
+switchBg: open ? '#18181b' : 'transparent',
+toggle: () => this.setState({ open: !open }),
+views: views,
+rows: rowsOut,
+noMatch: rowsOut.length === 0
+};
+}
+}
+</script>
+</body>
+</html>

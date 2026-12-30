@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>View page C</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+.rf{position:relative;margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid #27272a;border-radius:999px;font:400 12px Geist,sans-serif;color:#9f9fa9;outline:none;cursor:default}
+.rf .tip{position:absolute;z-index:50;top:calc(100% + 8px);right:0;padding:6px 12px;border-radius:8px;border:1px solid #27272a;background:#09090b;color:#d4d4d8;box-shadow:0 8px 24px rgba(0,0,0,.5);font:400 12px/16px Geist,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transform:scale(.95);transform-origin:top right;transition:opacity .15s,transform .15s}
+.rf:hover .tip,.rf:focus-visible .tip{opacity:1;transform:scale(1)}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; display: flex; flex-wrap: wrap; min-height: 1000px; background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif">
+
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+<header style="height: 56px; padding: 0 24px; border-bottom: 1px solid #27272a; display: flex; align-items: center; gap: 12px">
+<a href="ViewV3.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none"><span style="width: 24px; height: 24px; border-radius: 6px; background: #27272a; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 999px; background: #a684ff"></span></span><span style="font-size: 15px; font-weight: 600">Statusy</span></a>
+<span style="color: #3f3f46">/</span>
+<div style="position: relative">
+<button type="button" onClick="{{toggle}}" aria-haspopup="dialog" aria-expanded="{{expanded}}" style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid #27272a; border-radius: 8px; background: {{switchBg}}; color: #fafafa; font: 500 14px Geist, sans-serif; cursor: pointer">
+<span style="width: 7px; height: 7px; border-radius: 999px; background: {{curDot}}"></span>{{current}}
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg>
+</button>
+</div>
+
+
+</header>
+
+<main style="max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap">
+<div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">{{current}}</h1>
+<span role="status" aria-label="Right now: 1 service down, 7 of 8 up" style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(251,44,54,0.35); background: rgba(251,44,54,0.1); font-size: 12px; font-weight: 500; color: #ff6467"><span style="width: 6px; height: 6px; border-radius: 999px; background: #fb2c36"></span>1 down<span style="color: #9f9fa9; font-weight: 400">· 7 of 8 up</span></span>
+<span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 1px 8px">platform</span>
+<span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 1px 8px">prod</span>
+<span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 1px 8px">tier-1</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #9f9fa9; max-width: 640px">Third-party dependencies for the core API and dashboard. Page the platform on-call if anything here goes down.</p>
+</div>
+<a href="AddService.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add service</a>
+</div>
+
+<nav aria-label="View sections" style="display: flex; gap: 24px; border-bottom: 1px solid #27272a; font-size: 14px; margin-top: -4px">
+<a href="#" aria-current="page" style="padding: 0 0 12px; font-weight: 500; text-decoration: none; border-bottom: 2px solid #fafafa">Services <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">8</span></a>
+<a href="ViewNotifications.dc.html" style="padding: 0 0 12px; color: #9f9fa9; text-decoration: none">Notifications <span style="font-family: 'Geist Mono', monospace; font-size: 12px">3</span></a>
+<a href="ViewSettings.dc.html" style="padding: 0 0 12px; color: #9f9fa9; text-decoration: none">Settings</a>
+<span class="rf" tabindex="0" style="align-self: center; margin-bottom: 10px" role="status" aria-label="Live. Updates every 30 seconds, last refreshed 12 seconds ago"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>Updates every 30s<span class="tip" role="tooltip">Last refreshed 12s ago</span></span>
+</nav>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<section aria-labelledby="ai-h" style="flex: 1 1 420px; min-width: 0; border: 1px solid #27272a; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #27272a; background: #18181b">
+<h2 id="ai-h" style="margin: 0; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff6467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>Active incidents <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">({{aiCount}})</span></h2>
+<span style="font-size: 12px; color: #9f9fa9">{{aiSide}}</span>
+</div>
+<sc-for list="{{aiRows}}" as="ai" hint-placeholder-count="3">
+<a href="{{ai.href}}" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; background: {{ai.bg}}; box-shadow: inset 2px 0 0 {{ai.accent}}">
+<span style="width: 6px; height: 6px; flex: none; border-radius: 999px; background: {{ai.dot}}"></span>
+<span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">{{ai.mono}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ai.title}}</span><span style="font-size: 12px; color: #9f9fa9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ai.sub}}</span></span>
+<span style="flex: none; font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">{{ai.dur}}</span>
+</a>
+</sc-for>
+<sc-if value="{{aiEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 16px; font-size: 13px; color: #9f9fa9">No active incidents.</div></sc-if>
+<sc-if value="{{aiMore}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{aiToggle}}" style="margin-top: auto; height: 36px; border: none; background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #d4d4d8; font: 500 13px Geist, sans-serif; cursor: pointer">{{aiLabel}}</button></sc-if>
+</section>
+<section aria-labelledby="mx-h" style="flex: 1 1 420px; min-width: 0; border: 1px solid #27272a; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #27272a; background: #18181b">
+<h2 id="mx-h" style="margin: 0; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#51a2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>Upcoming maintenance <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">({{mxCount}})</span></h2>
+<span style="font-size: 12px; color: #9f9fa9">{{mxSide}}</span>
+</div>
+<sc-for list="{{mxRows}}" as="mx" hint-placeholder-count="3">
+<a href="{{mx.href}}" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1f1f23; text-decoration: none; background: {{mx.bg}}; box-shadow: inset 2px 0 0 {{mx.accent}}">
+<span style="width: 6px; height: 6px; flex: none; border-radius: 999px; background: {{mx.dot}}"></span>
+<span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">{{mx.mono}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{mx.title}}</span><span style="font-size: 12px; color: #9f9fa9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{mx.sub}}</span></span>
+<span style="flex: none; font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">{{mx.when}}</span>
+</a>
+</sc-for>
+<sc-if value="{{mxEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 16px; font-size: 13px; color: #9f9fa9">Nothing scheduled in the next 14 days.</div></sc-if>
+<sc-if value="{{mxMore}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{mxToggle}}" style="margin-top: auto; height: 36px; border: none; background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #d4d4d8; font: 500 13px Geist, sans-serif; cursor: pointer">{{mxLabel}}</button></sc-if>
+</section>
+</div>
+<label style="position: relative; display: block; width: 320px; max-width: 100%"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search services</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 11px; top: 11px"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input type="search" value="{{q}}" onChange="{{onSearch}}" placeholder="Search services" style="width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px 0 32px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 400 14px Geist, sans-serif"></label>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow-x: auto">
+<div style="min-width: 560px">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 140px 110px 40px; gap: 16px; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #d4d4d8; background: #18181b; border-bottom: 1px solid #27272a"><span>Service</span><span>Status</span><span style="text-align: right">Uptime 90d</span><span></span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 140px 110px 40px; gap: 16px; padding: 12px 16px; align-items: center; border-bottom: 1px solid #1f1f23">
+<div style="display: flex; align-items: center; gap: 12px; min-width: 0"><span style="width: 28px; height: 28px; flex: none; border-radius: 7px; border: 1px solid #27272a; background: #18181b; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: #d4d4d8">{{r.mono}}</span><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><a href="ServiceC.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none">{{r.name}}</a><span style="font-size: 12px; color: {{r.subColor}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.sub}}</span></div></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 12px; font-weight: 500; color: {{r.text}}; border: 1px solid {{r.border}}; border-radius: 999px; padding: 2px 8px"><span style="width: 6px; height: 6px; border-radius: 999px; background: {{r.dot}}"></span>{{r.label}}</span>
+<span style="text-align: right; font-family: 'Geist Mono', monospace; font-size: 13px; color: #d4d4d8">{{r.uptime}}</span>
+<button type="button" onClick="{{r.toggleMenu}}" aria-haspopup="menu" aria-expanded="{{r.menuExpanded}}" aria-label="Actions for {{r.name}}" style="cursor: pointer; width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: #71717a; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button>
+<sc-if value="{{r.menuOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Actions for {{r.name}}" style="position: absolute; right: 12px; top: 46px; z-index: 10; width: 180px; padding: 4px; border: 1px solid #27272a; border-radius: 8px; background: #09090b; box-shadow: 0 16px 40px rgba(0,0,0,0.6)">
+<a href="EditService.dc.html" role="menuitem" style="display: flex; align-items: center; width: 100%; height: 32px; padding: 0 8px; border: none; border-radius: 6px; background: transparent; font: 400 13px Geist, sans-serif; text-align: left; text-decoration: none; cursor: pointer; color: #fafafa">Edit</a>
+<div role="separator" style="height: 1px; margin: 4px -4px; background: #27272a"></div>
+<button type="button" role="menuitem" onClick="{{r.askRemove}}" style="display: flex; align-items: center; width: 100%; height: 32px; padding: 0 8px; border: none; border-radius: 6px; background: transparent; font: 400 13px Geist, sans-serif; text-align: left; text-decoration: none; cursor: pointer; color: #ff6467">Remove from view</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}"><div style="padding: 28px 16px; text-align: center; font-size: 13px; color: #9f9fa9">No services match “{{q}}”</div></sc-if>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #9f9fa9; margin-top: 12px">
+<span>Showing <strong style="color: #fafafa">1</strong> to <strong style="color: #fafafa">8</strong> of <strong style="color: #fafafa">8</strong> services</span>
+<div style="display: flex; gap: 8px"><button type="button" disabled="" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #71717a; font: 500 13px Geist, sans-serif">Previous</button><button type="button" disabled="" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #71717a; font: 500 13px Geist, sans-serif">Next</button></div>
+</div>
+</main>
+</div>
+
+
+<sc-if value="{{dOpen}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{dClose}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,0.6)"></div>
+<aside role="dialog" aria-modal="true" aria-labelledby="d-title" style="position: absolute; top: 0; bottom: 0; right: 0; z-index: 21; width: min(520px, 100%); box-sizing: border-box; background: #09090b; border-left: 1px solid #27272a; box-shadow: -24px 0 48px rgba(0,0,0,0.5); display: flex; flex-direction: column">
+<div style="display: flex; align-items: flex-start; gap: 8px; padding: 16px 16px 16px 20px; border-bottom: 1px solid #27272a">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 id="d-title" style="margin: 0; font-size: 18px; font-weight: 600">{{dTitle}} <span style="font-family: 'Geist Mono', monospace; font-size: 13px; font-weight: 400; color: #9f9fa9">({{dCount}})</span></h2><span style="font-size: 13px; color: #9f9fa9">{{dNote}}</span></div>
+<button type="button" onClick="{{dClose}}" aria-label="Close" style="width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: #9f9fa9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+<div style="flex: 1; overflow-y: auto">
+<sc-for list="{{dRows}}" as="d" hint-placeholder-count="10">
+<a href="{{d.href}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #1f1f23; text-decoration: none; background: {{d.bg}}; box-shadow: inset 2px 0 0 {{d.accent}}">
+<span style="width: 6px; height: 6px; flex: none; border-radius: 999px; background: {{d.dot}}"></span>
+<span style="width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">{{d.mono}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 14px; color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{d.title}}</span><span style="font-size: 12px; color: #9f9fa9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{d.sub}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #d4d4d8">{{d.right}}</span></span>
+</a>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid #27272a; font-size: 13px; color: #9f9fa9">
+<span>{{dFrom}}–{{dTo}} of {{dTotal}}</span>
+<div style="display: flex; gap: 8px"><button type="button" onClick="{{dPrev}}" aria-disabled="{{dPrevOff}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: {{dPrevColor}}; font: 500 13px Geist, sans-serif; cursor: pointer">Previous</button><button type="button" onClick="{{dNext}}" aria-disabled="{{dNextOff}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: {{dNextColor}}; font: 500 13px Geist, sans-serif; cursor: pointer">Next</button></div>
+</div>
+</aside>
+</sc-if>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div onClick="{{close}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,0.6)"></div>
+<aside role="dialog" aria-modal="true" aria-labelledby="views-title" style="position: absolute; top: 0; bottom: 0; right: 0; z-index: 21; width: min(400px, 100%); box-sizing: border-box; background: #09090b; border-left: 1px solid #27272a; box-shadow: -24px 0 48px rgba(0,0,0,0.5); display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 16px 20px; border-bottom: 1px solid #27272a">
+<h2 id="views-title" style="margin: 0; flex: 1; font-size: 18px; font-weight: 600">Views</h2>
+<a href="NewView.dc.html" style="height: 32px; padding: 0 12px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 13px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New view</a>
+<button type="button" onClick="{{close}}" aria-label="Close" style="width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: #9f9fa9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+<div style="flex: 1; overflow-y: auto; padding: 8px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="8">
+<a href="{{v.href}}" onClick="{{v.pick}}" aria-current="{{v.checked}}" style="box-sizing: border-box; text-decoration: none; width: 100%; display: flex; gap: 12px; padding: 12px; border: 1px solid {{v.border}}; border-radius: 10px; background: {{v.bg}}; color: #fafafa; text-align: left; font-family: Geist, sans-serif; cursor: pointer; margin-bottom: 6px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{v.name}}</span><span style="font-size: 13px; line-height: 1.45; color: #9f9fa9">{{v.desc}}</span></span>
+</a>
+</sc-for>
+</div>
+</aside>
+</sc-if>
+
+<sc-if value="{{rmOpen}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{cancelRm}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,0.6)"></div>
+<div role="alertdialog" aria-modal="true" aria-labelledby="rm-t" style="position: absolute; left: 50%; top: 220px; transform: translateX(-50%); z-index: 31; width: min(400px, calc(100% - 32px)); box-sizing: border-box; border: 1px solid #27272a; border-radius: 10px; background: #09090b; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<span id="rm-t" style="font-size: 16px; font-weight: 600">{{rmTitle}}</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" onClick="{{cancelRm}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif; cursor: pointer">Cancel</button><button type="button" onClick="{{cancelRm}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: rgba(251,44,54,0.2); color: #ff6467; font: 500 14px Geist, sans-serif; cursor: pointer">{{rmVerb}}</button></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const open = st.open !== false;
+const current = st.current || 'Default View';
+const all = [
+['Default View', '8', 'Third-party dependencies for the core API and dashboard.', 'AWS down · 2h 14m'],
+['Checkout API', '6', 'Payment and tax providers used at checkout.', 'Stripe degraded · 40m'],
+['Payments stack', '5', 'Billing, invoicing and payout providers.', ''],
+['Mobile backend', '7', 'Push, auth and analytics for the iOS and Android apps.', ''],
+['Auth providers', '3', 'SSO and identity providers.', ''],
+['Data warehouse', '4', 'Ingestion and warehouse vendors.', ''],
+['CI / CD', '5', 'Source control, builds and artifact registries.', ''],
+['Internal tools', '6', 'Chat, docs and ticketing used by the team.', '']
+];
+const views = all.map((x) => ({ name: x[0], count: x[1], desc: x[2], note: x[3], down: !!x[3], dot: x[3] ? '#fb2c36' : '#00bc7d', checked: x[0] === current ? 'true' : 'false', bg: x[0] === current ? '#18181b' : 'transparent', border: x[0] === current ? '#3f3f46' : 'transparent', href: x[0] === 'Payments stack' ? 'SwitchResult.dc.html' : '#', pick: () => { if (x[0] !== 'Payments stack') this.setState({ current: x[0], open: false }); } }));
+const cur = all.find((x) => x[0] === current);
+const d30 = (reds) => { const a = []; for (let i = 0; i < 30; i++) { a.push(reds.indexOf(i) >= 0 ? '#fb2c36' : '#00bc7d'); } return a; };
+const up = (mono, name, sub, last, uptime, reds) => ({ days: d30(reds || []), mono: mono, name: name, sub: sub, subColor: '#9f9fa9', last: last, uptime: uptime, label: 'Operational', dot: '#00bc7d', text: '#d4d4d8', border: '#27272a' });
+const q = st.q || '';
+const menuName = st.menu === undefined ? null : st.menu;
+const deco = (list) => list.filter((x) => x.name.toLowerCase().indexOf(q.toLowerCase()) >= 0).map((x) => Object.assign(x, { menuOpen: menuName === x.name, menuExpanded: menuName === x.name ? 'true' : 'false', toggleMenu: () => this.setState({ menu: menuName === x.name ? null : x.name }), askRemove: () => this.setState({ rm: x.name, menu: null }) }));
+const rowsOut = deco([
+{ mono: 'AW', name: 'Amazon Web Services', sub: 'Increased invoke error rates', subColor: '#ff6467', last: 'Ongoing · 2h 14m', uptime: '99.71%', days: d30([18, 26, 29]), label: 'Down', dot: '#fb2c36', text: '#ff6467', border: 'rgba(251,44,54,0.35)' },
+up('CF', 'Cloudflare', '9 components', '6 days ago', '99.97%', [23]),
+up('DD', 'Datadog', '5 components', '19 days ago', '99.95%', [11]),
+Object.assign(up('GH', 'GitHub', 'Delayed Actions job starts', 'Ongoing', '99.86%', [7, 28, 29]), { subColor: '#ffb900' }),
+up('LN', 'Linear', '3 components', '41 days ago', '100.00%'),
+up('SL', 'Slack', '6 components', '12 days ago', '99.98%', [17]),
+Object.assign(up('ST', 'Stripe', 'Elevated API latency in EU', 'Ongoing', '99.99%', [29]), { subColor: '#ffb900' }),
+Object.assign(up('TW', 'Twilio', 'SMS delays to some carriers', 'Ongoing', '99.90%', [27, 29]), { subColor: '#ffb900' })
+]);
+const __st = this.state || {};
+const __cap = (list, open) => open ? list.slice(0, 10) : list.slice(0, 3);
+const __ai = [
+{ mono: 'AW', svc: 'Amazon Web Services', title: 'Increased invoke error rates', n: 37, dur: '2h 14m', sev: 'down' },
+{ mono: 'TW', svc: 'Twilio', title: 'SMS delays to some carriers', n: 1, dur: '5m', sev: 'minor' },
+{ mono: 'ST', svc: 'Stripe', title: 'Elevated API latency in EU', n: 1, dur: '18m', sev: 'minor' },
+{ mono: 'GH', svc: 'GitHub', title: 'Delayed Actions job starts', n: 2, dur: '46m', sev: 'minor' }
+].map((x) => ({ mono: x.mono, title: x.title, sub: x.svc + (x.n > 1 ? ' · +' + (x.n - 1) + ' more' : ''), dur: x.dur, href: x.n > 1 ? 'ServiceC.dc.html' : 'Incident.dc.html', dot: x.sev === 'down' ? '#fb2c36' : '#fe9a00', bg: x.sev === 'down' ? 'rgba(251,44,54,0.05)' : 'transparent', accent: x.sev === 'down' ? '#fb2c36' : 'transparent', n: x.n }));
+const __mx = [
+['AW', 'Amazon Web Services', 'Database maintenance — us-east-1 RDS', 'Now · ends 2:00 PM', 'Today 10:00 AM – 2:00 PM · 2h 36m left', true],
+['ST', 'Stripe', 'Dashboard read-only window', 'Thu 12 · 1:00 AM', 'Thu, Nov 12 · 1:00 – 1:45 AM · in 2 days'],
+['AW', 'Amazon Web Services', 'Network upgrade — eu-west-1', 'Sat 14 · 2:00 AM', 'Sat, Nov 14 · 2:00 – 4:00 AM · in 4 days'],
+['DD', 'Datadog', 'Log ingestion upgrade', 'Sat 14 · 6:00 AM', 'Sat, Nov 14 · 6:00 – 7:00 AM · in 4 days'],
+['SL', 'Slack', 'Message search re-indexing', 'Sun 15 · 1:00 AM', 'Sun, Nov 15 · 1:00 – 3:00 AM · in 5 days'],
+['GH', 'GitHub', 'Git operations maintenance', 'Tue 17 · 4:00 AM', 'Tue, Nov 17 · 4:00 – 5:00 AM · in 7 days'],
+['TW', 'Twilio', 'Messaging API database upgrade', 'Wed 18 · 2:30 AM', 'Wed, Nov 18 · 2:30 – 4:30 AM · in 8 days'],
+['CF', 'Cloudflare', 'Dashboard upgrade', 'Fri 20 · 11:00 PM', 'Fri, Nov 20 · 11:00 PM – 1:00 AM · in 10 days'],
+['LN', 'Linear', 'Search infrastructure migration', 'Sat 21 · 3:00 AM', 'Sat, Nov 21 · 3:00 – 4:00 AM · in 11 days'],
+['AW', 'Amazon Web Services', 'IAM console maintenance', 'Sat 21 · 6:00 AM', 'Sat, Nov 21 · 6:00 – 6:30 AM · in 11 days'],
+['ST', 'Stripe', 'Payouts batch window change', 'Mon 23 · 12:00 AM', 'Mon, Nov 23 · 12:00 – 1:00 AM · in 13 days'],
+['DD', 'Datadog', 'APM storage migration', 'Tue 24 · 2:00 AM', 'Tue, Nov 24 · 2:00 – 4:00 AM · in 14 days']
+].map((x) => ({ mono: x[0], title: x[2], sub: x[1] + (x[5] ? ' · in progress' : ''), when: x[3], full: x[4], href: 'Maintenance.dc.html', dot: x[5] ? '#2b7fff' : '#71717a', bg: x[5] ? 'rgba(43,127,255,0.06)' : 'transparent', accent: x[5] ? '#2b7fff' : 'transparent' }));
+const __aiOpen = __st.aiOpen === true, __mxOpen = __st.mxOpen === true;
+const __dk = __st.drawer || null;
+const __dlist = __dk === 'ai' ? __ai.map((x) => Object.assign({}, x, { right: x.dur })) : __mx.map((x) => Object.assign({}, x, { right: x.full }));
+const __dper = 10, __dpages = Math.max(1, Math.ceil(__dlist.length / __dper)), __dp = Math.min(__st.dpage || 0, __dpages - 1);
+return {
+dOpen: !!__dk,
+dTitle: __dk === 'ai' ? 'Active incidents' : 'Upcoming maintenance',
+dCount: __dk === 'ai' ? String(__ai.reduce((n, x) => n + x.n, 0)) + ' across ' + __ai.length + ' services' : String(__mx.length) + ' windows',
+dNote: __dk === 'ai' ? 'Down first, then latest. One row per service.' : 'Next 14 days. In progress first, then soonest. Times in IST.',
+dRows: __dlist.slice(__dp * __dper, __dp * __dper + __dper),
+dFrom: String(__dlist.length ? __dp * __dper + 1 : 0),
+dTo: String(Math.min(__dlist.length, __dp * __dper + __dper)),
+dTotal: String(__dlist.length),
+dPrevColor: __dp === 0 ? '#52525c' : '#fafafa',
+dNextColor: __dp >= __dpages - 1 ? '#52525c' : '#fafafa',
+dPrevOff: __dp === 0 ? 'true' : 'false',
+dNextOff: __dp >= __dpages - 1 ? 'true' : 'false',
+dPrev: () => this.setState({ dpage: Math.max(0, __dp - 1) }),
+dNext: () => this.setState({ dpage: Math.min(__dpages - 1, __dp + 1) }),
+dClose: () => this.setState({ drawer: null, dpage: 0 }),
+aiRows: __ai.slice(0, 3),
+aiCount: String(__ai.reduce((n, x) => n + x.n, 0)),
+aiSide: 'Down first, then latest',
+aiEmpty: __ai.length === 0,
+aiMore: __ai.length > 3,
+aiLabel: 'View all ' + __ai.length + ' services',
+aiToggle: () => this.setState({ drawer: 'ai', dpage: 0, menu: null }),
+mxRows: __mx.slice(0, 3),
+mxCount: String(__mx.length),
+mxSide: 'Next 14 days',
+mxEmpty: __mx.length === 0,
+mxMore: __mx.length > 3,
+mxLabel: 'View all ' + __mx.length,
+mxToggle: () => this.setState({ drawer: 'mx', dpage: 0, menu: null }),
+q: q,
+onSearch: (e) => this.setState({ q: e.target.value, menu: null }),
+rmOpen: !!st.rm,
+rmTitle: 'Remove NAME from Default View?'.replace('NAME', st.rm || ''),
+rmVerb: 'Remove',
+cancelRm: () => this.setState({ rm: null }),
+current: current,
+curDot: cur && cur[3] ? '#fb2c36' : '#00bc7d',
+viewCount: String(all.length),
+downViews: String(all.filter((x) => x[3]).length),
+close: () => this.setState({ open: false }),
+open: open,
+expanded: open ? 'true' : 'false',
+switchBg: open ? '#18181b' : 'transparent',
+toggle: () => this.setState({ open: !open }),
+views: views,
+rows: rowsOut,
+noMatch: rowsOut.length === 0
+};
+}
+}
+</script>
+</body>
+</html>
