@@ -243,7 +243,7 @@
 										<DropdownMenu.Separator />
 										<DropdownMenu.Item
 											variant="destructive"
-											disabled={locked || isSelf || last}
+											disabled={locked || uncovered || isSelf || last}
 											onSelect={() => (deleting = user)}
 										>
 											Delete
@@ -274,9 +274,16 @@
 {/if}
 
 {#if viewingSessions}
+	{@const locked = isSuperAdminRole(viewingSessions.role.id) && !isSuperAdmin()}
+	{@const uncovered = isUncovered(viewingSessions)}
 	<UserSessionsDialog
 		user={viewingSessions}
-		canEnd={!isSuperAdminRole(viewingSessions.role.id) || isSuperAdmin()}
+		canEnd={!locked && !uncovered}
+		blockedReason={locked
+			? 'Only a Super Admin can end these sessions.'
+			: uncovered
+				? "Their role has permissions you don't have."
+				: undefined}
 		onclose={() => (viewingSessions = undefined)}
 	/>
 {/if}

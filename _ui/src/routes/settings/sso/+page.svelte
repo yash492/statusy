@@ -94,8 +94,9 @@
 				default_role_id: form.default_role_id,
 				allowed_domains: domains
 			};
-			fill(await api.saveOidcSettings(body));
-			void settings.reload();
+			const saved = await api.saveOidcSettings(body);
+			settings.set(saved);
+			fill(saved);
 			toast.success('SSO settings saved.');
 		} catch (e) {
 			error = errorMessage(e);
