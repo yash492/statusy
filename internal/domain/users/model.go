@@ -1,0 +1,42 @@
+package users
+
+import (
+	"time"
+
+	"github.com/yash492/statusy/internal/domain/roles"
+)
+
+type Status string
+
+const (
+	StatusEnabled  Status = "enabled"
+	StatusDisabled Status = "disabled"
+)
+
+type User struct {
+	ID          int
+	Email       string
+	Name        string
+	Status      Status
+	Role        roles.Role
+	HasPassword bool
+	LoggedInAt  *time.Time
+	CreatedAt   time.Time
+}
+
+// Session is a signed-in browser. ID is the SHA-256 of the session ID, never the ID itself.
+type Session struct {
+	ID         string
+	IP         string
+	OS         string
+	Browser    string
+	Method     string
+	CreatedAt  time.Time
+	LastActive *time.Time
+}
+
+// CurrentSession is the session a request was made with.
+type CurrentSession struct {
+	ID     string
+	UserID int
+}
