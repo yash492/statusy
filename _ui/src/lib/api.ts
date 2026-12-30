@@ -30,6 +30,14 @@ export type Session = {
 	is_current: boolean;
 };
 
+export type Role = {
+	id: number;
+	name: string;
+	permissions: Permission[];
+	is_super_admin: boolean;
+	user_count: number;
+};
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -104,7 +112,14 @@ export const api = {
 		request<void>('PUT', '/profile/password', { body, allow401: true }),
 	mySessions: () => request<{ sessions: Session[] }>('GET', '/profile/sessions'),
 	endMySession: (id: string) =>
-		request<void>('DELETE', `/profile/sessions/${encodeURIComponent(id)}`)
+		request<void>('DELETE', `/profile/sessions/${encodeURIComponent(id)}`),
+
+	roles: () => request<{ roles: Role[] }>('GET', '/roles'),
+	createRole: (body: { name: string; permissions: Permission[] }) =>
+		request<Role>('POST', '/roles', { body }),
+	updateRole: (id: number, body: { name: string; permissions: Permission[] }) =>
+		request<Role>('PUT', `/roles/${id}`, { body }),
+	deleteRole: (id: number) => request<void>('DELETE', `/roles/${id}`)
 };
 
 export function errorMessage(error: unknown): string {
