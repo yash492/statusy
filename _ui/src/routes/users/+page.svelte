@@ -68,7 +68,7 @@
 
 	async function resetSignIn(user: User) {
 		await api.resetSignIn(user.id);
-		toast.success('Two-factor removed.');
+		toast.success('Two-factor and passkeys removed.');
 		void users.reload();
 	}
 
@@ -134,9 +134,14 @@
 								{#if isSelf}<Badge variant="secondary" class="ml-2">You</Badge>{/if}
 							</p>
 							<p class="text-muted-foreground">{user.email}</p>
-							{#if user.totp_enabled}
+							{#if user.totp_enabled || user.passkey_count}
 								<div class="mt-1 flex flex-wrap gap-1">
 									{#if user.totp_enabled}<Badge variant="outline">2FA</Badge>{/if}
+									{#if user.passkey_count}
+										<Badge variant="outline">
+											{user.passkey_count} passkey{user.passkey_count === 1 ? '' : 's'}
+										</Badge>
+									{/if}
 								</div>
 							{/if}
 							<div class="mt-1 flex flex-wrap items-center gap-2 md:hidden">
@@ -195,7 +200,7 @@
 											<DropdownMenu.Item onSelect={() => (viewingSessions = user)}>
 												Sessions
 											</DropdownMenu.Item>
-											{#if user.totp_enabled}
+											{#if user.totp_enabled || user.passkey_count}
 												<DropdownMenu.Item
 													disabled={locked || uncovered}
 													onSelect={() => (resetting = user)}
@@ -286,7 +291,7 @@
 	{@const user = resetting}
 	<ConfirmDialog
 		title="Reset sign-in methods for {user.name}?"
-		description="Removes their two-factor, and signs them out."
+		description="Removes their two-factor and passkeys, and signs them out."
 		action="Reset"
 		onconfirm={() => resetSignIn(user)}
 		onclose={() => (resetting = undefined)}

@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import { api, ApiError, errorMessage, type Me } from '#lib/api.js';
 	import AuthCard from '#lib/components/app/auth/AuthCard.svelte';
 	import FormError from '#lib/components/app/shared/FormError.svelte';
@@ -11,6 +12,7 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import { getPasskey, passkeysSupported } from '#lib/passkeys.js';
 	import { safeNext } from '#lib/redirect.js';
 	import { resource } from '#lib/resource.svelte.js';
 	import { session } from '#lib/session.svelte.js';
@@ -30,6 +32,7 @@
 	);
 
 	const next = $derived(safeNext(page.url.searchParams.get('next')));
+	const passkeys = $derived(!!status.data?.passkeys_enabled && passkeysSupported());
 	const sso = $derived(status.data?.oidc.enabled ? status.data.oidc : undefined);
 	const withPassword = $derived(status.data?.password_login_enabled);
 
@@ -79,6 +82,13 @@
 				code = '';
 				throw e;
 			}
+		});
+	}
+
+	function usePasskey() {
+		void attempt(async () => {
+			const { publicKey } = await api.beginPasskeyLogin();
+			await signedIn(await api.finishPasskeyLogin(await getPasskey(publicKey)));
 		});
 	}
 </script>
@@ -154,16 +164,25 @@
 					</Field.Group>
 				</form>
 			{/if}
-			{#if sso}
+			{#if sso || passkeys}
 				{#if withPassword}<Field.Separator>or</Field.Separator>{/if}
-				<!-- A full page load: the server redirects to the provider. -->
-				<Button
-					variant={withPassword ? 'outline' : 'default'}
-					href="/api/auth/oidc/login?{new URLSearchParams({ next })}"
-					data-sveltekit-reload
-				>
-					Sign in with {sso.provider_name || 'SSO'}
-				</Button>
+				<div class="flex flex-col gap-2">
+					{#if sso}
+						<!-- A full page load: the server redirects to the provider. -->
+						<Button
+							variant={withPassword ? 'outline' : 'default'}
+							href="/api/auth/oidc/login?{new URLSearchParams({ next })}"
+							data-sveltekit-reload
+						>
+							Sign in with {sso.provider_name || 'SSO'}
+						</Button>
+					{/if}
+					{#if passkeys}
+						<Button variant="outline" disabled={busy} onclick={usePasskey}>
+							<KeyRound /> Sign in with a passkey
+						</Button>
+					{/if}
+				</div>
 			{/if}
 		</Field.Group>
 	{/if}

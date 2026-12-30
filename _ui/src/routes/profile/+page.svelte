@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { api, errorMessage, type Session } from '#lib/api.js';
+	import PasskeysCard from '#lib/components/app/profile/PasskeysCard.svelte';
 	import PasswordForm from '#lib/components/app/profile/PasswordForm.svelte';
 	import TotpCard from '#lib/components/app/profile/TotpCard.svelte';
 	import ConfirmDialog from '#lib/components/app/shared/ConfirmDialog.svelte';
@@ -101,6 +102,9 @@
 
 	{#if session.me?.has_password && status.data?.password_login_enabled}
 		<TotpCard />
+	{/if}
+	{#if status.data?.passkeys_enabled}
+		<PasskeysCard />
 	{/if}
 
 	<Card.Root>
