@@ -1,0 +1,282 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AddNotification.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "08 · Add notification",
+      "w": 1440,
+      "x": 3040,
+      "y": 1800
+    },
+    "AddService.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "06 · Add service",
+      "w": 1440,
+      "x": 0,
+      "y": 1800
+    },
+    "EditNotification.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "09 · Edit / delete notification",
+      "w": 1440,
+      "x": 4560,
+      "y": 1800
+    },
+    "EditService.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "07 · Edit / remove service",
+      "w": 1440,
+      "x": 1520,
+      "y": 1800
+    },
+    "Incident.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "05 · Incident detail",
+      "w": 1440,
+      "x": 6080,
+      "y": 0
+    },
+    "Maintenance.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "05b · Maintenance detail",
+      "w": 1440,
+      "x": 9120,
+      "y": 0
+    },
+    "NewView.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "10 · New view",
+      "w": 1440,
+      "x": 6080,
+      "y": 1800
+    },
+    "NewViewEmpty.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "11 · New view created",
+      "w": 1440,
+      "x": 7600,
+      "y": 1800
+    },
+    "ServiceC.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "04 · Service detail",
+      "w": 1440,
+      "x": 4560,
+      "y": -19
+    },
+    "ServiceMaint.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "04b · Service detail — Scheduled maintenances",
+      "w": 1440,
+      "x": 7600,
+      "y": 0
+    },
+    "StatesIncident.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "title": "05 · Incident detail — edge cases",
+      "w": 1440,
+      "x": 6080,
+      "y": 5400
+    },
+    "StatesNotifications.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "title": "02 · Notifications — edge cases",
+      "w": 1440,
+      "x": 1520,
+      "y": 5400
+    },
+    "StatesService.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "title": "04 · Service detail — edge cases",
+      "w": 1440,
+      "x": 4560,
+      "y": 5400
+    },
+    "StatesServiceForm.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "title": "06–07 · Add / edit / remove — edge cases",
+      "w": 1440,
+      "x": 7600,
+      "y": 5400
+    },
+    "StatesServices.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "title": "01 · Services — edge cases",
+      "w": 1440,
+      "x": 0,
+      "y": 5400
+    },
+    "StatesSettings.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "title": "03 · Settings — edge cases",
+      "w": 1440,
+      "x": 3040,
+      "y": 5400
+    },
+    "SwitchFromDetail.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "S3 · From a detail page → Services",
+      "w": 1440,
+      "x": 3040,
+      "y": 3600
+    },
+    "SwitchOpen.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "S1 · Switcher open",
+      "w": 1440,
+      "x": 0,
+      "y": 3600
+    },
+    "SwitchResult.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "S2 · Picked a view → same tab",
+      "w": 1440,
+      "x": 1520,
+      "y": 3600
+    },
+    "SwitchUnsaved.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "S4 · With unsaved changes",
+      "w": 1440,
+      "x": 4560,
+      "y": 3600
+    },
+    "ViewNotifications.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "02 · View — Notifications",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "ViewSettings.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "03 · View — Settings",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "ViewV3.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "01 · View — Services",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-10T10:30:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "title",
+    "forms",
+    "switching",
+    "states"
+  ],
+  "notes": {
+    "forms": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "Forms",
+      "w": 240,
+      "x": 0,
+      "y": 1500
+    },
+    "states": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "Edge cases & states",
+      "w": 240,
+      "x": 0,
+      "y": 5100
+    },
+    "switching": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "View switching",
+      "w": 240,
+      "x": 0,
+      "y": 3300
+    },
+    "title": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "Statusy — Main flow",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "ViewV3.dc.html",
+    "ViewNotifications.dc.html",
+    "ViewSettings.dc.html",
+    "ServiceC.dc.html",
+    "Incident.dc.html",
+    "ServiceMaint.dc.html",
+    "Maintenance.dc.html",
+    "AddService.dc.html",
+    "EditService.dc.html",
+    "AddNotification.dc.html",
+    "EditNotification.dc.html",
+    "NewView.dc.html",
+    "NewViewEmpty.dc.html",
+    "SwitchOpen.dc.html",
+    "SwitchResult.dc.html",
+    "SwitchFromDetail.dc.html",
+    "SwitchUnsaved.dc.html",
+    "StatesServices.dc.html",
+    "StatesNotifications.dc.html",
+    "StatesSettings.dc.html",
+    "StatesService.dc.html",
+    "StatesIncident.dc.html",
+    "StatesServiceForm.dc.html"
+  ],
+  "pages": [],
+  "title": "Statusy Design System"
+}

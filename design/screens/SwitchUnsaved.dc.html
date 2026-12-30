@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+</style>
+</helmet>
+<div style="position: relative; background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif; min-height: 100%">
+
+<header style="height: 56px; padding: 0 24px; border-bottom: 1px solid #27272a; display: flex; align-items: center; gap: 12px">
+<a href="ViewV3.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none"><span style="width: 24px; height: 24px; border-radius: 6px; background: #27272a; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 999px; background: #a684ff"></span></span><span style="font-size: 15px; font-weight: 600">Statusy</span></a>
+<span style="color: #3f3f46">/</span>
+<button type="button" aria-haspopup="dialog" style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid #27272a; border-radius: 8px; background: #18181b; color: #fafafa; font: 500 14px Geist, sans-serif"><span style="width: 7px; height: 7px; border-radius: 999px; background: #fb2c36"></span>Default View<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button>
+</header>
+
+<main style="max-width: 760px; margin: 0 auto; padding: 24px 24px 120px; display: flex; flex-direction: column; gap: 28px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9f9fa9; flex-wrap: wrap">
+<a href="ViewV3.dc.html" style="color: #9f9fa9; text-decoration: none">Default View</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><a href="ViewV3.dc.html" style="color: #9f9fa9; text-decoration: none">Services</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><a href="ServiceC.dc.html" style="color: #9f9fa9; text-decoration: none">Amazon Web Services</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span aria-current="page" style="color: #fafafa">Edit</span>
+</nav>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Edit Amazon Web Services</h1>
+<p style="margin: 0; font-size: 14px; color: #9f9fa9">Changes apply to Default View only. Other views watching AWS are not affected.</p>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'Geist Mono', monospace; color: #9f9fa9">1</span>&#160;&#160;Service</h2>
+<sc-if value="{{picked}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #27272a; border-radius: 10px">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid #27272a; background: #18181b; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #d4d4d8">AW</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">Amazon Web Services</span><span style="font-size: 12px; color: #9f9fa9">health.aws.amazon.com · 10 components in 3 groups</span></span>
+<span style="font-size: 12px; color: #71717a">Added Aug 12</span>
+</div>
+</sc-if>
+</section>
+
+<sc-if value="{{picked}}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'Geist Mono', monospace; color: #9f9fa9">2</span>&#160;&#160;Alert on</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px">
+<label style="display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #1f1f23; cursor: pointer"><span role="checkbox" aria-checked="true" style="width: 16px; height: 16px; flex: none; margin: 2px 0 0; box-sizing: border-box; border-radius: 4px; background: #fafafa; color: #09090b; display: inline-flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">Incidents</span><span style="font-size: 13px; color: #9f9fa9">Outages and degraded performance, plus every update until resolved.</span></span></label>
+<label style="display: flex; gap: 12px; padding: 14px 16px; cursor: pointer"><span role="checkbox" aria-checked="true" style="width: 16px; height: 16px; flex: none; margin: 2px 0 0; box-sizing: border-box; border-radius: 4px; background: #fafafa; color: #09090b; display: inline-flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">Scheduled maintenance</span><span style="font-size: 13px; color: #9f9fa9">When maintenance is announced, starts and ends.</span></span></label>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'Geist Mono', monospace; color: #9f9fa9">3</span>&#160;&#160;Components</h2>
+<div role="radiogroup" aria-label="Components" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<button type="button" role="radio" aria-checked="{{m.checked}}" onClick="{{m.pick}}" style="display: flex; gap: 10px; padding: 14px; border: 1px solid {{m.border}}; border-radius: 10px; background: {{m.bg}}; color: #fafafa; text-align: left; font-family: Geist, sans-serif; cursor: pointer">
+<span style="width: 16px; height: 16px; flex: none; margin-top: 1px; border-radius: 999px; border: 1px solid {{m.ring}}; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 999px; background: {{m.dot}}"></span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{m.label}}</span><span style="font-size: 13px; color: #9f9fa9">{{m.desc}}</span></span>
+</button>
+</sc-for>
+</div>
+
+<sc-if value="{{custom}}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 12px; height: 44px; border-bottom: 1px solid #27272a">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input type="search" aria-label="Filter components" placeholder="Filter components…" style="flex: 1; min-width: 0; height: 40px; border: none; background: transparent; color: #fafafa; font: 400 13px Geist, sans-serif; outline: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9; white-space: nowrap">{{selCount}} of 10 selected</span>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="border-bottom: 1px solid #1f1f23">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px">
+<button type="button" onClick="{{g.toggleOpen}}" aria-expanded="{{g.expanded}}" aria-label="Expand {{g.name}}" style="width: 24px; height: 24px; border: none; border-radius: 6px; background: transparent; color: #9f9fa9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{g.rot}}"><path d="m9 18 6-6-6-6"></path></svg></button>
+<button type="button" role="checkbox" aria-checked="{{g.aria}}" onClick="{{g.toggleAll}}" style="display: flex; align-items: center; gap: 10px; flex: 1; border: none; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif; text-align: left; cursor: pointer; padding: 0">
+<span style="width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1px solid {{g.boxBorder}}; background: {{g.boxBg}}; color: #09090b; font-size: 12px; line-height: 14px; text-align: center; font-weight: 700">{{g.mark}}</span>{{g.name}}</button>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">{{g.count}}</span>
+</div>
+<sc-if value="{{g.open}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 0 12px 10px 46px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{g.items}}" as="c" hint-placeholder-count="4">
+<button type="button" role="checkbox" aria-checked="{{c.aria}}" onClick="{{c.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border: none; border-radius: 6px; background: transparent; color: #d4d4d8; font: 400 13px Geist, sans-serif; text-align: left; cursor: pointer">
+<span style="width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1px solid {{c.boxBorder}}; background: {{c.boxBg}}; color: #09090b; font-size: 12px; line-height: 14px; text-align: center; font-weight: 700">{{c.mark}}</span>{{c.name}}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="padding: 10px 12px; font-size: 12px; color: #9f9fa9">Checking a group also watches components the provider adds to it later.</div>
+</div>
+</sc-if>
+</section>
+<section style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px; border: 1px solid rgba(251,44,54,0.35); border-radius: 10px">
+<span style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 240px"><span style="font-size: 14px; font-weight: 500">Remove from Default View</span><span style="font-size: 13px; color: #9f9fa9">Stops alerts for AWS in this view. Its incident history is kept.</span></span>
+<button type="button" onClick="{{openConfirm}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(251,44,54,0.35); background: transparent; color: #ff6467; font: 500 14px Geist, sans-serif; cursor: pointer">Remove service</button>
+</section>
+</sc-if>
+
+</main>
+
+<sc-if value="{{picked}}" hint-placeholder-val="{{ true }}">
+<div style="position: sticky; bottom: 0; border-top: 1px solid #27272a; background: #09090b">
+<div style="max-width: 760px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<span style="font-size: 13px; color: #9f9fa9">{{summary}}</span>
+<div style="display: flex; gap: 8px"><a href="ServiceC.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; color: #d4d4d8; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center">Cancel</a><a href="ServiceC.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; background: #fafafa; color: #18181b; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center">Save changes</a></div>
+</div>
+</div>
+</sc-if>
+
+
+<sc-if value="{{confirm}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{closeConfirm}}" aria-hidden="true" style="position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,0.6)"></div>
+<div role="alertdialog" aria-modal="true" aria-labelledby="rm" style="position: fixed; left: 50%; top: 30%; transform: translateX(-50%); z-index: 21; width: min(440px, calc(100% - 32px)); box-sizing: border-box; border: 1px solid #27272a; border-radius: 10px; background: #09090b; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 10px">
+<span id="rm" style="font-size: 16px; font-weight: 600">Remove Amazon Web Services from Default View?</span>
+<span style="font-size: 13px; line-height: 1.5; color: #9f9fa9">AWS has an active incident right now. Removing it stops alerts for it in this view immediately. History is kept, and AWS stays in 2 other views.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button type="button" onClick="{{closeConfirm}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif; cursor: pointer">Cancel</button><a href="ViewV3.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; background: rgba(251,44,54,0.2); color: #ff6467; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center">Remove</a></div>
+</div>
+</sc-if>
+
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,0.6)"></div>
+<div role="alertdialog" aria-modal="true" aria-labelledby="sw-t" aria-describedby="sw-d" style="position: absolute; left: 50%; top: 220px; transform: translateX(-50%); z-index: 31; width: min(440px, calc(100% - 32px)); box-sizing: border-box; border: 1px solid #27272a; border-radius: 10px; background: #09090b; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+<span id="sw-t" style="font-size: 16px; font-weight: 600">Switch to Payments stack?</span>
+<span id="sw-d" style="font-size: 13px; line-height: 1.5; color: #9f9fa9">Your changes to Amazon Web Services in Default View haven’t been saved and will be lost.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><a href="EditService.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; color: #fafafa; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center">Keep editing</a><a href="SwitchResult.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; background: rgba(251,44,54,0.2); color: #ff6467; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center">Discard and switch</a></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const picked = st.picking !== true;
+const mode = st.mode || 'custom';
+const open = st.open || { 'us-east-1': true, 'us-west-2': true, 'Global': false };
+const sel = st.sel || { 'us-east-1/Lambda': true, 'us-east-1/API Gateway': true, 'us-west-2/Lambda': true, 'us-west-2/API Gateway': true, 'us-west-2/SQS': true };
+const G = [
+{ name: 'us-east-1', items: [['Lambda', 'up'], ['EC2', 'up'], ['S3', 'up'], ['API Gateway', 'up']] },
+{ name: 'us-west-2', items: [['Lambda', 'down'], ['API Gateway', 'down'], ['SQS', 'up']] },
+{ name: 'Global', items: [['CloudFront', 'up'], ['IAM', 'up'], ['Route 53', 'up']] }
+];
+const box = (on, partial) => ({ boxBorder: on || partial ? '#fafafa' : '#52525c', boxBg: on || partial ? '#fafafa' : 'transparent', mark: on ? '✓' : (partial ? '–' : '') });
+const setSel = (next) => this.setState({ sel: next, dirty: true });
+let selCount = 0;
+const groups = G.map((g) => {
+const keys = g.items.map((it) => g.name + '/' + it[0]);
+const n = keys.filter((k) => sel[k]).length;
+selCount += n;
+const all = n === keys.length, some = n > 0 && !all;
+return Object.assign({
+name: g.name, count: n + '/' + keys.length, open: !!open[g.name], expanded: open[g.name] ? 'true' : 'false', rot: open[g.name] ? 'rotate(90deg)' : 'none',
+aria: all ? 'true' : (some ? 'mixed' : 'false'),
+toggleOpen: () => this.setState({ open: Object.assign({}, open, { [g.name]: !open[g.name] }) }),
+toggleAll: () => { const next = Object.assign({}, sel); keys.forEach((k) => { next[k] = !all; }); setSel(next); },
+items: g.items.map((it) => { const k = g.name + '/' + it[0]; const on = !!sel[k]; return Object.assign({ name: it[0], aria: on ? 'true' : 'false', toggle: () => { const next = Object.assign({}, sel); next[k] = !on; this.setState({ sel: next, dirty: true }); } }, box(on, false)); })
+}, box(all, some));
+});
+const M = [['all', 'All components', 'Every current and future component.'], ['custom', 'Choose components', 'Only alert for the parts you use.']];
+return {
+picked: picked,
+custom: mode === 'custom',
+modes: M.map((m) => ({ label: m[1], desc: m[2], checked: m[0] === mode ? 'true' : 'false', border: m[0] === mode ? '#fafafa' : '#27272a', bg: m[0] === mode ? '#18181b' : 'transparent', ring: m[0] === mode ? '#fafafa' : '#52525c', dot: m[0] === mode ? '#fafafa' : 'transparent', pick: () => this.setState({ mode: m[0], dirty: true }) })),
+confirm: !!st.confirm,
+openConfirm: () => this.setState({ confirm: true }),
+closeConfirm: () => this.setState({ confirm: false }),
+groups: groups,
+selCount: String(selCount),
+summary: 'Unsaved changes'
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add, edit and remove service edge cases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+</style>
+</helmet>
+<div style="background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif; min-height: 100%; padding: 48px 32px 64px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Add, edit &amp; remove service — edge cases</h1>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Entry points — row menu on the Services table</h2>
+<div role="menu" aria-label="Actions for GitHub" style="width: 180px; padding: 4px; border: 1px solid #27272a; border-radius: 10px; background: #09090b; box-shadow: 0 16px 40px rgba(0,0,0,0.6)">
+<span role="menuitem" style="display: flex; height: 32px; align-items: center; padding: 0 8px; font-size: 13px; border-radius: 6px; background: #18181b">Edit</span>
+<div role="separator" style="height: 1px; background: #27272a; margin: 4px -4px"></div>
+<span role="menuitem" style="display: flex; height: 32px; align-items: center; padding: 0 8px; font-size: 13px; border-radius: 6px; color: #ff6467">Remove from view</span>
+</div>
+<span style="font-size: 12px; color: #9f9fa9">Edit opens the Edit service page (also reachable from the service page header). Remove always asks first.</span>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Search — no match, and requesting a provider</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; border-bottom: 1px solid #27272a; font-size: 14px">grafna cloud</div>
+<div style="padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span style="font-size: 14px; font-weight: 500">No status page called “grafna cloud”</span>
+<span style="font-size: 13px; color: #9f9fa9">Did you mean <a href="#">Grafana Cloud</a>? Or ask for it to be supported.</span>
+<button type="button" style="margin-top: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Request a provider on GitHub ↗</button>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Search — already added, and a lookalike name</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #1f1f23; color: #71717a"><span style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid #27272a; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600">ST</span><span style="flex: 1; font-size: 14px">Stripe</span><a href="#" style="font-size: 12px; color: #9f9fa9">Already in this view · Edit</a></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #1f1f23"><span style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid #27272a; background: #18181b; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: #d4d4d8">GH</span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px">GitHub</span><span style="font-size: 12px; color: #9f9fa9">githubstatus.com</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px"><span style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid #27272a; background: #18181b; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: #d4d4d8">GE</span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px">GitHub Enterprise Importer</span><span style="font-size: 12px; color: #9f9fa9">eu.githubstatus.com · separate status page</span></span></div>
+</div>
+<span style="font-size: 12px; color: #9f9fa9">Each result shows its status-page domain so similar names can be told apart.</span>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Components — loading, failed, none published</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px">
+<div style="padding: 14px 16px; border-bottom: 1px solid #1f1f23; display: flex; flex-direction: column; gap: 8px" aria-busy="true"><span style="height: 12px; width: 40%; border-radius: 6px; background: #27272a"></span><span style="height: 12px; width: 60%; border-radius: 6px; background: #1f1f23"></span></div>
+<div role="alert" style="padding: 14px 16px; border-bottom: 1px solid #1f1f23; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px"><span style="flex: 1; min-width: 200px; color: #ff6467">Couldn't load components from health.aws.amazon.com.</span><button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Retry</button></div>
+<div style="padding: 14px 16px; font-size: 13px; color: #9f9fa9">This provider doesn't publish components. Statusy alerts on every incident they post — “Choose components” is hidden.</div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Validation — nothing chosen</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 500">Components · 0 of 312 selected</span><span role="alert" style="font-size: 12px; color: #ff6467">Pick at least one component, or switch to “All components”.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 500">Alert on · nothing checked</span><span role="alert" style="font-size: 12px; color: #ffb900">Statusy will show this service's status but never alert on it. Save anyway?</span></div>
+<button type="button" disabled style="width: fit-content; height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif; opacity: 0.5">Add service</button>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Huge component lists (AWS has 300+)</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 12px; height: 40px; border-bottom: 1px solid #27272a; font-size: 13px"><span style="flex: 1">lambda</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">31 matches</span></div>
+<div style="display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #1f1f23; flex-wrap: wrap"><button type="button" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 12px Geist, sans-serif">Select all 31 matches</button><button type="button" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 12px Geist, sans-serif">Show selected only (12)</button><button type="button" style="height: 28px; padding: 0 10px; border-radius: 6px; border: none; background: transparent; color: #9f9fa9; font: 500 12px Geist, sans-serif">Clear</button></div>
+<div style="padding: 10px 12px; font-size: 12px; color: #9f9fa9">Groups start collapsed above 20 components. Matches are highlighted and their groups auto-expand.</div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Edit — provider renamed or removed a component</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; height: 32px; font-size: 13px; color: #d4d4d8"><span style="width: 16px; height: 16px; border-radius: 4px; background: #fafafa; color: #09090b; font-size: 12px; line-height: 16px; text-align: center; font-weight: 700">✓</span>Lambda<span style="margin-left: auto; font-size: 12px; color: #9f9fa9">was “AWS Lambda”</span></div>
+<div style="display: flex; align-items: center; gap: 10px; height: 32px; font-size: 13px; color: #71717a; text-decoration: line-through"><span style="width: 16px; height: 16px; border-radius: 4px; border: 1px solid #52525c; text-decoration: none"></span>Elastic Transcoder<span style="margin-left: auto; font-size: 12px; text-decoration: none; color: #ffb900">No longer published · will be removed on save</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Switching from “Choose” to “All” after picking</h2>
+<div role="status" style="padding: 12px 16px; border: 1px solid #27272a; border-radius: 10px; font-size: 13px; line-height: 1.5; color: #d4d4d8">Your 5 picked components are kept until you save, so you can switch back. <span style="color: #9f9fa9">Saving with “All components” clears the selection.</span></div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">After saving — feedback and first check</h2>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div role="status" style="display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #27272a; border-radius: 8px; background: #09090b; font-size: 13px; box-shadow: 0 16px 40px rgba(0,0,0,0.5)"><span style="width: 6px; height: 6px; border-radius: 999px; background: #00bc7d"></span><span style="flex: 1">Twilio added to Default View · checking its status…</span><a href="#" style="font-size: 13px">View</a></div>
+<div role="status" style="display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #27272a; border-radius: 8px; background: #09090b; font-size: 13px"><span style="flex: 1">GitHub removed from Default View</span><button type="button" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 12px Geist, sans-serif">Undo</button></div>
+<div role="status" style="padding: 12px 14px; border: 1px solid rgba(251,44,54,0.35); border-radius: 10px; font-size: 13px; line-height: 1.5">Twilio added — <span style="color: #ff6467">it's down right now</span>. <span style="color: #9f9fa9">Your notifications will fire for the active incident.</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Save failed, and leaving with unsaved changes</h2>
+<div role="alert" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border: 1px solid rgba(251,44,54,0.35); border-radius: 10px; font-size: 13px"><span style="flex: 1; min-width: 200px; color: #ff6467">Couldn't save — the server didn't respond. Your choices are still here.</span><button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Retry</button></div>
+<div role="alertdialog" aria-labelledby="lv2" style="border: 1px solid #27272a; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 10px; max-width: 420px"><span id="lv2" style="font-size: 16px; font-weight: 600">Leave without saving?</span><span style="font-size: 13px; color: #9f9fa9">Your component choices for AWS will be lost.</span><div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Stay</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif">Leave</button></div></div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Remove — last service in the view</h2>
+<div role="alertdialog" aria-labelledby="rl" style="border: 1px solid #27272a; border-radius: 10px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 10px; max-width: 440px">
+<span id="rl" style="font-size: 16px; font-weight: 600">Remove Stripe from Payments stack?</span>
+<span style="font-size: 13px; line-height: 1.5; color: #9f9fa9">It's the only service in this view. The view and its 2 notifications stay, but they'll have nothing to alert on.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Cancel</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: rgba(251,44,54,0.2); color: #ff6467; font: 500 14px Geist, sans-serif">Remove</button></div>
+</div>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

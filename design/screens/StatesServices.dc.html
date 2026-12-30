@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Services edge cases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+</style>
+</helmet>
+<div style="background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif; min-height: 100%; padding: 48px 32px 64px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Services — edge cases</h1>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Row states — every status a service row can show</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; overflow-x: auto">
+<div style="min-width: 640px">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px 110px 40px; gap: 16px; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #d4d4d8; background: #18181b; border-bottom: 1px solid #27272a"><span>Service</span><span>Status</span><span style="text-align: right">Uptime 90d</span><span></span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px 110px 40px; gap: 16px; padding: 12px 16px; align-items: center; border-bottom: 1px solid #1f1f23">
+<div style="display: flex; align-items: center; gap: 12px; min-width: 0"><span style="width: 28px; height: 28px; flex: none; border-radius: 7px; border: 1px solid #27272a; background: #18181b; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: #d4d4d8">{{r.mono}}</span><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="font-size: 12px; color: {{r.subColor}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.sub}}</span></div></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 12px; font-weight: 500; color: {{r.text}}; border: 1px solid {{r.border}}; border-radius: 999px; padding: 2px 8px"><span style="width: 6px; height: 6px; border-radius: 999px; background: {{r.dot}}"></span>{{r.label}}</span>
+<span style="text-align: right; font-family: 'Geist Mono', monospace; font-size: 13px; color: #d4d4d8">{{r.uptime}}</span>
+<span style="color: #71717a; text-align: center">⋯</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Empty view — no services yet</h2>
+<div style="border: 1px dashed #3f3f46; border-radius: 10px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"></path><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"></path></svg>
+<span style="font-size: 15px; font-weight: 500">No services in this view yet</span>
+<span style="font-size: 13px; color: #9f9fa9; max-width: 340px">Add the status pages your team depends on. Stat cards and the table appear once the first one is added.</span>
+<button type="button" style="margin-top: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 14px Geist, sans-serif">Add service</button>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Stat cards — all clear, and too little history</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9f9fa9">Right now</span><span style="font-family: 'Geist Mono', monospace; font-size: 22px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #00bc7d"></span>All up</span><span style="font-size: 12px; color: #9f9fa9">8 of 8 operational</span></div>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9f9fa9">Uptime · 90d</span><span style="font-family: 'Geist Mono', monospace; font-size: 22px; font-weight: 500; color: #9f9fa9">—</span><span style="font-size: 12px; color: #9f9fa9">Needs 7 days of data · 3 so far</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Loading — first paint</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px" aria-busy="true">
+<div style="display: flex; gap: 12px; align-items: center"><span style="width: 28px; height: 28px; border-radius: 7px; background: #27272a"></span><span style="height: 12px; width: 40%; border-radius: 6px; background: #27272a"></span><span style="margin-left: auto; height: 12px; width: 70px; border-radius: 6px; background: #1f1f23"></span></div>
+<div style="display: flex; gap: 12px; align-items: center"><span style="width: 28px; height: 28px; border-radius: 7px; background: #27272a"></span><span style="height: 12px; width: 55%; border-radius: 6px; background: #27272a"></span><span style="margin-left: auto; height: 12px; width: 70px; border-radius: 6px; background: #1f1f23"></span></div>
+<div style="display: flex; gap: 12px; align-items: center"><span style="width: 28px; height: 28px; border-radius: 7px; background: #27272a"></span><span style="height: 12px; width: 32%; border-radius: 6px; background: #27272a"></span><span style="margin-left: auto; height: 12px; width: 70px; border-radius: 6px; background: #1f1f23"></span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Stale data — Statusy can't refresh</h2>
+<div role="status" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border: 1px solid rgba(254,154,0,0.4); border-radius: 10px">
+<span style="width: 8px; height: 8px; border-radius: 999px; background: #fe9a00; flex: none"></span>
+<span style="flex: 1; min-width: 200px; font-size: 13px; line-height: 1.5">Can't reach the Statusy server. <span style="color: #9f9fa9">Showing data from 14 minutes ago — statuses may be out of date.</span></span>
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Retry</button>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Search — no matches</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span style="font-size: 14px; font-weight: 500">No services match “grafna”</span>
+<span style="font-size: 13px; color: #9f9fa9">Check the spelling, or add it as a new service.</span>
+<div style="display: flex; gap: 8px; margin-top: 8px"><button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 13px Geist, sans-serif">Clear search</button><button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 13px Geist, sans-serif">Add service</button></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Widespread outage — one strip replaces a wall of red</h2>
+<div role="alert" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(251,44,54,0.5); background: rgba(251,44,54,0.08)">
+<div style="flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">6 of 8 services went down within 4 minutes</span><span style="font-size: 13px; color: #d4d4d8">First report: Amazon Web Services at 09:12. <span style="color: #9f9fa9">Based on timing only.</span></span></div>
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: #fafafa; color: #18181b; font: 500 13px Geist, sans-serif">View AWS incident</button>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Remove service — confirm</h2>
+<div role="alertdialog" aria-labelledby="rm-title" style="border: 1px solid #27272a; border-radius: 10px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 10px; max-width: 420px">
+<span id="rm-title" style="font-size: 16px; font-weight: 600">Remove GitHub from Default View?</span>
+<span style="font-size: 13px; line-height: 1.5; color: #9f9fa9">Its alerts stop for this view. History is kept, and GitHub stays in 2 other views.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Cancel</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: none; background: rgba(251,44,54,0.2); color: #ff6467; font: 500 14px Geist, sans-serif">Remove</button></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Add service — already in this view</h2>
+<div style="max-width: 420px; border: 1px solid #27272a; border-radius: 8px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; border-bottom: 1px solid #27272a; font-size: 14px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9f9fa9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>stri</div>
+<div role="listbox" style="padding: 4px">
+<div role="option" aria-disabled="true" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; border-radius: 6px; color: #71717a; font-size: 14px"><span style="width: 22px; height: 22px; border-radius: 6px; border: 1px solid #27272a; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600">ST</span><span style="flex: 1">Stripe</span><span style="font-size: 12px">Already added</span></div>
+<div role="option" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; border-radius: 6px; background: #18181b; font-size: 14px"><span style="width: 22px; height: 22px; border-radius: 6px; border: 1px solid #27272a; background: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #d4d4d8">SC</span><span style="flex: 1">Stripchat Status</span></div>
+</div>
+</div>
+<span style="font-size: 12px; color: #9f9fa9">Services already in the view stay in the list, disabled, with “Already added”. To change one, use Edit from its row menu.</span>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const P = {
+up: { label: 'Operational', dot: '#00bc7d', text: '#d4d4d8', border: '#27272a' },
+down: { label: 'Down', dot: '#fb2c36', text: '#ff6467', border: 'rgba(251,44,54,0.35)' },
+unk: { label: 'Unknown', dot: '#71717a', text: '#9f9fa9', border: '#27272a' },
+chk: { label: 'Checking…', dot: '#71717a', text: '#9f9fa9', border: '#27272a' }
+};
+const r = (mono, name, sub, subColor, uptime, p) => Object.assign({ mono: mono, name: name, sub: sub, subColor: subColor, uptime: uptime }, P[p]);
+return {
+rows: [
+r('CF', 'Cloudflare', '9 components', '#9f9fa9', '99.97%', 'up'),
+r('AW', 'Amazon Web Services', 'Increased invoke error rates', '#ff6467', '99.71%', 'down'),
+r('GH', 'GitHub', 'Delayed Actions job starts · +2 more incidents', '#ffb900', '99.86%', 'up'),
+r('DD', 'Datadog', 'Maintenance in progress · ends 05:00 UTC', '#51a2ff', '99.95%', 'up'),
+r('LN', 'Linear', 'Status page unreachable since 10:40 · last known: operational', '#9f9fa9', '100.00%', 'unk'),
+r('NT', 'Notion', 'Added just now · first check in progress', '#9f9fa9', '—', 'chk'),
+r('SW', 'SolarWinds Observability SaaS — North America production cluster (na-01)', 'Elevated ingestion latency for logs and traces in the na-01 region', '#ffb900', '99.90%', 'up'),
+r('ZD', 'Zendesk', 'Provider no longer publishes this status page', '#ff6467', '—', 'unk')
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Incident detail edge cases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#09090b}
+a{color:#fafafa}a:hover{color:#d4d4d8}
+</style>
+</helmet>
+<div style="background: #09090b; color: #fafafa; font-family: Geist, ui-sans-serif, system-ui, sans-serif; min-height: 100%; padding: 48px 32px 64px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Incident detail — edge cases</h1>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Header — every kind of incident</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px">
+<sc-for list="{{heads}}" as="h" hint-placeholder-count="4">
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 16px; font-weight: 600; line-height: 1.3">{{h.title}}</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: {{h.color}}"><span style="width: 6px; height: 6px; border-radius: 999px; background: {{h.dot}}"></span>{{h.state}}</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 10px; border-top: 1px solid #27272a">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #9f9fa9">{{h.l1}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">{{h.v1}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #9f9fa9">{{h.l2}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: {{h.c2}}">{{h.v2}}</span></span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Affected components — none listed, one, not in your view</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px">
+<div style="padding: 14px 16px; border-bottom: 1px solid #1f1f23; font-size: 13px; color: #9f9fa9">The provider didn't list affected components. <span style="color: #d4d4d8">Treat this as possibly affecting everything you monitor.</span></div>
+<div style="padding: 14px 16px; border-bottom: 1px solid #1f1f23; display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="color: #9f9fa9">One component: no section, just</span><span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 2px 8px">Actions</span></div>
+<div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px"><span style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center"><span style="font-size: 12px; color: #d4d4d8; border: 1px solid #27272a; border-radius: 6px; padding: 2px 8px">Lambda · us-west-2</span><span style="font-size: 12px; color: #71717a; border: 1px dashed #3f3f46; border-radius: 6px; padding: 2px 8px">SQS · eu-west-1</span><span style="font-size: 12px; color: #71717a; border: 1px dashed #3f3f46; border-radius: 6px; padding: 2px 8px">AppSync · eu-west-1</span></span><span style="font-size: 12px; color: #9f9fa9">Dashed = affected, but not monitored in Default View.</span></div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Updates — none yet</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span style="font-size: 14px; font-weight: 500">No updates from the provider yet</span>
+<span style="font-size: 13px; color: #9f9fa9">The incident was opened 3 minutes ago. New updates appear here automatically.</span>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Updates — long text, many updates, new one arriving</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<button type="button" style="width: fit-content; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(43,127,255,0.5); background: rgba(43,127,255,0.1); color: #8ec5ff; font: 500 12px Geist, sans-serif">1 new update · show</button>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">Identified <span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 400; color: #9f9fa9">11/10/2026, 10:20 AM</span></span><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #d4d4d8">We have identified the root cause as a latent defect in the request routing subsystem that was triggered by a routine capacity change. We are rolling back the change across affected Availability Zones and expect error rates to begin…</p><button type="button" style="width: fit-content; height: 24px; padding: 0; border: none; background: transparent; color: #9f9fa9; font: 500 12px Geist, sans-serif; text-decoration: underline">Show full update</button></div>
+<button type="button" style="height: 36px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #d4d4d8; font: 500 13px Geist, sans-serif">Show 12 earlier updates</button>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">Investigating <span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 400; color: #9f9fa9">11/10/2026, 9:12 AM</span></span><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #d4d4d8">We are investigating increased invoke error rates.</p></div>
+</div>
+<span style="font-size: 12px; color: #9f9fa9">Updates over 4 lines are clamped. With more than 5, the newest 3 and the first are shown. Links in updates open in a new tab; provider HTML is stripped to plain text.</span>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Provider changes — removed, reopened, title edited</h2>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div role="status" style="padding: 12px 16px; border: 1px solid #27272a; border-radius: 10px; font-size: 13px; line-height: 1.5; color: #d4d4d8">The provider removed this incident from their status page on Nov 10. <span style="color: #9f9fa9">Statusy keeps its copy; the Source link no longer works.</span></div>
+<div role="status" style="padding: 12px 16px; border: 1px solid rgba(251,44,54,0.35); border-radius: 10px; font-size: 13px; line-height: 1.5; color: #d4d4d8">Reopened at 12:40 after being resolved at 11:55. <span style="color: #9f9fa9">Duration counts both periods: 3h 02m.</span></div>
+<div role="status" style="padding: 12px 16px; border: 1px solid #27272a; border-radius: 10px; font-size: 13px; line-height: 1.5; color: #9f9fa9">Title changed by the provider · was “Increased error rates”.</div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Stale — can't refresh this incident</h2>
+<div role="status" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border: 1px solid rgba(254,154,0,0.4); border-radius: 10px">
+<span style="width: 8px; height: 8px; border-radius: 999px; background: #fe9a00; flex: none"></span>
+<span style="flex: 1; min-width: 200px; font-size: 13px; line-height: 1.5">Last synced 22 minutes ago. <span style="color: #9f9fa9">There may be newer updates on the provider's page.</span></span>
+<a href="#" style="font-size: 13px">Open source</a>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Copy link — confirmation, and no source link</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">Copied ✓</button>
+<span style="font-size: 13px; color: #71717a">Source unavailable</span>
+<span style="flex: 1 1 100%; font-size: 12px; color: #9f9fa9">The button reverts after 2s. “Source” is greyed out when the provider gives no per-incident link.</span>
+</div>
+</section>
+
+<section style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Breadcrumb — long names, and narrow screens</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<nav aria-label="Breadcrumb example, desktop" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9f9fa9; min-width: 0">
+<a href="#" style="color: #9f9fa9; text-decoration: none; flex: none">Default View</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="m9 18 6-6-6-6"></path></svg><a href="#" style="color: #9f9fa9; text-decoration: none; flex: none">Services</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="m9 18 6-6-6-6"></path></svg><a href="#" title="SolarWinds Observability SaaS — North America production cluster (na-01)" style="color: #9f9fa9; text-decoration: none; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">SolarWinds Observability SaaS — North America production cluster (na-01)</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="m9 18 6-6-6-6"></path></svg><span aria-current="page" title="[RESOLVED] Increased error rates and latencies for multiple services in the US-EAST-1 Region" style="color: #fafafa; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[RESOLVED] Increased error rates and latencies for multiple services in the US-EAST-1 Region</span>
+</nav>
+<nav aria-label="Breadcrumb example, phone" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9f9fa9; max-width: 360px; min-width: 0">
+<a href="#" style="color: #9f9fa9; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; flex: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Amazon Web Services</a>
+</nav>
+<span style="font-size: 12px; color: #9f9fa9">Desktop: earlier crumbs never shrink; a long service name caps at 220px and the current page takes the rest, each with the full name on hover. Phone: only a back link to the parent.</span>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 500; color: #9f9fa9">Incident not found</h2>
+<div style="border: 1px solid #27272a; border-radius: 10px; padding: 36px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9f9fa9">404</span>
+<span style="font-size: 15px; font-weight: 500">We can't find this incident</span>
+<span style="font-size: 13px; color: #9f9fa9">The link may be wrong, or the service was removed from this view.</span>
+<button type="button" style="margin-top: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #27272a; background: transparent; color: #fafafa; font: 500 14px Geist, sans-serif">All Amazon Web Services incidents</button>
+</div>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+heads: [
+{ title: 'Increased invoke error rates', state: 'Investigating', color: '#ff6467', dot: '#fb2c36', l1: 'Created At', v1: '11/10, 9:12 AM', l2: 'Duration', v2: '2h 14m · ongoing', c2: '#ff6467' },
+{ title: 'Elevated launch failures', state: 'Resolved', color: '#d4d4d8', dot: '#00bc7d', l1: 'Resolved At', v1: '11/7, 5:15 AM', l2: 'Duration', v2: '54m', c2: '#fafafa' },
+{ title: 'Network maintenance in LHR', state: 'Scheduled · starts in 1d 14h', color: '#d4d4d8', dot: '#71717a', l1: 'Window', v1: '11/12, 02:00–05:00', l2: 'Expected impact', v2: 'Rerouting', c2: '#fafafa' },
+{ title: 'Database upgrade · us-east-1', state: 'Maintenance in progress', color: '#51a2ff', dot: '#2b7fff', l1: 'Window', v1: '11/10, 02:00–05:00', l2: 'Time left', v2: '1h 20m', c2: '#fafafa' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
