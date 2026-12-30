@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/yash492/statusy"
 	"github.com/yash492/statusy/internal/adapter/oidc"
+	"github.com/yash492/statusy/internal/adapter/passkey"
 	"github.com/yash492/statusy/internal/adapter/pgx/componentgroupsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/componentsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/incidentsdb"
@@ -34,6 +35,7 @@ import (
 	"github.com/yash492/statusy/internal/command"
 	"github.com/yash492/statusy/internal/common/apperrors"
 	"github.com/yash492/statusy/internal/config"
+	"github.com/yash492/statusy/internal/domain/signin"
 	"github.com/yash492/statusy/internal/port/httphandler"
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
 )
@@ -107,6 +109,14 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 	usersRepo := usersdb.NewPostgresUsersRepository(deps.writeDB, deps.auth.SessionDuration)
 	rolesRepo := rolesdb.NewPostgresRolesRepository(deps.readDB, deps.writeDB)
 	settingsRepo := settingsdb.NewPostgresSettingsRepository(deps.writeDB)
+	var passkeys signin.Passkeys // stays nil without a root URL
+	if deps.auth.RootURL != "" {
+		webAuthn, err := passkey.New(deps.auth.RootURL)
+		if err != nil {
+			return ServerApplication{}, fmt.Errorf("failed to set up passkeys: %w", err)
+		}
+		passkeys = webAuthn
+	}
 	sessions, err := session.New(lg, stdlib.OpenDBFromPool(deps.writeDB), deps.auth.SessionDuration, deps.auth.SecureCookies)
 	if err != nil {
 		return ServerApplication{}, fmt.Errorf("failed to set up the session store: %w", err)
@@ -115,6 +125,7 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 		Logger:                              lg,
 		AccountCmd:                          command.NewAccountCmd(lg, usersRepo, usersRepo.Sessions(), usersRepo.TOTP(), settingsRepo),
 		UsersCmd:                            command.NewUsersCmd(lg, usersRepo, rolesRepo, usersRepo.Sessions(), settingsRepo),
+		PasskeyCmd:                          command.NewPasskeyCmd(lg, usersRepo, usersRepo.Passkeys(), passkeys),
 		SSOCmd:                              command.NewSSOCmd(lg, usersRepo, rolesRepo, settingsRepo, oidc.New()),
 		SecureCookies:                       deps.auth.SecureCookies,
 		RolesCmd:                            command.NewRolesCmd(lg, rolesRepo),

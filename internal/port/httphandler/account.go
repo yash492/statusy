@@ -23,6 +23,7 @@ func (h Handler) GetAuthStatus(ctx context.Context, _ api.GetAuthStatusRequestOb
 	return api.GetAuthStatus200JSONResponse{
 		SetupRequired:        required,
 		PasswordLoginEnabled: !settings.DisablePasswordLogin,
+		PasskeysEnabled:      h.PasskeyCmd.Enabled(),
 		Oidc:                 api.OIDCStatus{Enabled: settings.Enabled, ProviderName: settings.ProviderName},
 	}, nil
 }

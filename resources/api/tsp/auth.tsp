@@ -33,6 +33,7 @@ model User {
   status: "enabled" | "disabled";
   role: RoleRef;
   totp_enabled: boolean;
+  passkey_count: integer;
   loggedin_at?: utcDateTime;
   created_at: utcDateTime;
   has_password: boolean;
@@ -74,6 +75,7 @@ model RoleList {
 model AuthStatus {
   setup_required: boolean;
   password_login_enabled: boolean;
+  passkeys_enabled: boolean;
   oidc: OIDCStatus;
 }
 
@@ -243,6 +245,25 @@ model TOTPSetup {
   otpauth_url: string;
 }
 
+model Passkey {
+  id: integer;
+  name: string;
+  created_at: utcDateTime;
+  last_used_at?: utcDateTime;
+}
+
+model PasskeyBeginRequest {
+  @doc("Required if you have a password")
+  current_password?: string;
+}
+
+model PasskeyFinishRequest {
+  name: string;
+
+  @doc("The PublicKeyCredential as JSON")
+  credential: Record<unknown>;
+}
+
 model OIDCSettings {
   enabled: boolean;
   provider_name: string;
@@ -301,6 +322,22 @@ op confirmTotp(@body body: TOTPCodeRequest): void | StandardErrors | TooManyRequ
 @delete
 @route("/profile/totp")
 op disableTotp(@body body: CurrentPasswordRequest): void | StandardErrors | TooManyRequestsResponse;
+
+@get
+@route("/profile/passkeys")
+op listPasskeys(): Passkey[] | StandardErrors;
+
+@post
+@route("/profile/passkeys/begin")
+op beginPasskeyRegistration(@body body: PasskeyBeginRequest): Record<unknown> | StandardErrors | TooManyRequestsResponse;
+
+@post
+@route("/profile/passkeys/finish")
+op finishPasskeyRegistration(@body body: PasskeyFinishRequest): Passkey | StandardErrors;
+
+@delete
+@route("/profile/passkeys/{passkeyId}")
+op deletePasskey(@path passkeyId: integer): void | StandardErrors;
 
 @get
 @route("/settings/oidc")

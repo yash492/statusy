@@ -33,7 +33,7 @@ func RunCommand(ctx context.Context, lg *slog.Logger, readDB, writeDB *pgxpool.P
 		if err := cmd.ResetSignInByEmail(ctx, args[1]); err != nil {
 			return err
 		}
-		lg.Info("two-factor removed, sessions ended")
+		lg.Info("two-factor and passkeys removed, sessions ended")
 	default:
 		return errors.New(usage)
 	}
