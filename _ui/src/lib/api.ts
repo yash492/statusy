@@ -1,0 +1,94 @@
+export type Permission =
+	| 'views:get'
+	| 'views:manage'
+	| 'notifications:get'
+	| 'notifications:manage'
+	| 'users:get'
+	| 'users:manage'
+	| 'roles:get'
+	| 'roles:manage';
+
+export type RoleRef = { id: number; name: string };
+
+export type Me = {
+	id: number;
+	name: string;
+	email: string;
+	role: RoleRef;
+	permissions: Permission[];
+	has_password: boolean;
+};
+
+export class ApiError extends Error {
+	constructor(
+		readonly status: number,
+		readonly code: string,
+		message: string
+	) {
+		super(message);
+	}
+}
+
+type Handlers = { unauthorized: () => void; forbidden: () => void };
+
+let handlers: Handlers = { unauthorized: () => {}, forbidden: () => {} };
+
+export function setApiHandlers(next: Handlers) {
+	handlers = next;
+}
+
+type Options = {
+	body?: unknown;
+	/** The caller deals with a 401 itself instead of being sent to the login page. */
+	allow401?: boolean;
+};
+
+const fallbackMessages: Record<number, string> = {
+	401: 'You are signed out.',
+	403: "You don't have permission to do that.",
+	429: 'Too many attempts. Wait a minute and try again.'
+};
+
+async function request<T>(method: string, path: string, options: Options = {}): Promise<T> {
+	let res: Response;
+	try {
+		res = await fetch(`/api${path}`, {
+			method,
+			credentials: 'same-origin',
+			headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+			body: options.body === undefined ? undefined : JSON.stringify(options.body)
+		});
+	} catch {
+		throw new ApiError(0, 'NETWORK', 'Could not reach the server. Check your connection.');
+	}
+
+	if (!res.ok) {
+		const data = await res.json().catch(() => null);
+		const error = new ApiError(
+			res.status,
+			data?.code ?? 'INTERNAL',
+			data?.message || fallbackMessages[res.status] || `Request failed (${res.status}).`
+		);
+		if (res.status === 401 && !options.allow401) handlers.unauthorized();
+		if (res.status === 403) handlers.forbidden();
+		throw error;
+	}
+
+	if (res.status === 204) return undefined as T;
+	return (await res.json()) as T;
+}
+
+export const api = {
+	authStatus: () => request<{ setup_required: boolean }>('GET', '/auth/status', { allow401: true }),
+	setup: (body: { name: string; email: string; password: string }) =>
+		request<Me>('POST', '/auth/setup', { body, allow401: true }),
+	login: (body: { email: string; password: string }) =>
+		request<Me>('POST', '/auth/login', { body, allow401: true }),
+	logout: () => request<void>('POST', '/auth/logout', { allow401: true }),
+
+	profile: () => request<Me>('GET', '/profile', { allow401: true })
+};
+
+export function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : 'Something went wrong.';
+}
