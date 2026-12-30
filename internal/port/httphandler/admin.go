@@ -145,15 +145,16 @@ func (h Handler) DeleteRole(ctx context.Context, request api.DeleteRoleRequestOb
 
 func toUser(u users.User) api.User {
 	return api.User{
-		TotpEnabled: u.TOTPEnabled,
-		Id:          u.ID,
-		Name:        u.Name,
-		Email:       u.Email,
-		Status:      api.UserStatus(u.Status),
-		Role:        api.RoleRef{Id: u.Role.ID, Name: u.Role.Name},
-		LoggedinAt:  u.LoggedInAt,
-		CreatedAt:   u.CreatedAt,
-		HasPassword: u.HasPassword,
+		TotpEnabled:  u.TOTPEnabled,
+		PasskeyCount: u.PasskeyCount,
+		Id:           u.ID,
+		Name:         u.Name,
+		Email:        u.Email,
+		Status:       api.UserStatus(u.Status),
+		Role:         api.RoleRef{Id: u.Role.ID, Name: u.Role.Name},
+		LoggedinAt:   u.LoggedInAt,
+		CreatedAt:    u.CreatedAt,
+		HasPassword:  u.HasPassword,
 	}
 }
 

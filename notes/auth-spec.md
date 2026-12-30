@@ -72,23 +72,30 @@ SAML is not covered. Removing someone at the SSO provider does not end their Sta
 - The secret is never returned after setup. It is stored unencrypted, like the OIDC secret.
 - No recovery codes. A user manager resets it, or `statusy reset-sign-in <email>` on the server.
 
+### Passkeys
+
+- `go-webauthn`, discoverable credentials, user verification required. Challenges are single-use, kept on the server and expire after 5 minutes.
+- Needs `auth.root_url` in the config (for example `https://status.example.com`), which fixes the allowed origin. Never taken from the `Host` header. Unset → passkeys are hidden and their routes return 404.
+- Added, named and removed from the profile. Adding one needs the current password if the user has one.
+
 ### Resetting someone's sign-in
 
-`DELETE /api/users/{id}/sign-in-methods` (`users:manage`, same escalation rules) removes the user's TOTP and ends their sessions.
+`DELETE /api/users/{id}/sign-in-methods` (`users:manage`, same escalation rules) removes the user's TOTP and passkeys and ends their sessions.
 
 ### API (PR 2)
 
 | Method and path | Needs |
 |---|---|
-| `GET /api/auth/status` adds `password_login_enabled`, `oidc: {enabled, provider_name}` | public |
+| `GET /api/auth/status` adds `password_login_enabled`, `passkeys_enabled`, `oidc: {enabled, provider_name}` | public |
 | `GET /api/auth/oidc/login?next=`, `GET /api/auth/oidc/callback` | public, redirects; `next` must be a local path; failure → `/login?error=sso` |
 | `POST /api/auth/login/totp` `{code}` | public |
 | `POST /api/profile/totp` `{current_password}` → `{secret, otpauth_url}`; `POST /api/profile/totp/confirm` `{code}`; `DELETE /api/profile/totp` `{current_password}` | signed in |
+| `GET /api/profile/passkeys` → `[{id, name, created_at, last_used_at?}]`; `POST .../begin` `{current_password?}`; `POST .../finish` `{name, credential}`; `DELETE .../{id}` | signed in |
 | `GET /api/settings/oidc` | `settings:get` |
 | `PUT /api/settings/oidc` | Super Admin |
 | `DELETE /api/users/{id}/sign-in-methods` | `users:manage` |
 
-`Me` adds `totp_enabled` and `method`. `User` adds `totp_enabled`.
+`Me` adds `totp_enabled` and `method`. `User` adds `totp_enabled` and `passkey_count`. The WebAuthn payloads are the library's JSON, passed through.
 
 ### SSO (OIDC)
 
@@ -146,6 +153,7 @@ auto_create_users (default true), default_role_id, allowed_domains
 - Unknown email: created with the default role when auto-creation is on; rejected when it is off or the domain is not allowed.
 - A wrong or missing state, nonce or PKCE verifier is rejected.
 - A pending TOTP login cannot reach any signed-in route; a used code is refused; attempts are limited.
+- A passkey can be added in Chrome (virtual authenticator).
 - The secret never appears in a response or log.
 - With password login off, password login is refused, and the server command restores it.
 

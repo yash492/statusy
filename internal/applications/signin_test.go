@@ -2,6 +2,12 @@ package applications_test
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -13,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/yash492/statusy/internal/applications"
+	"github.com/yash492/statusy/internal/config"
 )
 
 func code(t *testing.T, secret string, offset time.Duration) string {
@@ -170,4 +177,130 @@ func TestPasswordsUseCost12(t *testing.T) {
 	_, err := e.db.Exec(ctx, "UPDATE users SET password = crypt($2, gen_salt('bf', 6)) WHERE id = $1", id, password)
 	require.NoError(t, err)
 	e.login("u@example.com", password)
+}
+
+// authenticator is a software passkey: ES256, no attestation.
+type authenticator struct {
+	t       *testing.T
+	key     *ecdsa.PrivateKey
+	id      []byte
+	user    []byte
+	counter uint32
+	origin  string
+}
+
+const siteOrigin = "https://statusy.test"
+
+func newAuthenticator(t *testing.T) *authenticator {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	id := make([]byte, 16)
+	_, _ = rand.Read(id)
+	return &authenticator{t: t, key: key, id: id, origin: siteOrigin}
+}
+
+// cbor helpers, for the two shapes registration needs.
+func cborHead(major byte, n int) []byte {
+	switch {
+	case n < 24:
+		return []byte{major<<5 | byte(n)}
+	case n < 256:
+		return []byte{major<<5 | 24, byte(n)}
+	}
+	return []byte{major<<5 | 25, byte(n >> 8), byte(n)}
+}
+func cborBytes(b []byte) []byte { return append(cborHead(2, len(b)), b...) }
+func cborText(s string) []byte  { return append(cborHead(3, len(s)), s...) }
+
+func (a *authenticator) clientData(kind, challenge string) []byte {
+	data, err := json.Marshal(map[string]any{"type": kind, "challenge": challenge, "origin": a.origin})
+	require.NoError(a.t, err)
+	return data
+}
+
+func (a *authenticator) data(flags byte) []byte {
+	rp := sha256.Sum256([]byte("statusy.test"))
+	out := append(rp[:], flags)
+	return binary.BigEndian.AppendUint32(out, a.counter)
+}
+
+func (a *authenticator) create(options map[string]any) map[string]any {
+	publicKey := options["publicKey"].(map[string]any)
+	handle, err := b64.DecodeString(publicKey["user"].(map[string]any)["id"].(string))
+	require.NoError(a.t, err)
+	a.user = handle
+
+	point, err := a.key.PublicKey.Bytes() // 0x04 || X || Y
+	require.NoError(a.t, err)
+	// COSE key: {1: 2 (EC2), 3: -7 (ES256), -1: 1 (P-256), -2: x, -3: y}
+	cose := []byte{0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21}
+	cose = append(append(cose, cborBytes(point[1:33])...), 0x22)
+	cose = append(cose, cborBytes(point[33:])...)
+
+	authData := a.data(0x45) // user present, verified, credential attached
+	authData = append(authData, make([]byte, 16)...)
+	authData = binary.BigEndian.AppendUint16(authData, uint16(len(a.id)))
+	authData = append(append(authData, a.id...), cose...)
+
+	object := append(cborHead(5, 3), cborText("fmt")...)
+	object = append(append(object, cborText("none")...), cborText("attStmt")...)
+	object = append(append(object, cborHead(5, 0)...), cborText("authData")...)
+	object = append(object, cborBytes(authData)...)
+
+	return map[string]any{
+		"id": b64.EncodeToString(a.id), "rawId": b64.EncodeToString(a.id), "type": "public-key",
+		"response": map[string]any{
+			"clientDataJSON":    b64.EncodeToString(a.clientData("webauthn.create", publicKey["challenge"].(string))),
+			"attestationObject": b64.EncodeToString(object),
+		},
+	}
+}
+
+func (a *authenticator) register(c *client, name string) response {
+	options := c.expect(200, "POST", "/api/profile/passkeys/begin", map[string]any{"current_password": password}).json(a.t)
+	return c.do("POST", "/api/profile/passkeys/finish", map[string]any{"name": name, "credential": a.create(options)})
+}
+
+func TestPasskeys(t *testing.T) {
+	e := newEnv(t, config.AuthConfig{SessionDuration: time.Hour, RootURL: siteOrigin + "/"})
+	admin := e.setup()
+	assert.Equal(t, true, e.client().expect(200, "GET", "/api/auth/status", nil).json(t)["passkeys_enabled"])
+	id := admin.createUser("u@example.com", 3)
+	user := e.login("u@example.com", password)
+	enableTOTP(t, admin) // only to show that another user's settings do not matter
+
+	user.expect(400, "POST", "/api/profile/passkeys/begin", map[string]any{})
+	user.expect(400, "POST", "/api/profile/passkeys/begin", map[string]any{"current_password": "wrong password"})
+	options := user.expect(200, "POST", "/api/profile/passkeys/begin", map[string]any{"current_password": password}).json(t)
+	selection := options["publicKey"].(map[string]any)["authenticatorSelection"].(map[string]any)
+	assert.Equal(t, "required", selection["userVerification"])
+	assert.Equal(t, "required", selection["residentKey"])
+
+	key := newAuthenticator(t)
+	evil := newAuthenticator(t)
+	evil.origin = "https://evil.example"
+	res := evil.register(user, "Evil")
+	assert.Equal(t, 400, res.status, res.body)
+	res = key.register(user, "Laptop")
+	require.Equal(t, 200, res.status, res.body)
+	keyID := res.json(t)["id"]
+	// The challenge is used up.
+	user.expect(400, "POST", "/api/profile/passkeys/finish", map[string]any{"name": "Again", "credential": map[string]any{}})
+
+	list := user.expect(200, "GET", "/api/profile/passkeys", nil)
+	assert.Contains(t, list.body, `"name":"Laptop"`)
+	assert.NotContains(t, list.body, "last_used_at")
+	assert.EqualValues(t, 1, admin.expect(200, "GET", fmt.Sprintf("/api/users/%d", id), nil).json(t)["passkey_count"])
+
+	// Only the owner deletes it.
+	admin.expect(404, "DELETE", fmt.Sprintf("/api/profile/passkeys/%v", keyID), nil)
+	user.expect(204, "DELETE", fmt.Sprintf("/api/profile/passkeys/%v", keyID), nil)
+}
+
+func TestPasskeysNeedARootURL(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	admin.expect(404, "GET", "/api/profile/passkeys", nil)
+	admin.expect(404, "POST", "/api/profile/passkeys/begin", map[string]any{"current_password": password})
+	admin.expect(404, "DELETE", "/api/profile/passkeys/1", nil)
 }

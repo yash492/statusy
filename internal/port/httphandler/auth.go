@@ -42,9 +42,13 @@ var routePermissions = map[string]string{
 	"GET /api/auth/oidc/callback": public,
 	"POST /api/auth/login/totp":   public,
 
-	"POST /api/profile/totp":         signedIn,
-	"POST /api/profile/totp/confirm": signedIn,
-	"DELETE /api/profile/totp":       signedIn,
+	"POST /api/profile/totp":                   signedIn,
+	"POST /api/profile/totp/confirm":           signedIn,
+	"DELETE /api/profile/totp":                 signedIn,
+	"GET /api/profile/passkeys":                signedIn,
+	"POST /api/profile/passkeys/begin":         signedIn,
+	"POST /api/profile/passkeys/finish":        signedIn,
+	"DELETE /api/profile/passkeys/{passkeyId}": signedIn,
 
 	"GET /api/settings/oidc": roles.SettingsGet,
 	"PUT /api/settings/oidc": superAdmin,

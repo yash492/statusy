@@ -4,6 +4,9 @@ package signin
 
 import (
 	"context"
+	"errors"
+
+	"github.com/yash492/statusy/internal/domain/users"
 )
 
 // OIDC is the single sign-on settings.
@@ -45,4 +48,20 @@ type Provider interface {
 	AuthURL(ctx context.Context, settings OIDC, flow Flow) (string, error)
 	// Exchange trades the code for a verified identity.
 	Exchange(ctx context.Context, settings OIDC, flow Flow, code string) (Identity, error)
+}
+
+// PasskeyUser is a user with the credentials registered to them.
+type PasskeyUser struct {
+	User        users.User
+	Credentials []users.Credential
+}
+
+// ErrPasskeyRefused is any ceremony that does not check out.
+var ErrPasskeyRefused = errors.New("passkey refused")
+
+// Passkeys runs WebAuthn ceremonies. options goes to the browser; state stays
+// here and is handed back to finish.
+type Passkeys interface {
+	BeginRegistration(user PasskeyUser) (options, state []byte, err error)
+	FinishRegistration(user PasskeyUser, state, response []byte) (users.Credential, error)
 }

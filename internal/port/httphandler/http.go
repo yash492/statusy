@@ -39,6 +39,7 @@ type Handler struct {
 	UsersCmd                            command.UsersCmd
 	RolesCmd                            command.RolesCmd
 	Sessions                            SessionStore
+	PasskeyCmd                          command.PasskeyCmd
 	SSOCmd                              command.SSOCmd
 	// SecureCookies is applied to the short-lived sign-in cookies.
 	SecureCookies              bool

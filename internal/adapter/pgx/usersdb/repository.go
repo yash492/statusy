@@ -85,6 +85,7 @@ type userDto struct {
 	RoleName        string     `db:"role_name"`
 	RolePermissions []string   `db:"role_permissions"`
 	TOTPEnabled     bool       `db:"totp_enabled"`
+	PasskeyCount    int        `db:"passkey_count"`
 	UpdatedAt       time.Time  `db:"updated_at"`
 }
 
@@ -94,16 +95,17 @@ func (d userDto) toDomain() users.User {
 		role.Permissions = roles.Permissions
 	}
 	return users.User{
-		ID:          d.ID,
-		Email:       d.Email,
-		Name:        d.Name,
-		Status:      users.Status(d.Status),
-		Role:        role,
-		HasPassword: d.HasPassword,
-		LoggedInAt:  d.LoggedInAt,
-		CreatedAt:   d.CreatedAt,
-		TOTPEnabled: d.TOTPEnabled,
-		UpdatedAt:   d.UpdatedAt,
+		ID:           d.ID,
+		Email:        d.Email,
+		Name:         d.Name,
+		Status:       users.Status(d.Status),
+		Role:         role,
+		HasPassword:  d.HasPassword,
+		LoggedInAt:   d.LoggedInAt,
+		CreatedAt:    d.CreatedAt,
+		TOTPEnabled:  d.TOTPEnabled,
+		PasskeyCount: d.PasskeyCount,
+		UpdatedAt:    d.UpdatedAt,
 	}
 }
 

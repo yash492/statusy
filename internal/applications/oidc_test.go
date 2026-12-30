@@ -198,6 +198,7 @@ func TestSSO(t *testing.T) {
 	status := e.client().expect(200, "GET", "/api/auth/status", nil).json(t)
 	assert.Equal(t, map[string]any{"enabled": false, "provider_name": ""}, status["oidc"])
 	assert.Equal(t, true, status["password_login_enabled"])
+	assert.Equal(t, false, status["passkeys_enabled"])
 	assert.Equal(t, "/login?error=sso", e.client().noFollow().expect(302, "GET", "/api/auth/oidc/login", nil).header.Get("Location"))
 
 	defaults := admin.expect(200, "GET", path, nil).json(t)
@@ -302,7 +303,7 @@ func TestSSO(t *testing.T) {
 	p.as("nameless@example.com")
 	nameless, _ := p.sso(e, "/")
 	assert.Equal(t, "nameless", nameless.expect(200, "GET", "/api/profile", nil).json(t)["name"])
-	// No password means no password sign-in, and no two-factor setup by password.
+	// No password means no password sign-in, and no two-factor or passkey setup by password.
 	e.client().expect(401, "POST", "/api/auth/login", map[string]any{"email": "nameless@example.com", "password": password})
 	nameless.expect(400, "POST", "/api/profile/totp", map[string]any{"current_password": ""})
 

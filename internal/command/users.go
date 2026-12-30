@@ -78,7 +78,7 @@ func (c UsersCmd) Update(ctx context.Context, actor users.User, id int, p UserPa
 	return c.users.Update(ctx, user, p.Password)
 }
 
-// ResetSignInMethods removes TOTP and ends the user's sessions.
+// ResetSignInMethods removes TOTP and passkeys and ends the user's sessions.
 func (c UsersCmd) ResetSignInMethods(ctx context.Context, actor users.User, id int) error {
 	if _, err := c.coveredTarget(ctx, actor, id); err != nil {
 		return err

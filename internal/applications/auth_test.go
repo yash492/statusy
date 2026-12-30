@@ -197,7 +197,7 @@ func concrete(route string) (method, path string) {
 	method, path, _ = strings.Cut(route, " ")
 	path = strings.NewReplacer(
 		"{userId}", "999", "{roleId}", "999", "{serviceId}", "999", "{notificationId}", "999",
-		"{sessionHash}", "nope", "{incidentId}", "999", "{maintenanceId}", "999", "{publicId}", "nope", "{statuspageSlug}", "nope", "{serviceSlug}", "nope",
+		"{sessionHash}", "nope", "{incidentId}", "999", "{maintenanceId}", "999", "{passkeyId}", "999", "{publicId}", "nope", "{statuspageSlug}", "nope", "{serviceSlug}", "nope",
 	).Replace(path)
 	return method, path
 }

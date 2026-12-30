@@ -2,6 +2,7 @@ package httphandler
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -9,6 +10,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/yash492/statusy/internal/common/apperrors"
 	"github.com/yash492/statusy/internal/domain/signin"
 	"github.com/yash492/statusy/internal/domain/users"
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
@@ -140,6 +142,15 @@ func (h Handler) LoginTotp(ctx context.Context, request api.LoginTotpRequestObje
 	return api.LoginTotp200JSONResponse(toMe(user, users.MethodPassword)), nil
 }
 
+// toJSONObject passes the WebAuthn library's JSON through unchanged.
+func toJSONObject(raw []byte) (map[string]any, error) {
+	var object map[string]any
+	if err := json.Unmarshal(raw, &object); err != nil {
+		return nil, apperrors.InternalError("failed to encode the passkey options", err)
+	}
+	return object, nil
+}
+
 // (POST /api/profile/totp)
 func (h Handler) SetupTotp(ctx context.Context, request api.SetupTotpRequestObject) (api.SetupTotpResponseObject, error) {
 	setup, err := h.AccountCmd.SetupTOTP(ctx, current(ctx).user, request.Body.CurrentPassword)
@@ -163,6 +174,63 @@ func (h Handler) DisableTotp(ctx context.Context, request api.DisableTotpRequest
 		return nil, err
 	}
 	return api.DisableTotp204Response{}, nil
+}
+
+func toPasskey(k users.Passkey) api.Passkey {
+	return api.Passkey{Id: k.ID, Name: k.Name, CreatedAt: k.CreatedAt, LastUsedAt: k.LastUsedAt}
+}
+
+// (GET /api/profile/passkeys)
+func (h Handler) ListPasskeys(ctx context.Context, _ api.ListPasskeysRequestObject) (api.ListPasskeysResponseObject, error) {
+	keys, err := h.PasskeyCmd.List(ctx, current(ctx).user.ID)
+	if err != nil {
+		return nil, err
+	}
+	result := make(api.ListPasskeys200JSONResponse, 0, len(keys))
+	for _, k := range keys {
+		result = append(result, toPasskey(k))
+	}
+	return result, nil
+}
+
+// (POST /api/profile/passkeys/begin)
+func (h Handler) BeginPasskeyRegistration(ctx context.Context, request api.BeginPasskeyRegistrationRequestObject) (api.BeginPasskeyRegistrationResponseObject, error) {
+	req := current(ctx)
+	password := ""
+	if request.Body.CurrentPassword != nil {
+		password = *request.Body.CurrentPassword
+	}
+	raw, err := h.PasskeyCmd.BeginRegistration(ctx, req.user, req.session.ID, password)
+	if err != nil {
+		return nil, err
+	}
+	options, err := toJSONObject(raw)
+	if err != nil {
+		return nil, err
+	}
+	return api.BeginPasskeyRegistration200JSONResponse(options), nil
+}
+
+// (POST /api/profile/passkeys/finish)
+func (h Handler) FinishPasskeyRegistration(ctx context.Context, request api.FinishPasskeyRegistrationRequestObject) (api.FinishPasskeyRegistrationResponseObject, error) {
+	req := current(ctx)
+	response, err := json.Marshal(request.Body.Credential)
+	if err != nil {
+		return nil, apperrors.InvalidInputError("invalid credential", err)
+	}
+	key, err := h.PasskeyCmd.FinishRegistration(ctx, req.user, req.session.ID, request.Body.Name, response)
+	if err != nil {
+		return nil, err
+	}
+	return api.FinishPasskeyRegistration200JSONResponse(toPasskey(key)), nil
+}
+
+// (DELETE /api/profile/passkeys/{passkeyId})
+func (h Handler) DeletePasskey(ctx context.Context, request api.DeletePasskeyRequestObject) (api.DeletePasskeyResponseObject, error) {
+	if err := h.PasskeyCmd.Delete(ctx, current(ctx).user.ID, request.PasskeyId); err != nil {
+		return nil, err
+	}
+	return api.DeletePasskey204Response{}, nil
 }
 
 func toOIDCSettings(s signin.OIDC) api.OIDCSettings {

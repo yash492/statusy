@@ -18,7 +18,7 @@ type Repository interface {
 	// Create stores a user; password is nil for none.
 	Create(ctx context.Context, user User, password *string) (User, error)
 	GetByEmail(ctx context.Context, email string) (User, error)
-	// ResetSignIn removes TOTP and ends the user's sessions.
+	// ResetSignIn removes TOTP and passkeys and ends the user's sessions.
 	ResetSignIn(ctx context.Context, id int) error
 	// Update ends the user's sessions when a password is given or the user is disabled.
 	Update(ctx context.Context, user User, password *string) (User, error)
@@ -45,4 +45,10 @@ type TOTPRepository interface {
 	// false if that step or a later one was already used.
 	UseStep(ctx context.Context, userID int, step int64) (bool, error)
 	Delete(ctx context.Context, userID int) error
+}
+
+type PasskeyRepository interface {
+	List(ctx context.Context, userID int) ([]Passkey, error)
+	Create(ctx context.Context, passkey Passkey) (Passkey, error)
+	Delete(ctx context.Context, userID, id int) error
 }
