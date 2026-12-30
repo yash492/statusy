@@ -9,10 +9,10 @@ WITH
             link,
             starts_at,
             ends_at,
-            RANK() OVER (
+            ROW_NUMBER() OVER (
                 PARTITION BY
                     scheduled_maintenance_updates.scheduled_maintenance_id
-                ORDER BY scheduled_maintenance_updates.status_time DESC
+                ORDER BY scheduled_maintenance_updates.status_time DESC, scheduled_maintenance_updates.id DESC
             ) as rank_
         FROM scheduled_maintenances
             JOIN scheduled_maintenance_updates ON scheduled_maintenances.id = scheduled_maintenance_updates.scheduled_maintenance_id

@@ -254,3 +254,23 @@ func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
 		assert.Equal(t, want.day5, days[len(days)-1-5]["status"], name)
 	}
 }
+
+func TestUpdatesAtTheSameTimeListAnEventOnce(t *testing.T) {
+	e := newEnv(t)
+	e.exec("TRUNCATE services RESTART IDENTITY CASCADE")
+	admin := e.setup()
+	service := e.insert("INSERT INTO services (name, slug) VALUES ('aws', 'aws')")
+	incident := e.insert("INSERT INTO incidents (title, link, service_id, provider_id, provider_created_at, is_resolved) VALUES ('i', 'x', $1, 'i', now(), true)", service)
+	maintenance := e.insert("INSERT INTO scheduled_maintenances (title, link, service_id, provider_id, starts_at, ends_at, provider_created_at) VALUES ('m', 'x', $1, 'm', now(), now(), now())", service)
+	for i, status := range []string{"investigating", "resolved"} {
+		e.exec("INSERT INTO incident_updates (incident_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', 's', $2, '2026-01-01', $3)", incident, status, fmt.Sprint(i))
+		e.exec("INSERT INTO scheduled_maintenance_updates (scheduled_maintenance_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', 's', $2, '2026-01-01', $3)", maintenance, status, fmt.Sprint(i))
+	}
+	for path, key := range map[string]string{"incidents": "incidents", "schedule-maintenances": "scheduled_maintenances"} {
+		body := admin.expect(200, "GET", "/api/statuspages/aws/"+path, nil).json(t)
+		assert.EqualValues(t, 1, body["total_count"], path)
+		rows := list(body[key])
+		require.Len(t, rows, 1, path)
+		assert.Equal(t, "resolved", rows[0]["status"], path)
+	}
+}

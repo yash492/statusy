@@ -8,10 +8,10 @@ WITH
             provider_created_at,
             link,
             is_resolved,
-            RANK() OVER (
+            ROW_NUMBER() OVER (
                 PARTITION BY
                     incident_updates.incident_id
-                ORDER BY incident_updates.status_time DESC
+                ORDER BY incident_updates.status_time DESC, incident_updates.id DESC
             ) as rank_
         FROM incidents
             JOIN incident_updates ON incidents.id = incident_updates.incident_id
