@@ -2330,6 +2330,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/views/{publicId}/services/{serviceId}/status:
+    get:
+      operationId: getViewServiceStatus
+      description: Status and 90 day history of a service in a view
+      parameters:
+        - name: publicId
+          in: path
+          required: true
+          description: The view public ID
+          schema:
+            type: string
+        - name: serviceId
+          in: path
+          required: true
+          description: The service ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewServiceHistory'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/views/{publicId}/unconfigured-services:
     get:
       operationId: getUnconfiguredServices
@@ -2663,6 +2723,18 @@ components:
         message:
           type: string
           description: Human-readable error message
+    HistoryDay:
+      type: object
+      required:
+        - date
+        - status
+      properties:
+        date:
+          type: string
+          description: UTC date, YYYY-MM-DD
+        status:
+          type: string
+          description: up, down or no_data
     Incident:
       type: object
       required:
@@ -3192,6 +3264,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UpcomingMaintenance'
+    ViewServiceHistory:
+      type: object
+      required:
+        - service
+        - status
+        - uptime_90d
+        - days
+      properties:
+        service:
+          $ref: '#/components/schemas/ServiceRef'
+        status:
+          type: string
+          description: up or down
+        uptime_90d:
+          type: number
+          format: double
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryDay'
+          description: 90 entries, oldest first
     ViewServiceResponse:
       type: object
       required:
@@ -3240,6 +3333,7 @@ components:
         - upcoming_maintenance
         - last_incident_link
         - upcoming_maintenance_link
+        - uptime_90d
       properties:
         id:
           type: integer
@@ -3284,6 +3378,20 @@ components:
           items:
             type: integer
           description: List of specific component group IDs to include (ignored if include_all_components is true)
+        uptime_90d:
+          type: number
+          format: double
+          description: Percentage of the last 90 days without an open incident, two decimals
+        last_incident_id:
+          type: integer
+          description: ID of the active incident in last_incident
+        upcoming_maintenance_id:
+          type: integer
+          description: ID of the maintenance in upcoming_maintenance
+        last_incident_started_at:
+          type: string
+          format: date-time
+          description: When the active incident started
 servers:
   - url: https://statusy.app
     description: A Status Page Aggregator

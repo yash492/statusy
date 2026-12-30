@@ -2,10 +2,19 @@ package httphandler
 
 import (
 	"context"
+	"time"
 
 	"github.com/yash492/statusy/internal/domain/views"
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
 )
+
+func optionalID(id *uint) *int {
+	if id == nil {
+		return nil
+	}
+	v := int(*id)
+	return &v
+}
 
 func serviceRef(s views.ServiceRef) api.ServiceRef {
 	return api.ServiceRef{Id: int(s.ID), Name: s.Name, Slug: s.Slug}
@@ -43,6 +52,25 @@ func (h Handler) GetViewOverview(ctx context.Context, request api.GetViewOvervie
 			EndsAt:   m.EndsAt,
 			Service:  serviceRef(m.Service),
 		})
+	}
+	return resp, nil
+}
+
+// (GET /views/{publicId}/services/{serviceId}/status)
+func (h Handler) GetViewServiceStatus(ctx context.Context, request api.GetViewServiceStatusRequestObject) (api.GetViewServiceStatusResponseObject, error) {
+	result, err := h.GetViewServiceStatusCmd.Execute(ctx, request.PublicId, uint(request.ServiceId))
+	if err != nil {
+		return nil, err
+	}
+
+	resp := api.GetViewServiceStatus200JSONResponse{
+		Service:   serviceRef(result.Service),
+		Status:    result.Status,
+		Uptime90d: result.Uptime,
+		Days:      make([]api.HistoryDay, 0, len(result.Days)),
+	}
+	for _, d := range result.Days {
+		resp.Days = append(resp.Days, api.HistoryDay{Date: d.Date.Format(time.DateOnly), Status: d.Status})
 	}
 	return resp, nil
 }

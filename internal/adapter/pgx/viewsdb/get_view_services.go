@@ -57,6 +57,9 @@ func (r *PostgresViewsRepository) GetViewServices(ctx context.Context, viewID ui
 			UpcomingMaintenanceLink:      dto.UpcomingMaintenanceLink,
 			ComponentIDs:                 dto.ComponentIDs,
 			ComponentGroupIDs:            dto.ComponentGroupIDs,
+			LastIncidentID:               dto.LastIncidentID,
+			LastIncidentStartedAt:        dto.LastIncidentStartedAt,
+			UpcomingMaintenanceID:        dto.UpcomingMaintenanceID,
 		}
 	})
 

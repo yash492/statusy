@@ -17,6 +17,9 @@ var getViewActiveIncidentsQuery string
 //go:embed queries/get_view_upcoming_maintenances.sql
 var getViewUpcomingMaintenancesQuery string
 
+//go:embed queries/get_view_service_histories.sql
+var getViewServiceHistoriesQuery string
+
 type activeIncidentDto struct {
 	ID          uint      `db:"id"`
 	Title       string    `db:"title"`
@@ -36,6 +39,16 @@ type upcomingMaintenanceDto struct {
 	ServiceID   uint      `db:"service_id"`
 	ServiceName string    `db:"service_name"`
 	ServiceSlug string    `db:"service_slug"`
+}
+
+type serviceHistoryDto struct {
+	ServiceID       uint       `db:"service_id"`
+	ServiceName     string     `db:"service_name"`
+	ServiceSlug     string     `db:"service_slug"`
+	CreatedAt       time.Time  `db:"created_at"`
+	FirstIncidentAt *time.Time `db:"first_incident_at"`
+	StartedAt       *time.Time `db:"started_at"`
+	ResolvedAt      *time.Time `db:"resolved_at"`
 }
 
 func queryRows[T any](ctx context.Context, r *PostgresViewsRepository, what, query string, args pgx.NamedArgs) ([]T, error) {
@@ -93,6 +106,41 @@ func (r *PostgresViewsRepository) GetUpcomingMaintenances(ctx context.Context, v
 			EndsAt:   d.EndsAt,
 			Service:  views.ServiceRef{ID: d.ServiceID, Name: d.ServiceName, Slug: d.ServiceSlug},
 		})
+	}
+	return result, nil
+}
+
+func (r *PostgresViewsRepository) GetServiceHistories(ctx context.Context, viewID uint, serviceIDs []uint, since time.Time) ([]views.ServiceHistory, error) {
+	ids := make([]int, len(serviceIDs))
+	for i, id := range serviceIDs {
+		ids[i] = int(id)
+	}
+	dtos, err := queryRows[serviceHistoryDto](ctx, r, "service histories", getViewServiceHistoriesQuery, pgx.NamedArgs{
+		"view_id":     viewID,
+		"service_ids": ids,
+		"since":       since,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// One row per incident, or a single row without one.
+	var result []views.ServiceHistory
+	index := make(map[uint]int, len(serviceIDs))
+	for _, d := range dtos {
+		at, seen := index[d.ServiceID]
+		if !seen {
+			at = len(result)
+			index[d.ServiceID] = at
+			result = append(result, views.ServiceHistory{
+				Service:         views.ServiceRef{ID: d.ServiceID, Name: d.ServiceName, Slug: d.ServiceSlug},
+				CreatedAt:       d.CreatedAt,
+				FirstIncidentAt: d.FirstIncidentAt,
+			})
+		}
+		if d.StartedAt != nil {
+			result[at].Incidents = append(result[at].Incidents, views.Interval{Start: *d.StartedAt, End: d.ResolvedAt})
+		}
 	}
 	return result, nil
 }

@@ -26,6 +26,10 @@ type ViewServiceStatus struct {
 	UpcomingMaintenanceLink      string
 	ComponentIDs                 []int
 	ComponentGroupIDs            []int
+	LastIncidentID               *uint
+	LastIncidentStartedAt        *time.Time
+	UpcomingMaintenanceID        *uint
+	Uptime90d                    float64
 }
 
 type ViewService struct {

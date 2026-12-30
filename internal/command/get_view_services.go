@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/yash492/statusy/internal/domain/views"
 )
@@ -54,6 +55,23 @@ func (c GetViewServicesCmd) Execute(ctx context.Context, params GetViewServicesP
 	services, totalCount, upCount, downCount, err := c.viewsRepo.GetViewServices(ctx, view.ID, params.Search, pageSize, offset)
 	if err != nil {
 		return GetViewServicesResult{}, err
+	}
+
+	now := time.Now()
+	ids := make([]uint, len(services))
+	for i, s := range services {
+		ids[i] = s.ID
+	}
+	histories, err := c.viewsRepo.GetServiceHistories(ctx, view.ID, ids, views.HistoryStart(now))
+	if err != nil {
+		return GetViewServicesResult{}, err
+	}
+	uptime := make(map[uint]float64, len(histories))
+	for _, h := range histories {
+		uptime[h.Service.ID] = h.Uptime(now)
+	}
+	for i := range services {
+		services[i].Uptime90d = uptime[services[i].ID]
 	}
 
 	return GetViewServicesResult{

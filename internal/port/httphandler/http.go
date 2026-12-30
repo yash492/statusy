@@ -40,6 +40,7 @@ type Handler struct {
 	RolesCmd                            command.RolesCmd
 	Sessions                            SessionStore
 	GetViewOverviewCmd                  command.GetViewOverviewCmd
+	GetViewServiceStatusCmd             command.GetViewServiceStatusCmd
 }
 
 // (GET /statuspages)
@@ -537,6 +538,10 @@ func (h Handler) GetViewServices(ctx context.Context, request api.GetViewService
 			UpcomingMaintenanceLink:      s.UpcomingMaintenanceLink,
 			ComponentIds:                 &compIDs,
 			ComponentGroupIds:            &compGroupIDs,
+			Uptime90d:                    s.Uptime90d,
+			LastIncidentId:               optionalID(s.LastIncidentID),
+			LastIncidentStartedAt:        s.LastIncidentStartedAt,
+			UpcomingMaintenanceId:        optionalID(s.UpcomingMaintenanceID),
 		})
 	}
 
