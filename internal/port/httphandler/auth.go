@@ -3,6 +3,7 @@ package httphandler
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/yash492/statusy/internal/common/apperrors"
@@ -14,6 +15,8 @@ import (
 const (
 	public   = "public" // no session needed
 	signedIn = ""       // any signed-in user
+	// No role holds this, so only a Super Admin passes.
+	superAdmin = "super-admin"
 
 	// Bounds the body of the routes anyone can post to.
 	maxPublicBodyBytes = 1 << 16
@@ -34,6 +37,24 @@ var routePermissions = map[string]string{
 	"POST /api/auth/login":  public,
 	"POST /api/auth/logout": signedIn,
 
+	// Ways of signing in, so public by nature.
+	"GET /api/auth/oidc/login":      public,
+	"GET /api/auth/oidc/callback":   public,
+	"POST /api/auth/login/totp":     public,
+	"POST /api/auth/passkey/begin":  public,
+	"POST /api/auth/passkey/finish": public,
+
+	"POST /api/profile/totp":                   signedIn,
+	"POST /api/profile/totp/confirm":           signedIn,
+	"DELETE /api/profile/totp":                 signedIn,
+	"GET /api/profile/passkeys":                signedIn,
+	"POST /api/profile/passkeys/begin":         signedIn,
+	"POST /api/profile/passkeys/finish":        signedIn,
+	"DELETE /api/profile/passkeys/{passkeyId}": signedIn,
+
+	"GET /api/settings/oidc": roles.SettingsGet,
+	"PUT /api/settings/oidc": superAdmin,
+
 	"GET /api/profile":                           signedIn,
 	"PUT /api/profile":                           signedIn,
 	"PUT /api/profile/password":                  signedIn,
@@ -47,6 +68,9 @@ var routePermissions = map[string]string{
 	"DELETE /api/users/{userId}":          roles.UsersManage,
 	"GET /api/users/{userId}/sessions":    roles.UsersManage,
 	"DELETE /api/users/{userId}/sessions": roles.UsersManage,
+
+	"POST /api/users/{userId}/token":             roles.UsersManage,
+	"DELETE /api/users/{userId}/sign-in-methods": roles.UsersManage,
 
 	"GET /api/roles":             roles.RolesGet,
 	"POST /api/roles":            roles.RolesManage,
@@ -99,6 +123,16 @@ func current(ctx context.Context) request {
 	return req
 }
 
+func bearerToken(r *http.Request) (string, bool) {
+	scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	return strings.TrimSpace(token), strings.EqualFold(scheme, "Bearer")
+}
+
+// isOwnAccountRoute covers what only a person has.
+func isOwnAccountRoute(path string) bool {
+	return path == "/api/auth/logout" || path == "/api/profile" || strings.HasPrefix(path, "/api/profile/")
+}
+
 // Auth is the one place requests are authenticated and authorised. It runs on
 // every route of the generated router.
 func (h Handler) Auth(writeError func(http.ResponseWriter, *http.Request, error)) api.MiddlewareFunc {
@@ -115,11 +149,16 @@ func (h Handler) Auth(writeError func(http.ResponseWriter, *http.Request, error)
 				r.Body = http.MaxBytesReader(w, r.Body, maxPublicBodyBytes)
 			} else {
 				var err error
-				if req.session, err = h.Sessions.Get(w, r); err != nil {
-					writeError(w, r, err)
-					return
+				if token, ok := bearerToken(r); ok {
+					// Never falls back to the cookie.
+					req.user, err = h.UsersCmd.Authenticate(r.Context(), token)
+					if err == nil && isOwnAccountRoute(r.URL.Path) {
+						err = apperrors.ForbiddenError("API users have no profile or session", nil)
+					}
+				} else if req.session, err = h.Sessions.Get(w, r); err == nil {
+					req.user, err = h.AccountCmd.CurrentUser(r.Context(), req.session.UserID)
 				}
-				if req.user, err = h.AccountCmd.CurrentUser(r.Context(), req.session.UserID); err != nil {
+				if err != nil {
 					writeError(w, r, err)
 					return
 				}

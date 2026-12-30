@@ -6,6 +6,7 @@
 	import LoadState from '#lib/components/app/shared/LoadState.svelte';
 	import NoAccess from '#lib/components/app/shared/NoAccess.svelte';
 	import Page from '#lib/components/app/shared/Page.svelte';
+	import TokenDialog from '#lib/components/app/users/TokenDialog.svelte';
 	import UserDialog from '#lib/components/app/users/UserDialog.svelte';
 	import UserSessionsDialog from '#lib/components/app/users/UserSessionsDialog.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -19,6 +20,8 @@
 
 	const users = resource(async () => (await api.users()).users);
 	const roles = resource(async () => (await api.roles()).roles);
+	const status = resource(() => api.authStatus());
+	$effect(() => void status.reload());
 
 	// Derived, so that refreshing the current user only refetches when access changes.
 	const canList = $derived(can('users:get'));
@@ -37,10 +40,13 @@
 	let viewingSessions = $state<User>();
 	let disabling = $state<User>();
 	let deleting = $state<User>();
+	let regenerating = $state<User>();
+	let resetting = $state<User>();
+	let token = $state<{ name: string; value: string }>();
 
 	function isLastSuperAdmin(user: User): boolean {
 		const enabled = (users.data ?? []).filter(
-			(u) => isSuperAdminRole(u.role.id) && u.status === 'enabled'
+			(u) => u.type !== 'api' && isSuperAdminRole(u.role.id) && u.status === 'enabled'
 		);
 		return enabled.length === 1 && enabled[0].id === user.id;
 	}
@@ -59,6 +65,17 @@
 			status
 		});
 		toast.success(status === 'enabled' ? 'User enabled.' : 'User disabled.');
+		void users.reload();
+	}
+
+	async function regenerate(user: User) {
+		const { token: value } = await api.regenerateToken(user.id);
+		token = { name: user.name, value };
+	}
+
+	async function resetSignIn(user: User) {
+		await api.resetSignIn(user.id);
+		toast.success('Two-factor and passkeys removed.');
 		void users.reload();
 	}
 
@@ -123,7 +140,17 @@
 								{user.name}
 								{#if isSelf}<Badge variant="secondary" class="ml-2">You</Badge>{/if}
 							</p>
-							<p class="text-muted-foreground">{user.email}</p>
+							<p class="text-muted-foreground">{user.email ?? 'API user'}</p>
+							{#if user.totp_enabled || user.passkey_count}
+								<div class="mt-1 flex flex-wrap gap-1">
+									{#if user.totp_enabled}<Badge variant="outline">2FA</Badge>{/if}
+									{#if user.passkey_count}
+										<Badge variant="outline">
+											{user.passkey_count} passkey{user.passkey_count === 1 ? '' : 's'}
+										</Badge>
+									{/if}
+								</div>
+							{/if}
 							<div class="mt-1 flex flex-wrap items-center gap-2 md:hidden">
 								<span>{user.role.name}</span>
 								{@render statusBadge(user)}
@@ -167,12 +194,32 @@
 											</DropdownMenu.Group>
 										{/if}
 										<DropdownMenu.Item disabled={locked} onSelect={() => (editing = user)}>
-											{isSelf || uncovered ? 'Edit' : 'Edit or set password'}
+											{isSelf || uncovered || user.type === 'api' ? 'Edit' : 'Edit or set password'}
 										</DropdownMenu.Item>
-										<!-- Your own sessions are on the profile page. -->
-										<DropdownMenu.Item disabled={isSelf} onSelect={() => (viewingSessions = user)}>
-											Sessions
-										</DropdownMenu.Item>
+										{#if user.type === 'api'}
+											<DropdownMenu.Item
+												disabled={locked || uncovered}
+												onSelect={() => (regenerating = user)}
+											>
+												Regenerate token
+											</DropdownMenu.Item>
+										{:else}
+											<!-- Your own sessions are on the profile page. -->
+											<DropdownMenu.Item
+												disabled={isSelf}
+												onSelect={() => (viewingSessions = user)}
+											>
+												Sessions
+											</DropdownMenu.Item>
+											{#if user.totp_enabled || user.passkey_count}
+												<DropdownMenu.Item
+													disabled={locked || uncovered || isSelf}
+													onSelect={() => (resetting = user)}
+												>
+													Reset sign-in methods
+												</DropdownMenu.Item>
+											{/if}
+										{/if}
 										{#if user.status === 'enabled'}
 											<DropdownMenu.Item
 												disabled={locked || uncovered || isSelf || last}
@@ -214,6 +261,9 @@
 		{user}
 		roles={roleList}
 		lastSuperAdmin={!!user && isLastSuperAdmin(user)}
+		ssoEnabled={status.data?.oidc.enabled}
+		passwordsOff={status.data?.password_login_enabled === false}
+		ontoken={(name, value) => (token = { name, value })}
 		onsaved={users.reload}
 		onclose={() => (editing = undefined)}
 	/>
@@ -246,5 +296,31 @@
 		action="Delete"
 		onconfirm={() => remove(user)}
 		onclose={() => (deleting = undefined)}
+	/>
+{/if}
+
+{#if token}
+	<TokenDialog name={token.name} token={token.value} onclose={() => (token = undefined)} />
+{/if}
+
+{#if regenerating}
+	{@const user = regenerating}
+	<ConfirmDialog
+		title="Regenerate the token for {user.name}?"
+		description="The current token stops working at once."
+		action="Regenerate"
+		onconfirm={() => regenerate(user)}
+		onclose={() => (regenerating = undefined)}
+	/>
+{/if}
+
+{#if resetting}
+	{@const user = resetting}
+	<ConfirmDialog
+		title="Reset sign-in methods for {user.name}?"
+		description="Removes their two-factor and passkeys, and signs them out."
+		action="Reset"
+		onconfirm={() => resetSignIn(user)}
+		onclose={() => (resetting = undefined)}
 	/>
 {/if}

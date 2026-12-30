@@ -10,15 +10,22 @@ import (
 	"github.com/yash492/statusy/internal/port/httphandler/generated/api"
 )
 
-const methodPassword = "password"
-
 // (GET /api/auth/status)
 func (h Handler) GetAuthStatus(ctx context.Context, _ api.GetAuthStatusRequestObject) (api.GetAuthStatusResponseObject, error) {
 	required, err := h.AccountCmd.SetupRequired(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return api.GetAuthStatus200JSONResponse{SetupRequired: required}, nil
+	settings, err := h.SSOCmd.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetAuthStatus200JSONResponse{
+		SetupRequired:        required,
+		PasswordLoginEnabled: !settings.DisablePasswordLogin,
+		PasskeysEnabled:      h.PasskeyCmd.Enabled(),
+		Oidc:                 api.OIDCStatus{Enabled: settings.Enabled, ProviderName: settings.ProviderName},
+	}, nil
 }
 
 // (POST /api/auth/setup)
@@ -31,27 +38,31 @@ func (h Handler) Setup(ctx context.Context, request api.SetupRequestObject) (api
 	if err != nil {
 		return nil, err
 	}
-	if err := h.signIn(ctx, user); err != nil {
+	if err := h.signIn(ctx, user, users.MethodPassword); err != nil {
 		return nil, err
 	}
-	return api.Setup200JSONResponse(toMe(user)), nil
+	return api.Setup200JSONResponse(toMe(user, users.MethodPassword)), nil
 }
 
 // (POST /api/auth/login)
 func (h Handler) Login(ctx context.Context, request api.LoginRequestObject) (api.LoginResponseObject, error) {
-	user, err := h.AccountCmd.Login(ctx, request.Body.Email, request.Body.Password)
+	result, err := h.AccountCmd.Login(ctx, request.Body.Email, request.Body.Password)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.signIn(ctx, user); err != nil {
+	if result.Pending != "" {
+		h.setFlowCookie(ctx, totpCookie, result.Pending)
+		return api.Login202JSONResponse{TwoFactorRequired: true}, nil
+	}
+	if err := h.signIn(ctx, result.User, users.MethodPassword); err != nil {
 		return nil, err
 	}
-	return api.Login200JSONResponse(toMe(user)), nil
+	return api.Login200JSONResponse(toMe(result.User, users.MethodPassword)), nil
 }
 
-func (h Handler) signIn(ctx context.Context, user users.User) error {
+func (h Handler) signIn(ctx context.Context, user users.User, method string) error {
 	req := current(ctx)
-	return h.Sessions.Create(req.w, req.r, user.ID, methodPassword)
+	return h.Sessions.Create(req.w, req.r, user.ID, method)
 }
 
 // (POST /api/auth/logout)
@@ -65,7 +76,8 @@ func (h Handler) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.Log
 
 // (GET /api/profile)
 func (h Handler) GetProfile(ctx context.Context, _ api.GetProfileRequestObject) (api.GetProfileResponseObject, error) {
-	return api.GetProfile200JSONResponse(toMe(current(ctx).user)), nil
+	req := current(ctx)
+	return api.GetProfile200JSONResponse(toMe(req.user, req.session.Method)), nil
 }
 
 // (PUT /api/profile)
@@ -74,7 +86,7 @@ func (h Handler) UpdateProfile(ctx context.Context, request api.UpdateProfileReq
 	if err != nil {
 		return nil, err
 	}
-	return api.UpdateProfile200JSONResponse(toMe(user)), nil
+	return api.UpdateProfile200JSONResponse(toMe(user, current(ctx).session.Method)), nil
 }
 
 // (PUT /api/profile/password)
@@ -105,7 +117,7 @@ func (h Handler) DeleteProfileSession(ctx context.Context, request api.DeletePro
 	return api.DeleteProfileSession204Response{}, nil
 }
 
-func toMe(u users.User) api.Me {
+func toMe(u users.User, method string) api.Me {
 	permissions := u.Role.Permissions
 	if permissions == nil {
 		permissions = []string{}
@@ -117,6 +129,8 @@ func toMe(u users.User) api.Me {
 		Role:        api.RoleRef{Id: u.Role.ID, Name: u.Role.Name},
 		Permissions: permissions,
 		HasPassword: u.HasPassword,
+		TotpEnabled: u.TOTPEnabled,
+		Method:      api.MeMethod(method),
 	}
 }
 

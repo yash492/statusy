@@ -38,6 +38,7 @@ type env struct {
 	t      *testing.T
 	db     *pgxpool.Pool
 	server *httptest.Server
+	logs   *logBuffer
 }
 
 func newEnv(t *testing.T, auth ...config.AuthConfig) *env {
@@ -52,9 +53,10 @@ func newEnv(t *testing.T, auth ...config.AuthConfig) *env {
 	t.Cleanup(db.Close)
 	require.Contains(t, db.Config().ConnConfig.Database, "test", "refusing to truncate a database not named for tests")
 
-	lg := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logs := &logBuffer{}
+	lg := slog.New(slog.NewTextHandler(logs, nil))
 	require.NoError(t, schema.MigrateFs(db, lg))
-	_, err = db.Exec(ctx, "TRUNCATE sessions, users, roles, views RESTART IDENTITY CASCADE")
+	_, err = db.Exec(ctx, "TRUNCATE sessions, users, roles, views, settings RESTART IDENTITY CASCADE")
 	require.NoError(t, err)
 
 	cfg := config.AuthConfig{SessionDuration: time.Hour}
@@ -66,7 +68,25 @@ func newEnv(t *testing.T, auth ...config.AuthConfig) *env {
 	server := httptest.NewServer(app.Router())
 	t.Cleanup(server.Close)
 
-	return &env{t: t, db: db, server: server}
+	return &env{t: t, db: db, server: server, logs: logs}
+}
+
+// logBuffer keeps what the app logs, so tests can look for leaked secrets.
+type logBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *logBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *logBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
 }
 
 // client is one browser.
@@ -177,7 +197,7 @@ func concrete(route string) (method, path string) {
 	method, path, _ = strings.Cut(route, " ")
 	path = strings.NewReplacer(
 		"{userId}", "999", "{roleId}", "999", "{serviceId}", "999", "{notificationId}", "999",
-		"{sessionHash}", "nope", "{incidentId}", "999", "{maintenanceId}", "999", "{publicId}", "nope", "{statuspageSlug}", "nope", "{serviceSlug}", "nope",
+		"{sessionHash}", "nope", "{incidentId}", "999", "{maintenanceId}", "999", "{passkeyId}", "999", "{publicId}", "nope", "{statuspageSlug}", "nope", "{serviceSlug}", "nope",
 	).Replace(path)
 	return method, path
 }
@@ -186,6 +206,12 @@ var publicRoutes = map[string]bool{
 	"GET /api/auth/status": true,
 	"POST /api/auth/setup": true,
 	"POST /api/auth/login": true,
+
+	"GET /api/auth/oidc/login":      true,
+	"GET /api/auth/oidc/callback":   true,
+	"POST /api/auth/login/totp":     true,
+	"POST /api/auth/passkey/begin":  true,
+	"POST /api/auth/passkey/finish": true,
 }
 
 // permissionFor is written out independently of the server's own table.
@@ -198,6 +224,12 @@ func permissionFor(method, route string) string {
 		return area + ":get"
 	}
 	switch {
+	case route == "/api/settings/oidc" && write:
+		return "super admin only"
+	case route == "/api/settings/oidc":
+		return "settings:get"
+	case strings.HasSuffix(route, "{userId}/token"), strings.HasSuffix(route, "/sign-in-methods"):
+		return "users:manage"
 	case strings.Contains(route, "/notifications"):
 		return pick("notifications")
 	case strings.HasPrefix(route, "/api/views"):

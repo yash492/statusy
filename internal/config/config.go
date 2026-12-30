@@ -22,6 +22,9 @@ type AuthConfig struct {
 	SecureCookies bool `mapstructure:"secure_cookies"`
 	// SessionDuration is how long after login a session expires. Default 168h.
 	SessionDuration time.Duration `mapstructure:"session_duration"`
+	// RootURL is where users reach Statusy, such as https://status.example.com.
+	// Passkeys need it, and are off without it.
+	RootURL string `mapstructure:"root_url"`
 }
 
 type PostgresDBConfig struct {

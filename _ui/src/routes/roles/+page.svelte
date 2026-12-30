@@ -31,7 +31,7 @@
 		const parts = permissionRows.flatMap((row) => {
 			const access = [
 				role.permissions.includes(row.get) && 'read',
-				role.permissions.includes(row.manage) && 'manage'
+				row.manage && role.permissions.includes(row.manage) && 'manage'
 			].filter(Boolean);
 			return access.length ? [`${row.label}: ${access.join(', ')}`] : [];
 		});

@@ -13,7 +13,7 @@ import (
 var _ api.StrictServerInterface = Handler{}
 
 type Handler struct {
-	lg                                  *slog.Logger
+	Logger                              *slog.Logger
 	ListStatuspageCmd                   command.ListStatuspageCmd
 	StatuspageBySlugCmd                 command.StatuspageBySlugCmd
 	IncidentByStatuspageCmd             command.IncidentByStatuspageCmd
@@ -39,10 +39,14 @@ type Handler struct {
 	UsersCmd                            command.UsersCmd
 	RolesCmd                            command.RolesCmd
 	Sessions                            SessionStore
-	GetViewOverviewCmd                  command.GetViewOverviewCmd
-	GetViewServiceStatusCmd             command.GetViewServiceStatusCmd
-	GetIncidentCmd                      command.GetIncidentCmd
-	GetScheduledMaintenanceCmd          command.GetScheduledMaintenanceCmd
+	PasskeyCmd                          command.PasskeyCmd
+	SSOCmd                              command.SSOCmd
+	// SecureCookies is applied to the short-lived sign-in cookies.
+	SecureCookies              bool
+	GetViewOverviewCmd         command.GetViewOverviewCmd
+	GetViewServiceStatusCmd    command.GetViewServiceStatusCmd
+	GetIncidentCmd             command.GetIncidentCmd
+	GetScheduledMaintenanceCmd command.GetScheduledMaintenanceCmd
 }
 
 // (GET /statuspages)

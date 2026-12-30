@@ -2,7 +2,9 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { api, errorMessage, type Session } from '#lib/api.js';
+	import PasskeysCard from '#lib/components/app/profile/PasskeysCard.svelte';
 	import PasswordForm from '#lib/components/app/profile/PasswordForm.svelte';
+	import TotpCard from '#lib/components/app/profile/TotpCard.svelte';
 	import ConfirmDialog from '#lib/components/app/shared/ConfirmDialog.svelte';
 	import FormError from '#lib/components/app/shared/FormError.svelte';
 	import LoadState from '#lib/components/app/shared/LoadState.svelte';
@@ -18,7 +20,11 @@
 	import { session, signOut } from '#lib/session.svelte.js';
 
 	const sessions = resource(async () => (await api.mySessions()).sessions);
-	onMount(() => void sessions.reload());
+	const status = resource(() => api.authStatus());
+	onMount(() => {
+		void sessions.reload();
+		void status.reload();
+	});
 
 	let name = $state(session.me?.name ?? '');
 	let busy = $state(false);
@@ -50,7 +56,7 @@
 	}
 </script>
 
-<Page title="Profile" description="Your account, password and sessions.">
+<Page title="Profile" description="Your account, sign-in methods and sessions.">
 	<Card.Root>
 		<Card.Header>
 			<Card.Title><h2>Account</h2></Card.Title>
@@ -75,7 +81,12 @@
 		</Card.Content>
 	</Card.Root>
 
-	{#if session.me?.has_password}
+	<!-- Which sign-in methods apply depends on the server's settings. -->
+	{#if status.error}
+		<LoadState error={status.error} onretry={status.reload} />
+	{/if}
+
+	{#if session.me?.has_password && status.data?.password_login_enabled}
 		<Card.Root>
 			<Card.Header>
 				<Card.Title><h2>Password</h2></Card.Title>
@@ -87,6 +98,13 @@
 				</div>
 			</Card.Content>
 		</Card.Root>
+	{/if}
+
+	{#if session.me?.has_password && status.data?.password_login_enabled}
+		<TotpCard />
+	{/if}
+	{#if status.data?.passkeys_enabled}
+		<PasskeysCard />
 	{/if}
 
 	<Card.Root>
