@@ -256,9 +256,33 @@ func (a *authenticator) create(options map[string]any) map[string]any {
 	}
 }
 
+func (a *authenticator) get(options map[string]any) map[string]any {
+	publicKey := options["publicKey"].(map[string]any)
+	clientData := a.clientData("webauthn.get", publicKey["challenge"].(string))
+	authData := a.data(0x05)
+	clientHash := sha256.Sum256(clientData)
+	digest := sha256.Sum256(append(append([]byte{}, authData...), clientHash[:]...))
+	signature, err := ecdsa.SignASN1(rand.Reader, a.key, digest[:])
+	require.NoError(a.t, err)
+	return map[string]any{
+		"id": b64.EncodeToString(a.id), "rawId": b64.EncodeToString(a.id), "type": "public-key",
+		"response": map[string]any{
+			"clientDataJSON": b64.EncodeToString(clientData), "authenticatorData": b64.EncodeToString(authData),
+			"signature": b64.EncodeToString(signature), "userHandle": b64.EncodeToString(a.user),
+		},
+	}
+}
+
 func (a *authenticator) register(c *client, name string) response {
 	options := c.expect(200, "POST", "/api/profile/passkeys/begin", map[string]any{"current_password": password}).json(a.t)
 	return c.do("POST", "/api/profile/passkeys/finish", map[string]any{"name": name, "credential": a.create(options)})
+}
+
+func (a *authenticator) signIn(e *env) (*client, response) {
+	c := e.client()
+	options := c.expect(200, "POST", "/api/auth/passkey/begin", nil).json(e.t)
+	a.counter++
+	return c, c.do("POST", "/api/auth/passkey/finish", a.get(options))
 }
 
 func TestPasskeys(t *testing.T) {
@@ -292,14 +316,59 @@ func TestPasskeys(t *testing.T) {
 	assert.NotContains(t, list.body, "last_used_at")
 	assert.EqualValues(t, 1, admin.expect(200, "GET", fmt.Sprintf("/api/users/%d", id), nil).json(t)["passkey_count"])
 
+	signed, res := key.signIn(e)
+	require.Equal(t, 200, res.status, res.body)
+	assert.Equal(t, "passkey", res.json(t)["method"])
+	signed.expect(200, "GET", "/api/profile", nil)
+	assert.Contains(t, user.expect(200, "GET", "/api/profile/passkeys", nil).body, "last_used_at")
+
+	// A challenge works once.
+	c := e.client()
+	options = c.expect(200, "POST", "/api/auth/passkey/begin", nil).json(t)
+	key.counter++
+	assertion := key.get(options)
+	cookie := c.cookie("passkey_login")
+	c.expect(200, "POST", "/api/auth/passkey/finish", assertion)
+	replay := e.client()
+	replay.setCookie("passkey_login", cookie)
+	replay.expect(401, "POST", "/api/auth/passkey/finish", assertion)
+
+	key.origin = "https://evil.example"
+	_, res = key.signIn(e)
+	assert.Equal(t, 401, res.status, "another origin: %s", res.body)
+	key.origin = siteOrigin
+
+	// A counter that goes backwards means a copied key.
+	key.counter = 0
+	_, res = key.signIn(e)
+	assert.Equal(t, 401, res.status, "old counter: %s", res.body)
+	key.counter = 100
+
+	disabled := map[string]any{"name": "U", "email": "u@example.com", "role_id": 3, "status": "disabled"}
+	admin.expect(200, "PUT", fmt.Sprintf("/api/users/%d", id), disabled)
+	_, res = key.signIn(e)
+	assert.Equal(t, 401, res.status, "disabled: %s", res.body)
+	disabled["status"] = "enabled"
+	admin.expect(200, "PUT", fmt.Sprintf("/api/users/%d", id), disabled)
+
+	// Still works with password sign-in off.
+	_, err := e.db.Exec(context.Background(), `INSERT INTO settings (key, value) VALUES ('security.oidc', '{"enabled":true,"disable_password_login":true}')`)
+	require.NoError(t, err)
+	user, res = key.signIn(e)
+	require.Equal(t, 200, res.status, res.body)
+
 	// Only the owner deletes it.
 	admin.expect(404, "DELETE", fmt.Sprintf("/api/profile/passkeys/%v", keyID), nil)
 	user.expect(204, "DELETE", fmt.Sprintf("/api/profile/passkeys/%v", keyID), nil)
+	_, res = key.signIn(e)
+	assert.Equal(t, 401, res.status)
 }
 
 func TestPasskeysNeedARootURL(t *testing.T) {
 	e := newEnv(t)
 	admin := e.setup()
+	admin.expect(404, "POST", "/api/auth/passkey/begin", nil)
+	admin.expect(404, "POST", "/api/auth/passkey/finish", map[string]any{})
 	admin.expect(404, "GET", "/api/profile/passkeys", nil)
 	admin.expect(404, "POST", "/api/profile/passkeys/begin", map[string]any{"current_password": password})
 	admin.expect(404, "DELETE", "/api/profile/passkeys/1", nil)

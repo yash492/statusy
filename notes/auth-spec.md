@@ -77,6 +77,8 @@ SAML is not covered. Removing someone at the SSO provider does not end their Sta
 - `go-webauthn`, discoverable credentials, user verification required. Challenges are single-use, kept on the server and expire after 5 minutes.
 - Needs `auth.root_url` in the config (for example `https://status.example.com`), which fixes the allowed origin. Never taken from the `Host` header. Unset → passkeys are hidden and their routes return 404.
 - Added, named and removed from the profile. Adding one needs the current password if the user has one.
+- Disabled users are refused. A sign counter that goes backwards is refused.
+- Still work when password login is turned off.
 
 ### Resetting someone's sign-in
 
@@ -89,6 +91,7 @@ SAML is not covered. Removing someone at the SSO provider does not end their Sta
 | `GET /api/auth/status` adds `password_login_enabled`, `passkeys_enabled`, `oidc: {enabled, provider_name}` | public |
 | `GET /api/auth/oidc/login?next=`, `GET /api/auth/oidc/callback` | public, redirects; `next` must be a local path; failure → `/login?error=sso` |
 | `POST /api/auth/login/totp` `{code}` | public |
+| `POST /api/auth/passkey/begin`, `POST /api/auth/passkey/finish` | public |
 | `POST /api/profile/totp` `{current_password}` → `{secret, otpauth_url}`; `POST /api/profile/totp/confirm` `{code}`; `DELETE /api/profile/totp` `{current_password}` | signed in |
 | `GET /api/profile/passkeys` → `[{id, name, created_at, last_used_at?}]`; `POST .../begin` `{current_password?}`; `POST .../finish` `{name, credential}`; `DELETE .../{id}` | signed in |
 | `GET /api/settings/oidc` | `settings:get` |
@@ -153,7 +156,7 @@ auto_create_users (default true), default_role_id, allowed_domains
 - Unknown email: created with the default role when auto-creation is on; rejected when it is off or the domain is not allowed.
 - A wrong or missing state, nonce or PKCE verifier is rejected.
 - A pending TOTP login cannot reach any signed-in route; a used code is refused; attempts are limited.
-- A passkey can be added in Chrome (virtual authenticator).
+- A passkey can be added and used in Chrome (virtual authenticator), and is refused for a disabled user or another origin.
 - The secret never appears in a response or log.
 - With password login off, password login is refused, and the server command restores it.
 

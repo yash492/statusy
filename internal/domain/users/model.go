@@ -49,6 +49,7 @@ type CurrentSession struct {
 const (
 	MethodPassword = "password"
 	MethodOIDC     = "oidc"
+	MethodPasskey  = "passkey"
 )
 
 type TOTP struct {

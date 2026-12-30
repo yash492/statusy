@@ -23,7 +23,7 @@ model Me {
   totp_enabled: boolean;
 
   @doc("How this session signed in")
-  method: "password" | "oidc";
+  method: "password" | "oidc" | "passkey";
 }
 
 model User {
@@ -310,6 +310,14 @@ op oidcCallback(@query code?: string, @query state?: string, @query error?: stri
 @post
 @route("/auth/login/totp")
 op loginTotp(@body body: TOTPCodeRequest): Me | StandardErrors | TooManyRequestsResponse;
+
+@post
+@route("/auth/passkey/begin")
+op beginPasskeyLogin(): Record<unknown> | StandardErrors;
+
+@post
+@route("/auth/passkey/finish")
+op finishPasskeyLogin(@body body: Record<unknown>): Me | StandardErrors;
 
 @post
 @route("/profile/totp")
