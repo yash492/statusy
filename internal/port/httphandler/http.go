@@ -39,6 +39,10 @@ type Handler struct {
 	UsersCmd                            command.UsersCmd
 	RolesCmd                            command.RolesCmd
 	Sessions                            SessionStore
+	GetViewOverviewCmd                  command.GetViewOverviewCmd
+	GetViewServiceStatusCmd             command.GetViewServiceStatusCmd
+	GetIncidentCmd                      command.GetIncidentCmd
+	GetScheduledMaintenanceCmd          command.GetScheduledMaintenanceCmd
 }
 
 // (GET /statuspages)
@@ -132,6 +136,7 @@ func (h Handler) IncidentByStatuspage(ctx context.Context, request api.IncidentB
 			Status:            incident.Status,
 			ProviderCreatedAt: incident.ProviderCreatedAt,
 			IncidentUrl:       incident.Link,
+			ResolvedAt:        incident.ResolvedAt,
 		})
 	}
 
@@ -536,6 +541,10 @@ func (h Handler) GetViewServices(ctx context.Context, request api.GetViewService
 			UpcomingMaintenanceLink:      s.UpcomingMaintenanceLink,
 			ComponentIds:                 &compIDs,
 			ComponentGroupIds:            &compGroupIDs,
+			Uptime90d:                    s.Uptime90d,
+			LastIncidentId:               optionalID(s.LastIncidentID),
+			LastIncidentStartedAt:        s.LastIncidentStartedAt,
+			UpcomingMaintenanceId:        optionalID(s.UpcomingMaintenanceID),
 		})
 	}
 

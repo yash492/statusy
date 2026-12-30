@@ -37,15 +37,9 @@ func (r *PostgresViewsRepository) GetViewServices(ctx context.Context, viewID ui
 		return nil, 0, 0, 0, apperrors.InternalError("failed to collect paginated view services rows", err)
 	}
 
-	// Get counts (total, down, up)
-	var totalCount, downCount, upCount int64
-	err = r.readDB.QueryRow(ctx, countViewServicesQuery, pgx.NamedArgs{
-		"view_id": viewID,
-		"search":  search,
-	}).Scan(&totalCount, &downCount, &upCount)
+	totalCount, upCount, downCount, err := r.CountViewServices(ctx, viewID, search)
 	if err != nil {
-		r.lg.ErrorContext(ctx, "error counting view services", slog.Any("err", err))
-		return nil, 0, 0, 0, apperrors.InternalError("failed to count view services", err)
+		return nil, 0, 0, 0, err
 	}
 
 	result := lo.Map(dtos, func(dto viewServiceDto, _ int) views.ViewServiceStatus {
@@ -63,8 +57,24 @@ func (r *PostgresViewsRepository) GetViewServices(ctx context.Context, viewID ui
 			UpcomingMaintenanceLink:      dto.UpcomingMaintenanceLink,
 			ComponentIDs:                 dto.ComponentIDs,
 			ComponentGroupIDs:            dto.ComponentGroupIDs,
+			LastIncidentID:               dto.LastIncidentID,
+			LastIncidentStartedAt:        dto.LastIncidentStartedAt,
+			UpcomingMaintenanceID:        dto.UpcomingMaintenanceID,
 		}
 	})
 
 	return result, totalCount, upCount, downCount, nil
+}
+
+func (r *PostgresViewsRepository) CountViewServices(ctx context.Context, viewID uint, search string) (int64, int64, int64, error) {
+	var total, down, up int64
+	err := r.readDB.QueryRow(ctx, countViewServicesQuery, pgx.NamedArgs{
+		"view_id": viewID,
+		"search":  search,
+	}).Scan(&total, &down, &up)
+	if err != nil {
+		r.lg.ErrorContext(ctx, "error counting view services", slog.Any("err", err))
+		return 0, 0, 0, apperrors.InternalError("failed to count view services", err)
+	}
+	return total, up, down, nil
 }

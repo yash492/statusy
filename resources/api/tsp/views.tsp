@@ -43,6 +43,18 @@ model ViewServiceStatus {
 
   @doc("List of specific component group IDs to include (ignored if include_all_components is true)")
   component_group_ids?: integer[];
+
+  @doc("Percentage of the last 90 days without an open incident, two decimals")
+  uptime_90d: float64;
+
+  @doc("ID of the active incident in last_incident")
+  last_incident_id?: integer;
+
+  @doc("ID of the maintenance in upcoming_maintenance")
+  upcoming_maintenance_id?: integer;
+
+  @doc("When the active incident started")
+  last_incident_started_at?: utcDateTime;
 }
 
 model PaginatedViewServices {
@@ -436,3 +448,76 @@ op deleteViewNotification(
   @path
   notificationId: integer,
 ): void | StandardErrors;
+
+model ServiceRef {
+  id: integer;
+  name: string;
+  slug: string;
+}
+
+model ActiveIncident {
+  id: integer;
+  title: string;
+  status: string;
+  started_at: utcDateTime;
+  service: ServiceRef;
+}
+
+model UpcomingMaintenance {
+  id: integer;
+  title: string;
+  status: string;
+  starts_at: utcDateTime;
+  ends_at: utcDateTime;
+  service: ServiceRef;
+}
+
+model ViewOverview {
+  total_count: integer;
+  up_count: integer;
+  down_count: integer;
+  active_incidents: ActiveIncident[];
+  upcoming_maintenances: UpcomingMaintenance[];
+}
+
+@doc("Summary of a view: counts, active incidents and upcoming maintenances")
+@get
+@route("/views/{publicId}/overview")
+op getViewOverview(
+  @doc("The view public ID")
+  @path
+  publicId: string,
+): ViewOverview | StandardErrors;
+
+model HistoryDay {
+  @doc("UTC date, YYYY-MM-DD")
+  date: string;
+
+  @doc("up, down or no_data")
+  status: string;
+}
+
+model ViewServiceHistory {
+  service: ServiceRef;
+
+  @doc("up or down")
+  status: string;
+
+  uptime_90d: float64;
+
+  @doc("90 entries, oldest first")
+  days: HistoryDay[];
+}
+
+@doc("Status and 90 day history of a service in a view")
+@get
+@route("/views/{publicId}/services/{serviceId}/status")
+op getViewServiceStatus(
+  @doc("The view public ID")
+  @path
+  publicId: string,
+
+  @doc("The service ID")
+  @path
+  serviceId: integer,
+): ViewServiceHistory | StandardErrors;

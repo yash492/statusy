@@ -44,6 +44,7 @@ type IncidentByStatuspageIncident struct {
 	Status            string
 	ProviderCreatedAt time.Time
 	Link              string
+	ResolvedAt        *time.Time
 }
 
 type IncidentByStatuspageResult struct {
@@ -104,6 +105,7 @@ func (c IncidentByStatuspageCmd) Execute(ctx context.Context, params IncidentByS
 			Status:            incident.Status,
 			ProviderCreatedAt: incident.ProviderCreatedAt,
 			Link:              incident.Link,
+			ResolvedAt:        incident.ResolvedAt,
 		})
 	}
 

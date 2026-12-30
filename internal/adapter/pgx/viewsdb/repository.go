@@ -42,6 +42,9 @@ type viewServiceDto struct {
 	UpcomingMaintenanceLink      string     `db:"upcoming_maintenance_link"`
 	ComponentIDs                 []int      `db:"component_ids"`
 	ComponentGroupIDs            []int      `db:"component_group_ids"`
+	LastIncidentID               *uint      `db:"last_incident_id"`
+	LastIncidentStartedAt        *time.Time `db:"last_incident_started_at"`
+	UpcomingMaintenanceID        *uint      `db:"upcoming_maintenance_id"`
 	UpdatedAt                    time.Time  `db:"updated_at"`
 	DeletedAt                    *time.Time `db:"deleted_at"`
 }

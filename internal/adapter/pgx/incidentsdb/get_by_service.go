@@ -15,15 +15,16 @@ import (
 var getIncidentsByServiceQuery string
 
 type incidentByServiceDto struct {
-	ID                uint      `db:"id"`
-	ServiceID         uint      `db:"service_id"`
-	Title             string    `db:"title"`
-	Status            string    `db:"status"`
-	Link              string    `db:"link"`
-	ProviderCreatedAt time.Time `db:"provider_created_at"`
-	TotalCount        int64     `db:"total_count"`
-	CreatedAt         time.Time `db:"created_at"`
-	UpdatedAt         time.Time `db:"updated_at"`
+	ID                uint       `db:"id"`
+	ServiceID         uint       `db:"service_id"`
+	Title             string     `db:"title"`
+	Status            string     `db:"status"`
+	Link              string     `db:"link"`
+	ProviderCreatedAt time.Time  `db:"provider_created_at"`
+	TotalCount        int64      `db:"total_count"`
+	ResolvedAt        *time.Time `db:"resolved_at"`
+	CreatedAt         time.Time  `db:"created_at"`
+	UpdatedAt         time.Time  `db:"updated_at"`
 }
 
 func (c *PostgresIncidentRepository) GetByService(ctx context.Context, params incidents.IncidentByServiceParams) ([]incidents.IncidentByServiceResult, error) {
@@ -68,6 +69,7 @@ func (c *PostgresIncidentRepository) GetByService(ctx context.Context, params in
 			ProviderCreatedAt: item.ProviderCreatedAt,
 			Link:              item.Link,
 			TotalCount:        item.TotalCount,
+			ResolvedAt:        item.ResolvedAt,
 		})
 	}
 
