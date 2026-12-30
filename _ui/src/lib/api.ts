@@ -115,6 +115,23 @@ export type ViewServicePage = {
 	down_count: number;
 };
 
+export type Day = { date: string; status: 'up' | 'down' | 'no_data' };
+
+export type ServiceStatus = {
+	service: ServiceRef;
+	status: 'up' | 'down';
+	uptime_90d: number;
+	days: Day[];
+};
+
+export type Statuspage = ServiceRef & { url: string };
+export type Component = { id: number; name: string };
+export type ServiceComponents = {
+	service_id: number;
+	grouped_components: { id: number; name: string; components: Component[] }[];
+	ungrouped_components: Component[];
+};
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -227,8 +244,20 @@ export const api = {
 	overview: (id: string) => request<ViewOverview>('GET', `${view(id)}/overview`),
 	viewServices: (id: string, params: { page_number?: number; search?: string } = {}) =>
 		request<ViewServicePage>('GET', `${view(id)}/view-services${query(params)}`),
+	unconfiguredServices: (id: string, search: string) =>
+		request<Statuspage[]>('GET', `${view(id)}/unconfigured-services${query({ search })}`),
+	viewService: (id: string, serviceId: number) =>
+		request<ViewServiceConfig>('GET', `${view(id)}/services/${serviceId}`),
+	addViewService: (id: string, body: ViewServiceConfig & { service_id: number }) =>
+		request<unknown>('POST', `${view(id)}/services`, { body }),
+	updateViewService: (id: string, serviceId: number, body: ViewServiceConfig) =>
+		request<unknown>('PUT', `${view(id)}/services/${serviceId}`, { body }),
 	removeViewService: (id: string, serviceId: number) =>
-		request<void>('DELETE', `${view(id)}/services/${serviceId}`)
+		request<void>('DELETE', `${view(id)}/services/${serviceId}`),
+	serviceStatus: (id: string, serviceId: number) =>
+		request<ServiceStatus>('GET', `${view(id)}/services/${serviceId}/status`),
+	components: (slug: string) =>
+		request<ServiceComponents>('GET', `/services/${encodeURIComponent(slug)}/components`)
 };
 
 export function errorMessage(error: unknown): string {

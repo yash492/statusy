@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import MoreHorizontal from '@lucide/svelte/icons/more-horizontal';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { toast } from 'svelte-sonner';
 	import { api, type ViewServiceRow } from '#lib/api.js';
@@ -78,6 +80,16 @@
 			</Badge>
 		{/if}
 	{/snippet}
+	{#snippet actions()}
+		{#if can('views:manage')}
+			<Button
+				class="hidden sm:inline-flex"
+				href={resolve('/views/[viewId]/add-service', { viewId })}
+			>
+				<Plus /> Add service
+			</Button>
+		{/if}
+	{/snippet}
 </ViewHeader>
 
 {#if overview.data && overview.data.total_count === 0}
@@ -91,6 +103,13 @@
 				<span class="sm:hidden">Services are added from a computer.</span>
 			</Empty.Description>
 		</Empty.Header>
+		{#if can('views:manage')}
+			<Empty.Content class="hidden sm:flex">
+				<Button href={resolve('/views/[viewId]/add-service', { viewId })}>
+					<Plus /> Add service
+				</Button>
+			</Empty.Content>
+		{/if}
 	</Empty.Root>
 {:else}
 	{#if overview.error}
@@ -149,6 +168,18 @@
 									{/snippet}
 								</DropdownMenu.Trigger>
 								<DropdownMenu.Content align="end">
+									<DropdownMenu.Item>
+										{#snippet child({ props })}
+											<a
+												href={resolve('/views/[viewId]/services/[serviceId]/edit', {
+													viewId,
+													serviceId: String(service.id)
+												})}
+												{...props}>Edit</a
+											>
+										{/snippet}
+									</DropdownMenu.Item>
+									<DropdownMenu.Separator />
 									<DropdownMenu.Item variant="destructive" onSelect={() => (removing = service)}>
 										Remove from view
 									</DropdownMenu.Item>
