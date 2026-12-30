@@ -23,7 +23,7 @@ WHERE vs.view_id = @view_id
   AND vs.monitor_scheduled_maintenances
   AND (
     vs.include_all_components = true
-    OR NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id)
+    OR (NOT sm.components_unmatched AND NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id))
     OR EXISTS (
       SELECT 1 FROM scheduled_maintenance_components smc
       WHERE smc.scheduled_maintenance_id = sm.id

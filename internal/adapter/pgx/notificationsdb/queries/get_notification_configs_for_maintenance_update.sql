@@ -14,7 +14,7 @@ WHERE vs.monitor_scheduled_maintenances = true
   AND vn.deleted_at IS NULL
   AND (
 	vs.include_all_components = true
-	OR NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id)
+	OR (NOT sm.components_unmatched AND NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id))
 	OR EXISTS (
 	  SELECT 1 FROM scheduled_maintenance_components smc
 	  JOIN view_service_components vsc ON vsc.component_id = smc.component_id AND vsc.deleted_at IS NULL

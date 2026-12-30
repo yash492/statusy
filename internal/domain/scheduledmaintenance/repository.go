@@ -8,15 +8,17 @@ import (
 )
 
 type ScheduledMaintenanceParams struct {
-	Title             string
-	Link              string
-	ProviderImpact    nullable.Nullable[string]
-	Impact            nullable.Nullable[string]
-	StartsAt          time.Time
-	EndsAt            time.Time
-	ServiceID         uint
-	ProviderID        string
-	ProviderCreatedAt time.Time
+	// ComponentsUnmatched is set when the provider lists components and none of them is known.
+	ComponentsUnmatched bool
+	Title               string
+	Link                string
+	ProviderImpact      nullable.Nullable[string]
+	Impact              nullable.Nullable[string]
+	StartsAt            time.Time
+	EndsAt              time.Time
+	ServiceID           uint
+	ProviderID          string
+	ProviderCreatedAt   time.Time
 }
 
 type ScheduledMaintenanceResult struct {

@@ -52,11 +52,12 @@ func (c *PostgresScheduledMaintenanceRepository) SaveAll(ctx context.Context, pa
 				String: impactStr,
 				Valid:  impactOk,
 			},
-			"starts_at":           param.StartsAt,
-			"ends_at":             param.EndsAt,
-			"service_id":          param.ServiceID,
-			"provider_id":         param.ProviderID,
-			"provider_created_at": param.ProviderCreatedAt,
+			"starts_at":            param.StartsAt,
+			"ends_at":              param.EndsAt,
+			"service_id":           param.ServiceID,
+			"provider_id":          param.ProviderID,
+			"provider_created_at":  param.ProviderCreatedAt,
+			"components_unmatched": param.ComponentsUnmatched,
 		}
 
 		preparedQuery := batchInserts.Queue(

@@ -42,7 +42,7 @@ LEFT JOIN LATERAL (
   CROSS JOIN LATERAL (
     -- The incident's components, and those of them the view watches.
     SELECT
-      COUNT(*) = 0 AS no_components,
+      COUNT(*) = 0 AND NOT i.components_unmatched AS no_components,
       COUNT(*) FILTER (WHERE w.watched) AS watched,
       COUNT(*) FILTER (WHERE w.watched AND ic.recovered_at IS NULL) AS affected,
       MAX(ic.recovered_at) FILTER (WHERE w.watched) AS last_recovered_at

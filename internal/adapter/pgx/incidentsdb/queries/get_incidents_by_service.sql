@@ -20,7 +20,7 @@ WITH
             AND incidents.deleted_at IS NULL
             AND (
                 @has_filter::boolean = false
-                OR NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = incidents.id)
+                OR (NOT incidents.components_unmatched AND NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = incidents.id))
                 OR EXISTS (
                     SELECT 1 FROM incident_components ic
                     WHERE ic.incident_id = incidents.id

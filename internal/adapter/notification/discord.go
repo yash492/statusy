@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -11,6 +12,12 @@ import (
 	"github.com/bwmarrin/discordgo"
 	"github.com/yash492/statusy/internal/common/jsonutil"
 	"resty.dev/v3"
+)
+
+// Limits of a Discord embed. A longer text gets the whole message refused.
+const (
+	discordMaxTitle = 256
+	discordMaxField = 1024
 )
 
 type DiscordConfig struct {
@@ -46,6 +53,13 @@ func (d *DiscordDispatcher) Send(
 	_, colorInt := getColor(data.Status)
 	comps := formatComponents(data.Components)
 
+	more := ""
+	if data.Link != "" {
+		more = fmt.Sprintf(" [Read more](%s)", data.Link)
+	}
+	// Discord refuses the whole message over an empty field.
+	description := cmp.Or(shorten(data.Description, discordMaxField, more), "No details given.")
+
 	fields := []*discordgo.MessageEmbedField{
 		{Name: "Service", Value: data.ServiceName, Inline: true},
 		{Name: "Status", Value: data.Status.ForDisplay(), Inline: true},
@@ -68,12 +82,12 @@ func (d *DiscordDispatcher) Send(
 	}
 
 	fields = append(fields,
-		&discordgo.MessageEmbedField{Name: "Affected Components", Value: comps},
-		&discordgo.MessageEmbedField{Name: "Description", Value: data.Description},
+		&discordgo.MessageEmbedField{Name: "Affected Components", Value: shorten(comps, discordMaxField, "")},
+		&discordgo.MessageEmbedField{Name: "Description", Value: description},
 	)
 
 	embed := &discordgo.MessageEmbed{
-		Title:  fmt.Sprintf(":rotating_light: **%s - %s**", data.ServiceName, data.Title),
+		Title:  shorten(fmt.Sprintf(":rotating_light: **%s - %s**", data.ServiceName, data.Title), discordMaxTitle, "**"),
 		URL:    data.Link,
 		Color:  colorInt,
 		Fields: fields,

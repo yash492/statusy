@@ -16,7 +16,7 @@ WHERE vs.monitor_incidents = true
 	-- This checks for the boolean flag
 	vs.include_all_components = true
 	-- This is catcha all when the incident does not have any components
-	OR NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = i.id)
+	OR (NOT i.components_unmatched AND NOT EXISTS (SELECT 1 FROM incident_components ic WHERE ic.incident_id = i.id))
 	-- This checks for components
 	OR EXISTS (
 	  SELECT 1 FROM incident_components ic

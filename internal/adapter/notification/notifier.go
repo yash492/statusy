@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/yash492/statusy/internal/common/statusnormalizer"
 	"github.com/yash492/statusy/internal/domain/notifications"
@@ -137,6 +138,16 @@ func getColor(status statusnormalizer.NormalizedStatus) (string, int) {
 		return "#E03E3E", 14696000
 	}
 	return "#FFA500", 16753920
+}
+
+// shorten cuts text to limit characters, ending with more when it had to.
+func shorten(text string, limit int, more string) string {
+	if utf8.RuneCountInString(text) <= limit {
+		return text
+	}
+	end := "…" + more
+	keep := max(0, limit-utf8.RuneCountInString(end))
+	return strings.TrimSpace(string([]rune(text)[:keep])) + end
 }
 
 func formatComponents(components []notifications.NotificationComponent) string {

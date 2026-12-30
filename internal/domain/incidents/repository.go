@@ -8,14 +8,16 @@ import (
 )
 
 type IncidentParams struct {
-	Severity          Severity
-	Title             string
-	Link              string
-	ProviderImpact    nullable.Nullable[string]
-	Impact            nullable.Nullable[string]
-	ServiceID         uint
-	ProviderID        string
-	ProviderCreatedAt time.Time
+	// ComponentsUnmatched is set when the provider lists components and none of them is known.
+	ComponentsUnmatched bool
+	Severity            Severity
+	Title               string
+	Link                string
+	ProviderImpact      nullable.Nullable[string]
+	Impact              nullable.Nullable[string]
+	ServiceID           uint
+	ProviderID          string
+	ProviderCreatedAt   time.Time
 }
 
 type IncidentResult struct {
