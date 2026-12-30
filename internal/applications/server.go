@@ -16,7 +16,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yash492/statusy"
 	"github.com/yash492/statusy/internal/adapter/pgx/componentgroupsdb"
@@ -112,8 +111,8 @@ func NewServerApplication(deps ServerDeps) ServerApplication {
 		GetViewCmd:                          command.NewGetViewCmd(lg, viewsRepo),
 		AddViewNotificationCmd:              command.NewAddViewNotificationHandler(lg, notificationsRepo, viewsRepo),
 		GetViewNotificationsCmd:             command.NewGetViewNotificationsHandler(lg, notificationsRepo, viewsRepo),
-		EditViewNotificationCmd:             command.NewEditViewNotificationHandler(lg, notificationsRepo),
-		DeleteViewNotificationCmd:           command.NewDeleteViewNotificationHandler(lg, notificationsRepo),
+		EditViewNotificationCmd:             command.NewEditViewNotificationHandler(lg, notificationsRepo, viewsRepo),
+		DeleteViewNotificationCmd:           command.NewDeleteViewNotificationHandler(lg, notificationsRepo, viewsRepo),
 	}
 	return ServerApplication{
 		HttpHandler: handler,
@@ -121,66 +120,102 @@ func NewServerApplication(deps ServerDeps) ServerApplication {
 	}
 }
 
-func (s ServerApplication) Start(ctx context.Context, addr string) error {
-	options := api.StrictHTTPServerOptions{
-		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			_ = json.NewEncoder(w).Encode(api.ErrorResponse{
-				Code:    string(apperrors.TypeInvalidInput),
-				Message: err.Error(),
-			})
-		},
-		ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-			if appErr, isError := errors.AsType[*apperrors.AppError](err); isError {
-				s.lg.ErrorContext(r.Context(), "request failed",
-					slog.String("type", string(appErr.Type)),
-					slog.Any("err", err),
-				)
-
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(appErr.StatusCode)
-				_ = json.NewEncoder(w).Encode(api.ErrorResponse{
-					Code:    string(appErr.Type),
-					Message: appErr.Message,
-				})
-				return
+// Router serves the API and the built UI.
+func (s ServerApplication) Router() http.Handler {
+	writeError := func(w http.ResponseWriter, r *http.Request, err error) {
+		if appErr, isError := errors.AsType[*apperrors.AppError](err); isError {
+			level := slog.LevelInfo // the caller's mistake
+			if appErr.StatusCode >= 500 {
+				level = slog.LevelError
 			}
+			s.lg.Log(r.Context(), level, "request failed",
+				slog.String("type", string(appErr.Type)),
+				slog.Any("err", err),
+			)
 
-			// Unhandled error — safe 500
-			s.lg.ErrorContext(r.Context(), "unhandled error", slog.Any("err", err))
 			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusInternalServerError)
+			w.WriteHeader(appErr.StatusCode)
 			_ = json.NewEncoder(w).Encode(api.ErrorResponse{
-				Code:    string(apperrors.TypeInternal),
-				Message: "internal server error",
+				Code:    string(appErr.Type),
+				Message: appErr.Message,
 			})
-		},
+			return
+		}
+
+		// Unhandled error — safe 500
+		s.lg.ErrorContext(r.Context(), "unhandled error", slog.Any("err", err))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		_ = json.NewEncoder(w).Encode(api.ErrorResponse{
+			Code:    string(apperrors.TypeInternal),
+			Message: "internal server error",
+		})
 	}
-	serverInterface := api.NewStrictHandlerWithOptions(s.HttpHandler, nil, options)
+	badRequest := func(w http.ResponseWriter, r *http.Request, err error) {
+		writeError(w, r, apperrors.InvalidInputError(err.Error(), nil))
+	}
+	serverInterface := api.NewStrictHandlerWithOptions(s.HttpHandler, nil, api.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  badRequest,
+		ResponseErrorHandlerFunc: writeError,
+	})
 
 	r := chi.NewRouter()
 	r.Use(
 		middleware.RequestID,
 		middleware.RequestLogger(&CustomLogFormatter{Logger: s.lg}),
 		middleware.CleanPath,
-		cors.Handler(cors.Options{
-			AllowedOrigins:   []string{"http://*"},
-			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
-			AllowCredentials: false,
-			MaxAge:           300,
-		}),
 		middleware.Recoverer,
+		securityHeaders,
+		refuseCrossOrigin(writeError),
 	)
 
-	handler := api.HandlerFromMux(serverInterface, r)
+	api.HandlerWithOptions(serverInterface, api.ChiServerOptions{
+		BaseRouter:       r,
+		ErrorHandlerFunc: badRequest,
+	})
+
+	// Without these, unknown API paths would fall through to the UI.
+	apiNotFound := func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, r, apperrors.NotFoundError("not found", nil))
+	}
+	r.HandleFunc("/api", apiNotFound)
+	r.HandleFunc("/api/*", apiNotFound)
 
 	r.Get("/*", serveStatic(statusy.FrontendFs, "_ui/build"))
+	return r
+}
 
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// refuseCrossOrigin stops other sites from making changes with a visitor's
+// browser. SameSite=Lax alone lets a sibling subdomain through.
+func refuseCrossOrigin(writeError func(http.ResponseWriter, *http.Request, error)) func(http.Handler) http.Handler {
+	protection := http.NewCrossOriginProtection()
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if err := protection.Check(r); err != nil {
+				writeError(w, r, apperrors.ForbiddenError("cross-origin request refused", err))
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func (s ServerApplication) Start(ctx context.Context, addr string) error {
 	httpServer := &http.Server{
-		Addr:    addr,
-		Handler: handler,
+		Addr:              addr,
+		Handler:           s.Router(),
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	errCh := make(chan error, 1)
