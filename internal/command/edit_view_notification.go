@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 
+	"github.com/yash492/statusy/internal/common/apperrors"
 	"github.com/yash492/statusy/internal/domain/notifications"
 	"github.com/yash492/statusy/internal/domain/views"
 )
@@ -44,6 +45,9 @@ func (h EditViewNotificationHandler) Handle(ctx context.Context, cmd EditViewNot
 		Name:   cmd.Name,
 		Type:   cmd.Type,
 		Config: cmd.Config,
+	}
+	if err := vn.Validate(); err != nil {
+		return notifications.ViewNotification{}, apperrors.InvalidInputError(err.Error(), err)
 	}
 	return h.repo.Update(ctx, vn)
 }

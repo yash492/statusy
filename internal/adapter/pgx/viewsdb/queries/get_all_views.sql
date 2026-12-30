@@ -15,5 +15,4 @@ WHERE
     OR name ILIKE '%' || @search || '%'
   )
 ORDER BY
-  is_default DESC, name ASC
-LIMIT @limit;
+  is_default DESC, name ASC, id ASC;

@@ -17,10 +17,9 @@ var getAllViewsQuery string
 //go:embed queries/count_views_with_filter.sql
 var countViewsWithFilterQuery string
 
-func (r *PostgresViewsRepository) GetAll(ctx context.Context, search string, limit int) ([]views.View, int64, error) {
+func (r *PostgresViewsRepository) GetAll(ctx context.Context, search string) ([]views.View, int64, error) {
 	rows, err := r.readDB.Query(ctx, getAllViewsQuery, pgx.NamedArgs{
 		"search": search,
-		"limit":  limit,
 	})
 	if err != nil {
 		r.lg.ErrorContext(ctx, "error querying all views", slog.Any("err", err))
