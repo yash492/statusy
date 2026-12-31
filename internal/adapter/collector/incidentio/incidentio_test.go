@@ -287,3 +287,23 @@ func TestIncidentComponentsRecover(t *testing.T) {
 		"twice": time.Date(2026, 1, 30, 13, 0, 0, 0, time.UTC),
 	}, got[0].RecoveredAt)
 }
+
+func TestBackdatedIncidentsStartWithTheirImpact(t *testing.T) {
+	const body = `{"incidents": [
+		{"id": "backdated", "published_at": "2026-01-30T10:00:00Z", "status_summaries": [{"start_at": "2026-01-30T09:00:00Z"}, {"start_at": "2026-01-30T02:00:00Z"}],
+			"updates": [{"id": "u", "published_at": "2026-01-30T10:00:00Z"}]},
+		{"id": "impact later", "published_at": "2026-01-30T10:00:00Z", "status_summaries": [{"start_at": "2026-01-30T22:00:00Z"}]},
+		{"id": "no summaries", "published_at": "2026-01-30T10:00:00Z"}
+	]}`
+	var req incidentio.IncidentsReq
+	require.NoError(t, json.Unmarshal([]byte(body), &req))
+
+	got := incidentio.FetchIncidentsHelper(req, "https://status.example.com")
+
+	require.Len(t, got, 3)
+	published := time.Date(2026, 1, 30, 10, 0, 0, 0, time.UTC)
+	assert.Equal(t, time.Date(2026, 1, 30, 2, 0, 0, 0, time.UTC), got[0].ProviderCreatedAt)
+	assert.Equal(t, published, got[0].Updates[0].StatusTime, "updates keep their own time")
+	assert.Equal(t, published, got[1].ProviderCreatedAt)
+	assert.Equal(t, published, got[2].ProviderCreatedAt)
+}

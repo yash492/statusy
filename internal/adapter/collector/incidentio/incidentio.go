@@ -170,9 +170,14 @@ func FetchIncidentsHelper(req IncidentsReq, statusPageUrl string) []incidents.In
 			continue
 		}
 
+		// An incident can be published well after its impact began.
+		startedAt := incidentReq.PublishedAt
 		worstImpact := ""
 		for _, summary := range incidentReq.StatusSummaries {
 			worstImpact = getWorseStatus(worstImpact, summary.WorstComponentStatus)
+			if !summary.StartAt.IsZero() && summary.StartAt.Before(startedAt) {
+				startedAt = summary.StartAt
+			}
 		}
 
 		incident := incidents.Incident{
@@ -182,7 +187,7 @@ func FetchIncidentsHelper(req IncidentsReq, statusPageUrl string) []incidents.In
 			ProviderImpact:    nullable.SetValue(worstImpact, worstImpact != ""),
 			Impact:            nullable.SetValue(worstImpact, worstImpact != ""),
 			ProviderID:        incidentReq.ID,
-			ProviderCreatedAt: incidentReq.PublishedAt,
+			ProviderCreatedAt: startedAt,
 			Components:        []components.Component{},
 			RecoveredAt:       recoveredAt(incidentReq.ComponentImpacts),
 		}
