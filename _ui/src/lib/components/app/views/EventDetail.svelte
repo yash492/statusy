@@ -7,6 +7,7 @@
 	import type { EventDetail } from '#lib/api.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDateTime, statusLabel } from '#lib/format.js';
+	import { linkify, type Part } from '#lib/linkify.js';
 	import { views } from '#lib/views.svelte.js';
 	import Crumbs from './Crumbs.svelte';
 	import Monogram from './Monogram.svelte';
@@ -26,10 +27,13 @@
 	const TAG =
 		/<(?=!--|\/?(?:a|b|blockquote|br|code|div|em|font|h[1-6]|hr|i|img|li|ol|p|pre|small|span|strong|sub|sup|table|tbody|td|th|thead|tr|u|ul)(?=[\s/>]))/i;
 
-	type Part = { text: string; href?: string };
+	/** The text of an update with its web links, whether it was written as HTML, Markdown or plain. */
+	function parts(description: string): Part[] {
+		return htmlParts(description).flatMap((part) => (part.href ? [part] : linkify(part.text)));
+	}
 
 	/** Some providers send HTML. Only its text and web links are shown. */
-	function parts(html: string): Part[] {
+	function htmlParts(html: string): Part[] {
 		if (!TAG.test(html) && !/&#?\w+;/.test(html)) return [{ text: html }];
 		const escaped = html.replace(/</g, (bracket, at) =>
 			TAG.test(html.slice(at, at + 16)) ? bracket : '&lt;'
