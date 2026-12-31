@@ -404,7 +404,7 @@ func (s ScrapperCmd) saveScheduledMaintenance(
 		saved := savedSMsByProviderID[sm.ProviderID]
 
 		// Sort updates in chronological order (oldest first) so they are enqueued and notified in order.
-		sort.Slice(sm.Updates, func(i, j int) bool {
+		sort.SliceStable(sm.Updates, func(i, j int) bool {
 			return sm.Updates[i].StatusTime.Before(sm.Updates[j].StatusTime)
 		})
 
