@@ -1,6 +1,9 @@
 package atlassian
 
 import (
+	"cmp"
+	"time"
+
 	"github.com/samber/lo"
 	"github.com/yash492/statusy/internal/common/nullable"
 	"github.com/yash492/statusy/internal/common/statusnormalizer"
@@ -78,6 +81,21 @@ func FetchComponentsHelper(req ComponentsReq) components.AggregateComponents {
 	}
 }
 
+// shownAt is the time the page shows for an update, which a company can backdate.
+func shownAt(update IncidentUpdate) time.Time {
+	return cmp.Or(update.DisplayAt, update.CreatedAt)
+}
+
+// startOf is the earliest time the page shows for an incident. It can be long after the incident was created.
+func startOf(incident Incident) time.Time {
+	if len(incident.IncidentUpdates) == 0 {
+		return incident.CreatedAt
+	}
+	return shownAt(lo.MinBy(incident.IncidentUpdates, func(a, b IncidentUpdate) bool {
+		return shownAt(a).Before(shownAt(b))
+	}))
+}
+
 func FetchIncidentsHelper(req IncidentReq) []incidents.Incident {
 	incidentList := []incidents.Incident{}
 	for _, incidentReq := range req.Incidents {
@@ -88,7 +106,7 @@ func FetchIncidentsHelper(req IncidentReq) []incidents.Incident {
 			ProviderImpact:    nullable.SetValue(incidentReq.Impact, incidentReq.Impact != ""),
 			Impact:            nullable.SetValue(incidentReq.Impact, incidentReq.Impact != ""),
 			ProviderID:        incidentReq.ID,
-			ProviderCreatedAt: incidentReq.CreatedAt,
+			ProviderCreatedAt: startOf(incidentReq),
 		}
 
 		incident.Updates = lo.Map(incidentReq.IncidentUpdates, func(update IncidentUpdate, _ int) incidents.IncidentUpdate {
@@ -97,7 +115,8 @@ func FetchIncidentsHelper(req IncidentReq) []incidents.Incident {
 				ProviderID:     update.ID,
 				Status:         statusnormalizer.NormalizeIncidentStatus(update.Status),
 				ProviderStatus: update.Status,
-				StatusTime:     update.CreatedAt,
+				StatusTime:     shownAt(update),
+				PostedAt:       update.CreatedAt,
 			}
 		})
 
@@ -133,7 +152,8 @@ func FetchScheduledMaintenanceHelper(req ScheduledMaintenanceReq) []scheduledmai
 				ProviderID:     update.ID,
 				ProviderStatus: update.Status,
 				Status:         statusnormalizer.NormalizeMaintenanceStatus(update.Status),
-				StatusTime:     update.CreatedAt,
+				StatusTime:     shownAt(update),
+				PostedAt:       update.CreatedAt,
 			}
 		})
 

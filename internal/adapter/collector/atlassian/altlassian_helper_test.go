@@ -3,6 +3,9 @@ package atlassian
 import (
 	"encoding/json"
 	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
 
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
@@ -301,4 +304,29 @@ func TestComponentsOfAnUnlistedGroupAreUngrouped(t *testing.T) {
 	if len(result.UngroupedComponents) != 1 || result.UngroupedComponents[0].ProviderID != "c1" {
 		t.Errorf("ungrouped = %+v, want c1", result.UngroupedComponents)
 	}
+}
+
+func TestTimesAreTheOnesThePageShows(t *testing.T) {
+	midnight := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	noon, afternoon := midnight.Add(12*time.Hour), midnight.Add(14*time.Hour)
+	updates := []IncidentUpdate{
+		{ID: "backdated", CreatedAt: afternoon, DisplayAt: noon},
+		{ID: "plain", CreatedAt: afternoon},
+	}
+
+	list := FetchIncidentsHelper(IncidentReq{Incidents: []Incident{
+		{ID: "a", CreatedAt: midnight, IncidentUpdates: updates},
+		{ID: "no updates", CreatedAt: midnight},
+	}})
+	assert.Equal(t, noon, list[0].Updates[0].StatusTime)
+	assert.Equal(t, afternoon, list[0].Updates[1].StatusTime)
+	assert.Equal(t, noon, list[0].ProviderCreatedAt, "the start is the earliest update shown")
+	assert.Equal(t, midnight, list[1].ProviderCreatedAt)
+
+	planned := FetchScheduledMaintenanceHelper(ScheduledMaintenanceReq{ScheduledMaintenances: []ScheduledMaintenance{
+		{ID: "m", CreatedAt: midnight, IncidentUpdates: updates},
+	}})
+	assert.Equal(t, noon, planned[0].Updates[0].StatusTime)
+	assert.Equal(t, afternoon, planned[0].Updates[1].StatusTime)
+	assert.Equal(t, midnight, planned[0].ProviderCreatedAt)
 }

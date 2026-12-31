@@ -13,6 +13,8 @@ type IncidentUpdate struct {
 	Status         string
 	ProviderStatus string
 	StatusTime     time.Time
+	// PostedAt is when the update was written, if that can differ from StatusTime. It is not stored.
+	PostedAt time.Time
 }
 
 // Severity is how much an incident counts in status and uptime.

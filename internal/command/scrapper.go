@@ -1,6 +1,7 @@
 package command
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -253,6 +254,7 @@ func (s ScrapperCmd) saveIncidents(
 
 	updateParams := make([]incidents.IncidentUpdateParams, 0)
 	componentParams := make([]incidents.IncidentComponentParams, 0)
+	postedAt := map[string]time.Time{}
 
 	for _, incident := range scrappedIncidents {
 		saved := savedIncidentsByProviderID[incident.ProviderID]
@@ -271,6 +273,7 @@ func (s ScrapperCmd) saveIncidents(
 				Status:         update.Status,
 				StatusTime:     update.StatusTime,
 			})
+			postedAt[update.ProviderID] = update.PostedAt
 		}
 
 		for _, component := range incident.Components {
@@ -302,7 +305,8 @@ func (s ScrapperCmd) saveIncidents(
 	if !skipEnqueue && len(savedUpdates) > 0 {
 		updateIDs := make([]uint, 0, len(savedUpdates))
 		for _, update := range savedUpdates {
-			if time.Since(update.StatusTime) <= maxAlertAge {
+			// A backdated update is still news.
+			if time.Since(cmp.Or(postedAt[update.ProviderID], update.StatusTime)) <= maxAlertAge {
 				updateIDs = append(updateIDs, update.ID)
 			}
 		}
@@ -360,6 +364,7 @@ func (s ScrapperCmd) saveScheduledMaintenance(
 
 	updateParams := make([]scheduledmaintenance.ScheduledMaintenanceUpdateParams, 0)
 	componentParams := make([]scheduledmaintenance.ScheduledMaintenanceComponentParams, 0)
+	postedAt := map[string]time.Time{}
 
 	for _, sm := range scrappedScheduledMaintenances {
 		saved := savedSMsByProviderID[sm.ProviderID]
@@ -378,6 +383,7 @@ func (s ScrapperCmd) saveScheduledMaintenance(
 				Status:                 update.Status,
 				StatusTime:             update.StatusTime,
 			})
+			postedAt[update.ProviderID] = update.PostedAt
 		}
 
 		for _, component := range sm.Components {
@@ -401,7 +407,8 @@ func (s ScrapperCmd) saveScheduledMaintenance(
 	if !skipEnqueue && len(savedUpdates) > 0 {
 		updateIDs := make([]uint, 0, len(savedUpdates))
 		for _, update := range savedUpdates {
-			if time.Since(update.StatusTime) <= maxAlertAge {
+			// A backdated update is still news.
+			if time.Since(cmp.Or(postedAt[update.ProviderID], update.StatusTime)) <= maxAlertAge {
 				updateIDs = append(updateIDs, update.ID)
 			}
 		}
