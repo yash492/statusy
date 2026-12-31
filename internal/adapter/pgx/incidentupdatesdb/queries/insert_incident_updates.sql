@@ -1,5 +1,18 @@
 -- An insert that ends in ON CONFLICT still uses up an ID, and every scrape saves everything again.
--- So only insert what is new. Rows that exist are not returned.
+-- So only insert what is new, and write a row that exists only when the provider has edited it.
+-- Rows that exist are not returned, so an edit does not alert again.
+WITH edited AS (
+  UPDATE incident_updates
+  SET
+    description = @description::text,
+    provider_status = @provider_status::text,
+    status = @status::text,
+    status_time = @status_time::timestamptz,
+    updated_at = NOW()
+  WHERE provider_id = @provider_id::text
+    AND (description, provider_status, status, status_time)
+      IS DISTINCT FROM (@description::text, @provider_status::text, @status::text, @status_time::timestamptz)
+)
 INSERT INTO incident_updates (
   incident_id,
   description,

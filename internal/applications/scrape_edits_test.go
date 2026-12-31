@@ -125,3 +125,53 @@ func TestBackdatedUpdatesAlertByWhenTheyWerePosted(t *testing.T) {
 		assert.WithinDuration(t, twoDaysAgo, shown, 0, table)
 	}
 }
+
+func TestEditedUpdatesAreStoredWithoutAlertingAgain(t *testing.T) {
+	e := newEnv(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	hourAgo := now.Add(-time.Hour)
+	updates := func(prefix string) []atlassian.IncidentUpdate {
+		return []atlassian.IncidentUpdate{
+			{ID: prefix + "kept", Body: "kept", Status: "investigating", CreatedAt: hourAgo},
+			{ID: prefix + "edited", Body: "typo", Status: "monitoring", CreatedAt: now},
+		}
+	}
+	page := &atlassianPage{
+		incidents:    []atlassian.Incident{{ID: "i", IncidentUpdates: updates("i-")}},
+		maintenances: []atlassian.ScheduledMaintenance{{ID: "m", IncidentUpdates: updates("m-")}},
+	}
+	scrape := scraper(e, page)
+	assert.Len(t, scrape(), 4)
+
+	tables := []string{"incident_updates", "scheduled_maintenance_updates"}
+	// xmin changes when a row is written, and the sequence when an ID is used up.
+	written := func(table string) (row string) {
+		require.NoError(t, e.db.QueryRow(t.Context(), "SELECT concat_ws(' ', xmin, (SELECT last_value FROM "+table+"_id_seq)) FROM "+table+" WHERE provider_id LIKE '%kept'").Scan(&row))
+		return row
+	}
+	kept := map[string]string{}
+	for _, table := range tables {
+		kept[table] = written(table)
+	}
+
+	for _, list := range [][]atlassian.IncidentUpdate{page.incidents[0].IncidentUpdates, page.maintenances[0].IncidentUpdates} {
+		list[0].DisplayAt = hourAgo // the same time as before
+		list[1].Body, list[1].Status, list[1].DisplayAt = "fixed", "completed", now.Add(-2*time.Hour)
+	}
+	assert.Empty(t, scrape())
+
+	for _, table := range tables {
+		var body, providerStatus, status string
+		var shown time.Time
+		require.NoError(t, e.db.QueryRow(t.Context(), "SELECT description, provider_status, status, status_time FROM "+table+" WHERE provider_id LIKE '%edited'").Scan(&body, &providerStatus, &status, &shown))
+		assert.Equal(t, "fixed", body, table)
+		assert.Equal(t, "completed", providerStatus, table)
+		assert.NotEqual(t, "monitoring", status, table)
+		assert.WithinDuration(t, now.Add(-2*time.Hour), shown, 0, table)
+		assert.Equal(t, kept[table], written(table), "an unchanged update must not be written")
+	}
+
+	var start time.Time
+	require.NoError(t, e.db.QueryRow(t.Context(), "SELECT provider_created_at FROM incidents WHERE provider_id = 'i'").Scan(&start))
+	assert.WithinDuration(t, now.Add(-2*time.Hour), start, 0, "the start of a stored incident is corrected")
+}

@@ -8,6 +8,7 @@ WITH updated AS (
     provider_impact = @provider_impact::text,
     impact = @impact::text,
     severity = @severity::text,
+    provider_created_at = @provider_created_at::timestamptz,
     components_unmatched = @components_unmatched::boolean,
     updated_at = NOW()
   WHERE provider_id = @provider_id::text
@@ -42,6 +43,7 @@ WITH updated AS (
     provider_impact = EXCLUDED.provider_impact,
     impact = EXCLUDED.impact,
     severity = EXCLUDED.severity,
+    provider_created_at = EXCLUDED.provider_created_at,
     components_unmatched = EXCLUDED.components_unmatched,
     updated_at = NOW()
   RETURNING id, title, link, provider_impact, impact, service_id, provider_id, provider_created_at, is_resolved, created_at, updated_at, deleted_at
