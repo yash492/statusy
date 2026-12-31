@@ -44,7 +44,15 @@ func FetchComponentsHelper(req ComponentsReq) components.AggregateComponents {
 		if altassianComponent.GroupID == nil {
 			continue
 		}
-		componentGroupName := groupedComponentsIDNameMap[*altassianComponent.GroupID]
+		componentGroupName, listed := groupedComponentsIDNameMap[*altassianComponent.GroupID]
+		// Some pages point to groups they never list, which would have no name.
+		if !listed {
+			ungroupedComponents = append(ungroupedComponents, components.Component{
+				Name:       altassianComponent.Name,
+				ProviderID: altassianComponent.ID,
+			})
+			continue
+		}
 		componentGroupID := *altassianComponent.GroupID
 		groupedComponent, ok := groupedComponents[*altassianComponent.GroupID]
 		if !ok {

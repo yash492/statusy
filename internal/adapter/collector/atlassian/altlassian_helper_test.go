@@ -288,3 +288,17 @@ func TestIncidentSeverity(t *testing.T) {
 		}
 	}
 }
+
+func TestComponentsOfAnUnlistedGroupAreUngrouped(t *testing.T) {
+	groupID := "missing"
+	result := FetchComponentsHelper(ComponentsReq{Components: []Component{
+		{ID: "c1", Name: "API", GroupID: &groupID},
+	}})
+
+	if len(result.GroupedComponents) != 0 {
+		t.Errorf("grouped = %+v, want none", result.GroupedComponents)
+	}
+	if len(result.UngroupedComponents) != 1 || result.UngroupedComponents[0].ProviderID != "c1" {
+		t.Errorf("ungrouped = %+v, want c1", result.UngroupedComponents)
+	}
+}
