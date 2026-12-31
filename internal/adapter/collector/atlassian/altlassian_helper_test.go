@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/yash492/statusy/internal/domain/components"
+	"github.com/yash492/statusy/internal/domain/incidents"
 )
 
 func TestCircleciComponents(t *testing.T) {
@@ -267,4 +268,23 @@ func TestCircleciComponents(t *testing.T) {
 		}
 	}
 
+}
+
+func TestIncidentSeverity(t *testing.T) {
+	tests := map[string]incidents.Severity{
+		"none":        incidents.SeverityMinor,
+		"minor":       incidents.SeverityMinor,
+		"maintenance": incidents.SeverityMinor,
+		"major":       incidents.SeverityMajor,
+		"critical":    incidents.SeverityUnknown,
+		"something":   incidents.SeverityUnknown,
+		"":            incidents.SeverityUnknown,
+	}
+
+	for impact, expected := range tests {
+		result := FetchIncidentsHelper(IncidentReq{Incidents: []Incident{{Impact: impact}}})
+		if result[0].Severity != expected {
+			t.Errorf("impact %q: severity = %q, want %q", impact, result[0].Severity, expected)
+		}
+	}
 }

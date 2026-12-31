@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio"
+	"github.com/yash492/statusy/internal/domain/incidents"
 )
 
 func TestFetchComponentsHelper(t *testing.T) {
@@ -207,4 +208,29 @@ func TestFetchComponentsHelperUngroupedComponents(t *testing.T) {
 	assert.Equal(t, "c-listed", result.UngroupedComponents[0].ProviderID)
 	assert.Equal(t, "c-structure", result.UngroupedComponents[1].ProviderID)
 	assert.Equal(t, "Structure only", result.UngroupedComponents[1].Name)
+}
+
+func TestFetchIncidentsHelperSeverity(t *testing.T) {
+	tests := []struct {
+		worst    []string
+		expected incidents.Severity
+	}{
+		{nil, incidents.SeverityMinor},
+		{[]string{""}, incidents.SeverityMinor},
+		{[]string{"none"}, incidents.SeverityMinor},
+		{[]string{"operational"}, incidents.SeverityMinor},
+		{[]string{"degraded_performance"}, incidents.SeverityMinor},
+		{[]string{"degraded_performance", "partial_outage"}, incidents.SeverityMajor},
+		{[]string{"full_outage", "degraded_performance"}, incidents.SeverityUnknown},
+	}
+
+	for _, test := range tests {
+		incident := incidentio.Incident{}
+		for _, status := range test.worst {
+			incident.StatusSummaries = append(incident.StatusSummaries, incidentio.StatusSummary{WorstComponentStatus: status})
+		}
+
+		result := incidentio.FetchIncidentsHelper(incidentio.IncidentsReq{Incidents: []incidentio.Incident{incident}}, "")
+		assert.Equal(t, test.expected, result[0].Severity, "statuses %q", test.worst)
+	}
 }

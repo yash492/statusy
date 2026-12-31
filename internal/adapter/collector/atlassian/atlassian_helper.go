@@ -9,6 +9,14 @@ import (
 	"github.com/yash492/statusy/internal/domain/scheduledmaintenance"
 )
 
+// impactSeverities maps the incident impact to how much it counts. Unmapped ones, like critical, count in full.
+var impactSeverities = map[string]incidents.Severity{
+	"none":        incidents.SeverityMinor,
+	"minor":       incidents.SeverityMinor,
+	"maintenance": incidents.SeverityMinor,
+	"major":       incidents.SeverityMajor,
+}
+
 func FetchComponentsHelper(req ComponentsReq) components.AggregateComponents {
 
 	ungroupedComponents := []components.Component{}
@@ -67,6 +75,7 @@ func FetchIncidentsHelper(req IncidentReq) []incidents.Incident {
 	for _, incidentReq := range req.Incidents {
 		incident := incidents.Incident{
 			Name:              incidentReq.Name,
+			Severity:          impactSeverities[incidentReq.Impact],
 			Link:              incidentReq.Shortlink,
 			ProviderImpact:    nullable.SetValue(incidentReq.Impact, incidentReq.Impact != ""),
 			Impact:            nullable.SetValue(incidentReq.Impact, incidentReq.Impact != ""),

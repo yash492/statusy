@@ -94,6 +94,15 @@ type StatusSummary struct {
 	WorstComponentStatus string     `json:"worst_component_status"`
 }
 
+// statusSeverities maps the worst component status to how much an incident counts. A full outage counts in full.
+var statusSeverities = map[string]incidents.Severity{
+	"":                     incidents.SeverityMinor,
+	"none":                 incidents.SeverityMinor,
+	"operational":          incidents.SeverityMinor,
+	"degraded_performance": incidents.SeverityMinor,
+	"partial_outage":       incidents.SeverityMajor,
+}
+
 // FetchComponentsHelper parses StatusReq, mapping groups and components to the domain models.
 func FetchComponentsHelper(req StatusReq) components.AggregateComponents {
 	groupedComponents := []components.ComponentGroup{}
@@ -161,6 +170,7 @@ func FetchIncidentsHelper(req IncidentsReq, statusPageUrl string) []incidents.In
 
 		incident := incidents.Incident{
 			Name:              incidentReq.Name,
+			Severity:          statusSeverities[worstImpact],
 			Link:              statusPageUrl + "/incidents/" + incidentReq.ID,
 			ProviderImpact:    nullable.SetValue(worstImpact, worstImpact != ""),
 			Impact:            nullable.SetValue(worstImpact, worstImpact != ""),
