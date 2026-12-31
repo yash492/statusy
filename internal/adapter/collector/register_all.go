@@ -108,7 +108,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/loops"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/mailgun"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/matillion"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/medium"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/meraki"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/mercado"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/mercari"
@@ -225,6 +224,7 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio/knock"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio/linear"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio/mailersend"
+	"github.com/yash492/statusy/internal/adapter/collector/incidentio/medium"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio/mercury"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio/miro"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio/notion"
@@ -362,7 +362,6 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	loops.Register(client)
 	mailgun.Register(client)
 	matillion.Register(client)
-	medium.Register(client)
 	meraki.Register(client)
 	mercado.Register(client)
 	mercari.Register(client)
@@ -473,6 +472,7 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	knock.Register(client)
 	linear.Register(client)
 	mailersend.Register(client)
+	medium.Register(client)
 	mercury.Register(client)
 	miro.Register(client)
 	notion.Register(client)

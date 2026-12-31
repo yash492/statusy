@@ -1,7 +1,7 @@
 package medium
 
 import (
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian"
+	"github.com/yash492/statusy/internal/adapter/collector/incidentio"
 	"github.com/yash492/statusy/internal/adapter/collector/registry"
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
@@ -15,10 +15,9 @@ const slug = "medium"
 const name = "Medium"
 
 const (
-	incidentsUrl            = "https://medium.statuspage.io/api/v2/incidents.json"
-	componentsUrl           = "https://medium.statuspage.io/api/v2/components.json"
-	scheduledMaintenanceUrl = "https://medium.statuspage.io/api/v2/scheduled-maintenances.json"
-	statusPageUrl           = "https://medium.statuspage.io"
+	statusPageUrl = "https://status.medium.com"
+	summaryUrl    = "https://status.medium.com/proxy/status.medium.com"
+	incidentsUrl  = "https://status.medium.com/proxy/status.medium.com/incidents"
 )
 
 type provider struct {
@@ -37,17 +36,17 @@ func (p provider) Name() string {
 var _ statuspage.StatusPageProvider = provider{}
 
 func (p provider) ScrapComponents() (components.AggregateComponents, error) {
-	gComponents := atlassian.ComponentsReq{}
+	var statusReq incidentio.StatusReq
 	_, err := p.RestyClient.
 		R().
-		SetResult(&gComponents).
+		SetResult(&statusReq).
 		EnableRetryDefaultConditions().
-		Get(componentsUrl)
+		Get(summaryUrl)
 	if err != nil {
 		return components.AggregateComponents{}, err
 	}
 
-	return atlassian.FetchComponentsHelper(gComponents), nil
+	return incidentio.FetchComponentsHelper(statusReq), nil
 }
 
 func (p provider) Slug() services.ServiceSlug {
@@ -55,7 +54,7 @@ func (p provider) Slug() services.ServiceSlug {
 }
 
 func (p provider) ScrapIncidents() ([]incidents.Incident, error) {
-	var req atlassian.IncidentReq
+	var req incidentio.IncidentsReq
 	_, err := p.RestyClient.
 		R().
 		SetResult(&req).
@@ -64,20 +63,20 @@ func (p provider) ScrapIncidents() ([]incidents.Incident, error) {
 		return nil, err
 	}
 
-	return atlassian.FetchIncidentsHelper(req), nil
+	return incidentio.FetchIncidentsHelper(req, statusPageUrl), nil
 }
 
 func (p provider) ScrapScheduledMaintenance() ([]scheduledmaintenance.ScheduledMaintenance, error) {
-	var req atlassian.ScheduledMaintenanceReq
+	var req incidentio.IncidentsReq
 	_, err := p.RestyClient.
 		R().
 		SetResult(&req).
-		Get(scheduledMaintenanceUrl)
+		Get(incidentsUrl)
 	if err != nil {
 		return nil, err
 	}
 
-	return atlassian.FetchScheduledMaintenanceHelper(req), nil
+	return incidentio.FetchScheduledMaintenancesHelper(req, statusPageUrl), nil
 }
 
 func (p provider) GetStatuspageUrl() string {
