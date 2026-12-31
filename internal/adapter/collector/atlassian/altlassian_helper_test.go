@@ -310,8 +310,8 @@ func TestTimesAreTheOnesThePageShows(t *testing.T) {
 	midnight := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	noon, afternoon := midnight.Add(12*time.Hour), midnight.Add(14*time.Hour)
 	updates := []IncidentUpdate{
-		{ID: "backdated", CreatedAt: afternoon, DisplayAt: noon},
 		{ID: "plain", CreatedAt: afternoon},
+		{ID: "backdated", CreatedAt: noon.Add(time.Hour), DisplayAt: noon},
 	}
 
 	list := FetchIncidentsHelper(IncidentReq{Incidents: []Incident{
@@ -329,4 +329,40 @@ func TestTimesAreTheOnesThePageShows(t *testing.T) {
 	assert.Equal(t, noon, planned[0].Updates[0].StatusTime)
 	assert.Equal(t, afternoon, planned[0].Updates[1].StatusTime)
 	assert.Equal(t, midnight, planned[0].ProviderCreatedAt)
+}
+
+func TestTheUpdatePostedLastIsTheCurrentState(t *testing.T) {
+	posted := time.Date(2026, 3, 1, 15, 0, 0, 0, time.UTC)
+	shown := func(hour, minute int) time.Time { return time.Date(2026, 3, 1, hour, minute, 0, 0, time.UTC) }
+	update := func(status string, millis time.Duration, display time.Time) IncidentUpdate {
+		return IncidentUpdate{ID: status, Status: status, CreatedAt: posted.Add(millis * time.Millisecond), DisplayAt: display}
+	}
+
+	// Newest first, as the feed lists them. The times are those of Chime's example incident.
+	incident := FetchIncidentsHelper(IncidentReq{Incidents: []Incident{{IncidentUpdates: []IncidentUpdate{
+		update("resolved", 3, shown(14, 20)),
+		update("monitoring", 2, shown(14, 10)),
+		update("identified", 1, shown(14, 16)),
+		update("investigating", 0, shown(14, 46)),
+	}}}})[0]
+	var order []string
+	var times []time.Time
+	for _, u := range incident.Updates {
+		order, times = append(order, u.ProviderStatus), append(times, u.StatusTime)
+	}
+	assert.Equal(t, []string{"investigating", "identified", "monitoring", "resolved"}, order)
+	assert.Equal(t, []time.Time{shown(14, 46), shown(14, 16), shown(14, 10), shown(14, 46)}, times)
+	assert.Equal(t, shown(14, 10), incident.ProviderCreatedAt)
+
+	// Rounded times can be shared, and then the posting order has to be kept.
+	planned := FetchScheduledMaintenanceHelper(ScheduledMaintenanceReq{ScheduledMaintenances: []ScheduledMaintenance{{IncidentUpdates: []IncidentUpdate{
+		update("completed", 2, shown(14, 0)),
+		update("in_progress", 1, shown(14, 0)),
+		update("scheduled", 0, shown(14, 30)),
+	}}}})[0]
+	assert.Equal(t, "scheduled", planned.Updates[0].ProviderStatus)
+	assert.Equal(t, "in_progress", planned.Updates[1].ProviderStatus)
+	assert.Equal(t, "completed", planned.Updates[2].ProviderStatus)
+	assert.Equal(t, shown(14, 0), planned.Updates[1].StatusTime)
+	assert.Equal(t, shown(14, 30), planned.Updates[2].StatusTime)
 }

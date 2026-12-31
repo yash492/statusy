@@ -132,8 +132,8 @@ func TestEditedUpdatesAreStoredWithoutAlertingAgain(t *testing.T) {
 	hourAgo := now.Add(-time.Hour)
 	updates := func(prefix string) []atlassian.IncidentUpdate {
 		return []atlassian.IncidentUpdate{
-			{ID: prefix + "kept", Body: "kept", Status: "investigating", CreatedAt: hourAgo},
-			{ID: prefix + "edited", Body: "typo", Status: "monitoring", CreatedAt: now},
+			{ID: prefix + "kept", Body: "kept", Status: "investigating", CreatedAt: now},
+			{ID: prefix + "edited", Body: "typo", Status: "monitoring", CreatedAt: hourAgo},
 		}
 	}
 	page := &atlassianPage{
@@ -155,7 +155,7 @@ func TestEditedUpdatesAreStoredWithoutAlertingAgain(t *testing.T) {
 	}
 
 	for _, list := range [][]atlassian.IncidentUpdate{page.incidents[0].IncidentUpdates, page.maintenances[0].IncidentUpdates} {
-		list[0].DisplayAt = hourAgo // the same time as before
+		list[0].DisplayAt = now // the same time as before
 		list[1].Body, list[1].Status, list[1].DisplayAt = "fixed", "completed", now.Add(-2*time.Hour)
 	}
 	assert.Empty(t, scrape())

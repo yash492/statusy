@@ -2,6 +2,7 @@ package atlassian
 
 import (
 	"cmp"
+	"slices"
 	"time"
 
 	"github.com/samber/lo"
@@ -86,6 +87,27 @@ func shownAt(update IncidentUpdate) time.Time {
 	return cmp.Or(update.DisplayAt, update.CreatedAt)
 }
 
+// timeline returns the updates in the order they were posted, with DisplayAt set to the time each one counts from.
+// The one posted last is the current state, so it must not count from before another, whatever the page shows.
+func timeline(updates []IncidentUpdate) []IncidentUpdate {
+	ordered := slices.Clone(updates)
+	// The feed lists the newest first.
+	slices.Reverse(ordered)
+	slices.SortStableFunc(ordered, func(a, b IncidentUpdate) int { return a.CreatedAt.Compare(b.CreatedAt) })
+
+	var latest time.Time
+	for i, update := range ordered {
+		ordered[i].DisplayAt = shownAt(update)
+		if ordered[i].DisplayAt.After(latest) {
+			latest = ordered[i].DisplayAt
+		}
+	}
+	if len(ordered) > 0 {
+		ordered[len(ordered)-1].DisplayAt = latest
+	}
+	return ordered
+}
+
 // startOf is the earliest time the page shows for an incident. It can be long after the incident was created.
 func startOf(incident Incident) time.Time {
 	if len(incident.IncidentUpdates) == 0 {
@@ -109,13 +131,13 @@ func FetchIncidentsHelper(req IncidentReq) []incidents.Incident {
 			ProviderCreatedAt: startOf(incidentReq),
 		}
 
-		incident.Updates = lo.Map(incidentReq.IncidentUpdates, func(update IncidentUpdate, _ int) incidents.IncidentUpdate {
+		incident.Updates = lo.Map(timeline(incidentReq.IncidentUpdates), func(update IncidentUpdate, _ int) incidents.IncidentUpdate {
 			return incidents.IncidentUpdate{
 				Description:    update.Body,
 				ProviderID:     update.ID,
 				Status:         statusnormalizer.NormalizeIncidentStatus(update.Status),
 				ProviderStatus: update.Status,
-				StatusTime:     shownAt(update),
+				StatusTime:     update.DisplayAt,
 				PostedAt:       update.CreatedAt,
 			}
 		})
@@ -146,13 +168,13 @@ func FetchScheduledMaintenanceHelper(req ScheduledMaintenanceReq) []scheduledmai
 			ProviderCreatedAt: scheduledMaintenanceReq.CreatedAt,
 		}
 
-		scheduledMaintenance.Updates = lo.Map(scheduledMaintenanceReq.IncidentUpdates, func(update IncidentUpdate, _ int) scheduledmaintenance.ScheduledMaintenanceUpdate {
+		scheduledMaintenance.Updates = lo.Map(timeline(scheduledMaintenanceReq.IncidentUpdates), func(update IncidentUpdate, _ int) scheduledmaintenance.ScheduledMaintenanceUpdate {
 			return scheduledmaintenance.ScheduledMaintenanceUpdate{
 				Description:    update.Body,
 				ProviderID:     update.ID,
 				ProviderStatus: update.Status,
 				Status:         statusnormalizer.NormalizeMaintenanceStatus(update.Status),
-				StatusTime:     shownAt(update),
+				StatusTime:     update.DisplayAt,
 				PostedAt:       update.CreatedAt,
 			}
 		})
