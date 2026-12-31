@@ -18,7 +18,7 @@ SELECT
         ),
         '[]'
     ) AS components,
-    iu.updated_at,
+    iu.status_time AS updated_at,
     i.link
 FROM
     incident_updates iu
@@ -42,5 +42,5 @@ GROUP BY
     iu.description,
     i.provider_id,
     s.name,
-    iu.updated_at,
+    iu.status_time,
     i.link;

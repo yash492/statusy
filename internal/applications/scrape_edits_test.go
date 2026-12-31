@@ -17,6 +17,7 @@ import (
 	"github.com/yash492/statusy/internal/adapter/pgx/incidentcomponentsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/incidentsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/incidentupdatesdb"
+	"github.com/yash492/statusy/internal/adapter/pgx/notificationsdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/scheduledmaintenancesdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/scheduledmaintenanceupdatesdb"
 	"github.com/yash492/statusy/internal/adapter/pgx/schedulemaintenancecomponentsdb"
@@ -174,4 +175,29 @@ func TestEditedUpdatesAreStoredWithoutAlertingAgain(t *testing.T) {
 	var start time.Time
 	require.NoError(t, e.db.QueryRow(t.Context(), "SELECT provider_created_at FROM incidents WHERE provider_id = 'i'").Scan(&start))
 	assert.WithinDuration(t, now.Add(-2*time.Hour), start, 0, "the start of a stored incident is corrected")
+}
+
+func TestAlertsCarryTheTimeTheCompanyGaveTheUpdate(t *testing.T) {
+	e := newEnv(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	given := now.Add(-50 * time.Minute)
+	updates := []atlassian.IncidentUpdate{{ID: "u", Status: "investigating", CreatedAt: given}}
+	scraper(e, &atlassianPage{
+		incidents:    []atlassian.Incident{{ID: "i", CreatedAt: given, IncidentUpdates: updates}},
+		maintenances: []atlassian.ScheduledMaintenance{{ID: "m", CreatedAt: given, IncidentUpdates: updates}},
+	})()
+	repo := notificationsdb.NewPostgresNotificationsRepository(slog.New(slog.DiscardHandler), e.db, e.db)
+	updateID := func(table string) uint {
+		var id uint
+		require.NoError(t, e.db.QueryRow(t.Context(), "SELECT id FROM "+table).Scan(&id))
+		return id
+	}
+
+	incident, err := repo.GetIncidentNotificationDetails(t.Context(), updateID("incident_updates"))
+	require.NoError(t, err)
+	assert.WithinDuration(t, given, incident.UpdatedAt, 0)
+
+	maintenance, err := repo.GetMaintenanceNotificationDetails(t.Context(), updateID("scheduled_maintenance_updates"))
+	require.NoError(t, err)
+	assert.WithinDuration(t, given, maintenance.UpdatedAt, 0)
 }

@@ -20,7 +20,7 @@ SELECT
     ) AS components,
     sm.starts_at AS start_time,
     sm.ends_at AS end_time,
-    smu.updated_at,
+    smu.status_time AS updated_at,
     sm.link
 FROM
     scheduled_maintenance_updates smu
@@ -41,5 +41,5 @@ GROUP BY
     s.name,
     sm.starts_at,
     sm.ends_at,
-    smu.updated_at,
+    smu.status_time,
     sm.link;
