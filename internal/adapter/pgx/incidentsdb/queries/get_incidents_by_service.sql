@@ -49,7 +49,7 @@ WITH
         WHERE
             rank_ = 1
         ORDER BY 
-            provider_created_at DESC
+            is_resolved, provider_created_at DESC, id DESC
         OFFSET
             @offset
         LIMIT @limit
@@ -71,4 +71,4 @@ LEFT JOIN LATERAL (
     ), '-infinity')
 ) r ON true
 ORDER BY
-    i.provider_created_at DESC
+    i.is_resolved, i.provider_created_at DESC, i.id DESC

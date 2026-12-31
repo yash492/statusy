@@ -9,6 +9,7 @@ WITH
             link,
             starts_at,
             ends_at,
+            scheduled_maintenance_updates.status <> 'completed' AND ends_at > NOW() AS is_open,
             ROW_NUMBER() OVER (
                 PARTITION BY
                     scheduled_maintenance_updates.scheduled_maintenance_id
@@ -51,7 +52,10 @@ FROM scheduled_maintenance_status_cte
 WHERE
     rank_ = 1
 ORDER BY 
-    provider_created_at DESC
+    is_open DESC,
+    CASE WHEN is_open THEN starts_at END,
+    starts_at DESC,
+    id DESC
 OFFSET
     @offset
 LIMIT @limit
