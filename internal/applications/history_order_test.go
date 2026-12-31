@@ -59,6 +59,7 @@ func TestHistoryListsOpenEventsFirst(t *testing.T) {
 	maintenance("completed early", "completed", 3*day, 4*day, 4)
 	maintenance("just over", "scheduled", -2*day, -day, 5)
 	maintenance("long over", "completed", -9*day, -8*day, 6)
-	assert.Equal(t, []string{"ongoing", "soon", "later", "completed early", "just over", "long over"},
+	maintenance("overrunning", "verifying", -3*time.Hour, -2*time.Hour, 7)
+	assert.Equal(t, []string{"overrunning", "ongoing", "soon", "later", "completed early", "just over", "long over"},
 		titles("schedule-maintenances", "scheduled_maintenances"))
 }

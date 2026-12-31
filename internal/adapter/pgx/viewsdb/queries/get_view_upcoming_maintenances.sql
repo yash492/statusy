@@ -10,7 +10,7 @@ SELECT
 FROM view_services vs
 JOIN services s ON s.id = vs.service_id AND s.deleted_at IS NULL
 JOIN scheduled_maintenances sm ON sm.service_id = s.id AND sm.deleted_at IS NULL
-  AND sm.ends_at > @from AND sm.starts_at < @until
+  AND sm.starts_at < @until
 LEFT JOIN LATERAL (
   SELECT u.status
   FROM scheduled_maintenance_updates u
@@ -21,6 +21,8 @@ LEFT JOIN LATERAL (
 WHERE vs.view_id = @view_id
   AND vs.deleted_at IS NULL
   AND vs.monitor_scheduled_maintenances
+  AND latest.status IS DISTINCT FROM 'completed'
+  AND (sm.ends_at > @from OR latest.status IN ('in_progress', 'verifying'))
   AND (
     vs.include_all_components = true
     OR (NOT sm.components_unmatched AND NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id))

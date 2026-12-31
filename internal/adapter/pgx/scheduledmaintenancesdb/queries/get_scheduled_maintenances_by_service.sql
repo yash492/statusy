@@ -9,7 +9,8 @@ WITH
             link,
             starts_at,
             ends_at,
-            scheduled_maintenance_updates.status <> 'completed' AND ends_at > NOW() AS is_open,
+            scheduled_maintenance_updates.status <> 'completed'
+                AND (ends_at > NOW() OR scheduled_maintenance_updates.status IN ('in_progress', 'verifying')) AS is_open,
             ROW_NUMBER() OVER (
                 PARTITION BY
                     scheduled_maintenance_updates.scheduled_maintenance_id

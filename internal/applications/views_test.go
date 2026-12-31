@@ -345,3 +345,34 @@ func TestUpdatesAtTheSameTimeListAnEventOnce(t *testing.T) {
 		assert.Equal(t, "resolved", rows[0]["status"], path)
 	}
 }
+
+func TestMaintenancesAreCurrentUntilCompleted(t *testing.T) {
+	e := newEnv(t)
+	e.exec("TRUNCATE services RESTART IDENTITY CASCADE")
+	admin := e.setup()
+	now := time.Now().UTC().Truncate(time.Second)
+	service := e.insert("INSERT INTO services (name, slug) VALUES ('s', 's')")
+	view := e.insert("INSERT INTO views (name, public_id) VALUES ('v', 'v1')")
+	e.exec("INSERT INTO view_services (view_id, service_id, include_all_components) VALUES ($1, $2, true)", view, service)
+
+	maintenance := func(status string, start, end time.Duration) int {
+		id := e.insert("INSERT INTO scheduled_maintenances (title, link, service_id, provider_id, starts_at, ends_at, provider_created_at) VALUES ($1, 'x', $2, $1, $3, $4, $3)",
+			fmt.Sprintf("%s %s", status, start), service, now.Add(start), now.Add(end))
+		e.exec("INSERT INTO scheduled_maintenance_updates (scheduled_maintenance_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', 's', $2, $3, $4)", id, status, now, fmt.Sprint(id))
+		return id
+	}
+	// The completed one starts first, so it would win if it still counted.
+	maintenance("completed", -4*time.Hour, 24*time.Hour)
+	running := maintenance("in_progress", -3*time.Hour, -time.Hour)
+	verifying := maintenance("verifying", -2*time.Hour, -time.Hour)
+	maintenance("scheduled", -2*time.Hour, -time.Hour)
+	planned := maintenance("scheduled", time.Hour, 2*time.Hour)
+
+	var ids []int
+	for _, m := range list(admin.expect(200, "GET", "/api/views/v1/overview", nil).json(t)["upcoming_maintenances"]) {
+		ids = append(ids, int(m["id"].(float64)))
+	}
+	assert.Equal(t, []int{running, verifying, planned}, ids)
+	services := list(admin.expect(200, "GET", "/api/views/v1/view-services", nil).json(t)["services"])
+	assert.EqualValues(t, running, services[0]["upcoming_maintenance_id"])
+}

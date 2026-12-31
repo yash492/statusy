@@ -60,9 +60,17 @@ LEFT JOIN LATERAL (
 LEFT JOIN LATERAL (
   SELECT sm.id, sm.title, sm.link
   FROM scheduled_maintenances sm
+  LEFT JOIN LATERAL (
+    SELECT u.status
+    FROM scheduled_maintenance_updates u
+    WHERE u.scheduled_maintenance_id = sm.id AND u.deleted_at IS NULL
+    ORDER BY u.status_time DESC, u.id DESC
+    LIMIT 1
+  ) latest ON true
   WHERE sm.service_id = s.id
     AND sm.deleted_at IS NULL
-    AND sm.ends_at > NOW()
+    AND latest.status IS DISTINCT FROM 'completed'
+    AND (sm.ends_at > NOW() OR latest.status IN ('in_progress', 'verifying'))
     AND (
       vs.include_all_components = true
       OR (NOT sm.components_unmatched AND NOT EXISTS (SELECT 1 FROM scheduled_maintenance_components smc WHERE smc.scheduled_maintenance_id = sm.id))
