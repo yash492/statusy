@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio"
 	"github.com/yash492/statusy/internal/domain/incidents"
 )
@@ -261,4 +262,28 @@ func TestFetchScheduledMaintenancesHelperWindow(t *testing.T) {
 	// an end that is not known yet falls back to two hours after the start
 	assert.Equal(t, start, result[1].StartsAt)
 	assert.Equal(t, start.Add(2*time.Hour), result[1].EndsAt)
+}
+
+func TestIncidentComponentsRecover(t *testing.T) {
+	const body = `{"incidents": [{
+		"id": "i", "type": "incident",
+		"affected_components": [{"component_id": "once"}, {"component_id": "twice"}, {"component_id": "again"}, {"component_id": "unlisted"}],
+		"component_impacts": [
+			{"component_id": "once", "start_at": "2026-01-30T10:00:00Z", "end_at": "2026-01-30T11:00:00Z"},
+			{"component_id": "twice", "start_at": "2026-01-30T12:00:00Z", "end_at": "2026-01-30T13:00:00Z"},
+			{"component_id": "twice", "start_at": "2026-01-30T10:00:00Z", "end_at": "2026-01-30T11:00:00Z"},
+			{"component_id": "again", "start_at": "2026-01-30T10:00:00Z", "end_at": "2026-01-30T11:00:00Z"},
+			{"component_id": "again", "start_at": "2026-01-30T12:00:00Z"}
+		]
+	}]}`
+	var req incidentio.IncidentsReq
+	require.NoError(t, json.Unmarshal([]byte(body), &req))
+
+	got := incidentio.FetchIncidentsHelper(req, "https://status.example.com")
+
+	require.Len(t, got, 1)
+	assert.Equal(t, map[string]time.Time{
+		"once":  time.Date(2026, 1, 30, 11, 0, 0, 0, time.UTC),
+		"twice": time.Date(2026, 1, 30, 13, 0, 0, 0, time.UTC),
+	}, got[0].RecoveredAt)
 }

@@ -225,7 +225,7 @@ func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
 		assert.True(t, (got == nil) == (tt.want == nil) && (got == nil || got.Equal(*tt.want)), "%v", got)
 	}
 
-	// Views hear of the first update since their components recovered, and no later one.
+	// Views hear of the first update since their components recovered, and no later one before the resolution.
 	repo := notificationsdb.NewPostgresNotificationsRepository(slog.New(slog.DiscardHandler), e.db, e.db)
 	for i, want := range []int{2, 2, 1} {
 		update := e.insert("INSERT INTO incident_updates (incident_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', '3', 'investigating', $2, $3)",
@@ -237,6 +237,16 @@ func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, details.Components, want, "update %d", i)
 	}
+
+	// The resolution reaches them however long ago their components recovered.
+	resolved := e.insert("INSERT INTO incident_updates (incident_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', '0', 'resolved', $2, 'resolved')",
+		incident, recovered.Add(10*time.Hour))
+	configs, err := repo.GetNotificationConfigsForIncidentUpdate(t.Context(), uint(resolved))
+	require.NoError(t, err)
+	assert.Len(t, configs, 2)
+	details, err := repo.GetIncidentNotificationDetails(t.Context(), uint(resolved))
+	require.NoError(t, err)
+	assert.Len(t, details.Components, 2)
 
 	detail := admin.expect(200, "GET", fmt.Sprintf("/api/incidents/%d", incident), nil).json(t)
 	for _, c := range list(detail["components"]) {
@@ -324,6 +334,37 @@ func TestIncidentSeverityWeighsStatusAndUptime(t *testing.T) {
 		none := admin.expect(200, "GET", path+"/view-services?search=nope", nil).json(t)
 		assert.EqualValues(t, 0, none["total_count"], name)
 	}
+}
+
+func TestIncidentsWithEveryComponentRecoveredStillWeighTheirGroups(t *testing.T) {
+	e := newEnv(t)
+	e.exec("TRUNCATE services RESTART IDENTITY CASCADE")
+	admin := e.setup()
+	now := time.Now().UTC().Truncate(time.Second)
+	ago := func(d time.Duration) time.Time { return now.Add(-d) }
+	const day = 24 * time.Hour
+
+	service := e.insert("INSERT INTO services (name, slug, created_at) VALUES ('s', 's', $1)", ago(200*day))
+	var components []int
+	for i := range 4 {
+		group := e.insert("INSERT INTO component_groups (name, service_id, provider_id) VALUES ($1, $2, $1)", fmt.Sprintf("g%d", i), service)
+		components = append(components, e.insert("INSERT INTO components (name, service_id, component_group_id, provider_id) VALUES ($1, $2, $3, $1)", fmt.Sprintf("c%d", i), service, group))
+	}
+	incident := func(name string, resolved bool, started, recovered time.Time) int {
+		id := e.insert("INSERT INTO incidents (title, link, service_id, provider_id, provider_created_at, severity, is_resolved) VALUES ($1::text, 'x', $2, $1::text, $3, 'major', $4)", name, service, started, resolved)
+		e.exec("INSERT INTO incident_components (incident_id, component_id, recovered_at) VALUES ($1, $2, $3)", id, components[0], recovered)
+		return id
+	}
+	past := incident("past", true, ago(20*day), ago(11*day))
+	e.exec("INSERT INTO incident_updates (incident_id, description, provider_status, status, status_time, provider_id) VALUES ($1, 'd', 's', 'resolved', $2, 'past')", past, ago(10*day))
+	incident("open", false, ago(time.Hour), ago(time.Minute))
+
+	view := e.insert("INSERT INTO views (name, public_id) VALUES ('all', 'all')")
+	e.exec("INSERT INTO view_services (view_id, service_id, include_all_components) VALUES ($1, $2, true)", view, service)
+
+	status := admin.expect(200, "GET", fmt.Sprintf("/api/views/all/services/%d/status", service), nil).json(t)
+	assert.Equal(t, "partial", status["status"], "open")
+	assert.Equal(t, "partial", list(status["days"])[89-15]["status"], "resolved")
 }
 
 func TestUpdatesAtTheSameTimeListAnEventOnce(t *testing.T) {

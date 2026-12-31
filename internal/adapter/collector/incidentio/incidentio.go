@@ -65,6 +65,7 @@ type Incident struct {
 	PublishedAt        time.Time           `json:"published_at"`
 	Updates            []Update            `json:"updates"`
 	AffectedComponents []AffectedComponent `json:"affected_components"`
+	ComponentImpacts   []ComponentImpact   `json:"component_impacts"`
 	StatusSummaries    []StatusSummary     `json:"status_summaries"`
 	Type               string              `json:"type"`
 }
@@ -86,6 +87,12 @@ type AffectedComponent struct {
 	ComponentID   string `json:"component_id"`
 	Status        string `json:"status"`
 	CurrentStatus string `json:"current_status"`
+}
+
+// ComponentImpact is one stretch of time a component was affected. A nil EndAt means it still is.
+type ComponentImpact struct {
+	ComponentID string     `json:"component_id"`
+	EndAt       *time.Time `json:"end_at,omitempty"`
 }
 
 type StatusSummary struct {
@@ -177,6 +184,7 @@ func FetchIncidentsHelper(req IncidentsReq, statusPageUrl string) []incidents.In
 			ProviderID:        incidentReq.ID,
 			ProviderCreatedAt: incidentReq.PublishedAt,
 			Components:        []components.Component{},
+			RecoveredAt:       recoveredAt(incidentReq.ComponentImpacts),
 		}
 
 		for _, comp := range incidentReq.AffectedComponents {
@@ -274,6 +282,23 @@ func FetchScheduledMaintenancesHelper(req IncidentsReq, statusPageUrl string) []
 	}
 
 	return maintenanceList
+}
+
+// recoveredAt returns when each component whose impacts have all ended recovered.
+func recoveredAt(impacts []ComponentImpact) map[string]time.Time {
+	recovered := map[string]time.Time{}
+	open := map[string]bool{}
+	for _, impact := range impacts {
+		if impact.EndAt == nil {
+			open[impact.ComponentID] = true
+		} else if impact.EndAt.After(recovered[impact.ComponentID]) {
+			recovered[impact.ComponentID] = *impact.EndAt
+		}
+	}
+	for id := range open {
+		delete(recovered, id)
+	}
+	return recovered
 }
 
 func getWorseStatus(current, next string) string {

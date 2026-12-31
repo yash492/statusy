@@ -25,7 +25,7 @@ FROM
     JOIN incidents i ON i.id = iu.incident_id
     JOIN services s ON s.id = i.service_id
     LEFT JOIN incident_components ic ON ic.incident_id = i.id
-        AND (ic.recovered_at IS NULL OR NOT EXISTS (
+        AND (ic.recovered_at IS NULL OR iu.status = 'resolved' OR NOT EXISTS (
             SELECT 1 FROM incident_updates p
             WHERE p.incident_id = i.id AND p.deleted_at IS NULL
                 AND p.status_time > ic.recovered_at AND p.status_time < iu.status_time

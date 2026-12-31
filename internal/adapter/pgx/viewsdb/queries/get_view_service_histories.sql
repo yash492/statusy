@@ -49,7 +49,9 @@ LEFT JOIN LATERAL (
       COUNT(*) = 0 AND NOT i.components_unmatched AS no_components,
       COUNT(*) FILTER (WHERE w.watched) AS watched,
       COUNT(*) FILTER (WHERE w.watched AND ic.recovered_at IS NULL) AS affected,
-      MAX(ic.recovered_at) FILTER (WHERE w.watched) AS last_recovered_at
+      MAX(ic.recovered_at) FILTER (WHERE w.watched) AS last_recovered_at,
+      bool_and(ic.recovered_at IS NOT NULL) AS all_recovered,
+      MAX(ic.recovered_at) AS last_of_all_recovered_at
     FROM incident_components ic
     CROSS JOIN LATERAL (
       SELECT
@@ -71,12 +73,14 @@ LEFT JOIN LATERAL (
   ) e
   CROSS JOIN LATERAL (
     -- The groups affected, without those that recovered before the end.
+    -- If every component has, those that recovered last still count.
     SELECT array_agg(DISTINCT COALESCE(c.component_group_id, 0)) AS groups
     FROM incident_components ic
     JOIN components c ON c.id = ic.component_id AND c.deleted_at IS NULL
     WHERE i.severity = 'major'
       AND ic.incident_id = i.id
-      AND (ic.recovered_at IS NULL OR ic.recovered_at >= e.ended_at)
+      AND (ic.recovered_at IS NULL OR ic.recovered_at >= e.ended_at
+        OR (m.all_recovered AND ic.recovered_at = m.last_of_all_recovered_at))
       AND (
         vs.include_all_components
         OR c.id IN (SELECT component_id FROM view_service_components WHERE view_service_id = vs.id AND deleted_at IS NULL)
