@@ -2,7 +2,6 @@ package datadog
 
 import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian"
-	"github.com/yash492/statusy/internal/adapter/collector/registry"
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
 	"github.com/yash492/statusy/internal/domain/scheduledmaintenance"
@@ -99,7 +98,7 @@ func (d datadogUS3) NewWithServiceID(id uint) statuspage.StatusPageProvider {
 }
 
 func registerUS3(client *resty.Client) {
-	registry.Register(slugUS3, datadogUS3{
+	atlassian.Register(slugUS3, client, datadogUS3{
 		RestyClient: client,
 	})
 }

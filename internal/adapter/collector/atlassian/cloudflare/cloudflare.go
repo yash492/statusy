@@ -2,7 +2,6 @@ package cloudflare
 
 import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian"
-	"github.com/yash492/statusy/internal/adapter/collector/registry"
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
 	"github.com/yash492/statusy/internal/domain/scheduledmaintenance"
@@ -99,7 +98,7 @@ func (c cloudflare) NewWithServiceID(id uint) statuspage.StatusPageProvider {
 }
 
 func Register(client *resty.Client) {
-	registry.Register(slug, cloudflare{
+	atlassian.Register(slug, client, cloudflare{
 		RestyClient: client,
 	})
 }

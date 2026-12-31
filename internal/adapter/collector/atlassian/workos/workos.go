@@ -2,7 +2,6 @@ package workos
 
 import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian"
-	"github.com/yash492/statusy/internal/adapter/collector/registry"
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
 	"github.com/yash492/statusy/internal/domain/scheduledmaintenance"
@@ -90,7 +89,7 @@ func (p provider) NewWithServiceID(id uint) statuspage.StatusPageProvider {
 }
 
 func Register(client *resty.Client) {
-	registry.Register(slug, provider{
+	atlassian.Register(slug, client, provider{
 		RestyClient: client,
 	})
 }

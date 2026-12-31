@@ -17,3 +17,8 @@ type StatusPageProvider interface {
 	NewWithServiceID(id uint) StatusPageProvider
 	GetStatuspageUrl() string
 }
+
+// IncidentFetcher is a provider that can also fetch one incident by its ID.
+type IncidentFetcher interface {
+	ScrapIncident(providerID string) (incidents.Incident, error)
+}

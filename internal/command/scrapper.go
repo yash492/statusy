@@ -119,6 +119,8 @@ func (s ScrapperCmd) Execute(ctx context.Context, params ScrapperParams) error {
 				)
 				if err != nil {
 					s.logger.ErrorContext(ctx, "error while scrapping incidents", slog.String("slug", service.Slug().String()), slog.Any("error", err))
+				} else if fetcher, ok := service.(statuspage.IncidentFetcher); ok {
+					inc = s.addUnlistedOpenIncidents(ctx, service, fetcher, inc)
 				}
 				si = inc
 				return nil
@@ -180,6 +182,38 @@ func (s ScrapperCmd) Execute(ctx context.Context, params ScrapperParams) error {
 	)
 
 	return nil
+}
+
+// addUnlistedOpenIncidents fetches the incidents stored as open that the provider
+// no longer lists, or their resolution would never be read.
+func (s ScrapperCmd) addUnlistedOpenIncidents(
+	ctx context.Context,
+	service statuspage.StatusPageProvider,
+	fetcher statuspage.IncidentFetcher,
+	scrappedIncidents []incidents.Incident) []incidents.Incident {
+	openIDs, err := s.incidentsRepo.GetOpenProviderIDs(ctx, service.ID())
+	if err != nil {
+		s.logger.ErrorContext(ctx, "error while reading open incidents", slog.String("slug", service.Slug().String()), slog.Any("error", err))
+		return scrappedIncidents
+	}
+
+	listed := make(map[string]bool, len(scrappedIncidents))
+	for _, incident := range scrappedIncidents {
+		listed[incident.ProviderID] = true
+	}
+	for _, id := range openIDs {
+		if listed[id] {
+			continue
+		}
+		// A deleted incident stays as it is.
+		incident, err := fetcher.ScrapIncident(id)
+		if err != nil {
+			s.logger.WarnContext(ctx, "error while scrapping open incident", slog.String("slug", service.Slug().String()), slog.String("provider_id", id), slog.Any("error", err))
+			continue
+		}
+		scrappedIncidents = append(scrappedIncidents, incident)
+	}
+	return scrappedIncidents
 }
 
 func (s ScrapperCmd) saveService(

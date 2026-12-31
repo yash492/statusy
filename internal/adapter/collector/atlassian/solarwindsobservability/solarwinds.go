@@ -2,7 +2,6 @@ package solarwindsobservability
 
 import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian"
-	"github.com/yash492/statusy/internal/adapter/collector/registry"
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
 	"github.com/yash492/statusy/internal/domain/scheduledmaintenance"
@@ -99,7 +98,7 @@ func (s solarWinds) NewWithServiceID(id uint) statuspage.StatusPageProvider {
 }
 
 func Register(client *resty.Client) {
-	registry.Register(slug, solarWinds{
+	atlassian.Register(slug, client, solarWinds{
 		RestyClient: client,
 	})
 }

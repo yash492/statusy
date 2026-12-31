@@ -2,7 +2,6 @@ package claude
 
 import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian"
-	"github.com/yash492/statusy/internal/adapter/collector/registry"
 	"github.com/yash492/statusy/internal/domain/components"
 	"github.com/yash492/statusy/internal/domain/incidents"
 	"github.com/yash492/statusy/internal/domain/scheduledmaintenance"
@@ -99,7 +98,7 @@ func (c claude) NewWithServiceID(id uint) statuspage.StatusPageProvider {
 }
 
 func Register(client *resty.Client) {
-	registry.Register(slug, claude{
+	atlassian.Register(slug, client, claude{
 		RestyClient: client,
 	})
 }
