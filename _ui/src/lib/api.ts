@@ -138,7 +138,7 @@ export type ViewServiceConfig = {
 
 export type ViewServiceRow = ViewServiceConfig &
 	ServiceRef & {
-		status: 'up' | 'partial' | 'down';
+		status: 'up' | 'partial' | 'down' | 'no_data';
 		last_incident: string;
 		upcoming_maintenance: string;
 		uptime_90d: number;
@@ -159,7 +159,7 @@ export type Day = { date: string; status: 'up' | 'partial' | 'down' | 'no_data' 
 
 export type ServiceStatus = {
 	service: ServiceRef;
-	status: 'up' | 'partial' | 'down';
+	status: 'up' | 'partial' | 'down' | 'no_data';
 	uptime_90d: number;
 	days: Day[];
 };

@@ -60,6 +60,17 @@ func TestServiceHistory(t *testing.T) {
 	assert.Equal(t, 98.88, long.Uptime(now))
 }
 
+func TestServiceHistoryWithoutData(t *testing.T) {
+	now := time.Date(2026, 6, 30, 12, 0, 0, 0, time.UTC)
+	unread := ServiceHistory{CreatedAt: now.AddDate(0, 0, -10), NoData: true}
+
+	assert.Equal(t, StatusNoData, unread.Status())
+	for _, d := range unread.Days(now) {
+		assert.Equal(t, StatusNoData, d.Status, d.Date)
+	}
+	assert.Equal(t, StatusCounts{Total: 2, Up: 1}, CountStatuses([]ServiceHistory{unread, {}}))
+}
+
 func TestServiceHistoryWithSeverity(t *testing.T) {
 	now := time.Date(2026, 6, 30, 0, 0, 0, 0, time.UTC)
 	ago := func(days int) time.Time { return now.AddDate(0, 0, -days) }

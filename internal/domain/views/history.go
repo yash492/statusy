@@ -36,6 +36,9 @@ type ServiceHistory struct {
 	FirstIncidentAt *time.Time
 	// GroupCount is how many component groups the view watches, wholly or in part.
 	GroupCount int
+	// NoData is set while nothing at all is stored for the service, whatever the view filters:
+	// no component, incident or maintenance.
+	NoData bool
 	// Incidents holds those open at some point since HistoryStart.
 	Incidents []Interval
 }
@@ -88,6 +91,9 @@ func (h ServiceHistory) statusOf(during []Interval) string {
 
 // Status is down while everything the view watches is, and partial while any incident is open.
 func (h ServiceHistory) Status() string {
+	if h.NoData {
+		return StatusNoData
+	}
 	var open []Interval
 	for _, i := range h.Incidents {
 		if i.End == nil {
@@ -141,7 +147,7 @@ func (h ServiceHistory) Days(now time.Time) []Day {
 			}
 		}
 		status := h.statusOf(during)
-		if len(during) == 0 && day.Before(covered) {
+		if h.NoData || len(during) == 0 && day.Before(covered) {
 			status = StatusNoData
 		}
 		days = append(days, Day{Date: day, Status: status})
@@ -204,7 +210,7 @@ func CountStatuses(histories []ServiceHistory) StatusCounts {
 			counts.Down++
 		case StatusPartial:
 			counts.Partial++
-		default:
+		case StatusUp:
 			counts.Up++
 		}
 	}

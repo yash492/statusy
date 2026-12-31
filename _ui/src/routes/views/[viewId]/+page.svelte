@@ -224,7 +224,7 @@
 						</span>
 						<StatusDot status={service.status} />
 						<span class="hidden w-20 text-right font-mono text-sm text-muted-foreground sm:block">
-							{service.uptime_90d.toFixed(2)}%
+							{service.status === 'no_data' ? '–' : `${service.uptime_90d.toFixed(2)}%`}
 						</span>
 					</a>
 					{#if can('views:manage')}

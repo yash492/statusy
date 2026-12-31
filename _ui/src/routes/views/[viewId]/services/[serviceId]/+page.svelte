@@ -137,7 +137,11 @@
 			<h1 class="text-xl font-semibold wrap-anywhere">{service.name}</h1>
 			<div class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
 				<StatusDot status={status.data.status} />
-				<span>90-day uptime <span class="font-mono">{uptime_90d.toFixed(2)}%</span></span>
+				<span
+					>90-day uptime <span class="font-mono"
+						>{status.data.status === 'no_data' ? '–' : `${uptime_90d.toFixed(2)}%`}</span
+					></span
+				>
 			</div>
 		</div>
 		{#if can('views:manage')}
@@ -153,6 +157,10 @@
 			</Button>
 		{/if}
 	</header>
+
+	{#if status.data.status === 'no_data'}
+		<p class="text-sm text-muted-foreground">Statusy has no data from this status page yet.</p>
+	{/if}
 
 	<section aria-label="Daily status, last 90 days">
 		<!-- Phones show the last 30 days; 90 bars would be too thin to read. -->
@@ -218,7 +226,11 @@
 			</li>
 		{:else}
 			<li class="p-6 text-center text-sm text-muted-foreground">
-				{tab === 'incidents' ? 'No incidents.' : 'No scheduled maintenance.'}
+				{#if status.data?.status === 'no_data'}
+					No data yet.
+				{:else}
+					{tab === 'incidents' ? 'No incidents.' : 'No scheduled maintenance.'}
+				{/if}
 			</li>
 		{/each}
 	</ul>

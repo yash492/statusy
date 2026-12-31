@@ -376,3 +376,39 @@ func TestMaintenancesAreCurrentUntilCompleted(t *testing.T) {
 	services := list(admin.expect(200, "GET", "/api/views/v1/view-services", nil).json(t)["services"])
 	assert.EqualValues(t, running, services[0]["upcoming_maintenance_id"])
 }
+
+func TestServiceWithNothingStoredHasNoData(t *testing.T) {
+	e := newEnv(t)
+	e.exec("TRUNCATE services RESTART IDENTITY CASCADE")
+	admin := e.setup()
+	view := e.insert("INSERT INTO views (name, public_id) VALUES ('v', 'v1')")
+	service := func(slug string) int {
+		id := e.insert("INSERT INTO services (name, slug) VALUES ($1, $1)", slug)
+		// The view's filters play no part in whether there is data.
+		e.exec("INSERT INTO view_services (view_id, service_id, include_all_components, monitor_incidents, monitor_scheduled_maintenances) VALUES ($1, $2, false, false, false)", view, id)
+		return id
+	}
+	unread := service("unread")
+	components, incident, maintenance := service("components"), service("incident"), service("maintenance")
+	e.exec("INSERT INTO components (name, service_id, provider_id) VALUES ('c', $1, 'c')", components)
+	e.exec("INSERT INTO incidents (title, link, service_id, provider_id, provider_created_at, is_resolved) VALUES ('i', 'x', $1, 'i', now(), true)", incident)
+	e.exec("INSERT INTO scheduled_maintenances (title, link, service_id, provider_id, starts_at, ends_at, provider_created_at) VALUES ('m', 'x', $1, 'm', now(), now(), now())", maintenance)
+
+	overview := admin.expect(200, "GET", "/api/views/v1/overview", nil).json(t)
+	assert.EqualValues(t, 4, overview["total_count"])
+	assert.EqualValues(t, 3, overview["up_count"])
+	page := admin.expect(200, "GET", "/api/views/v1/view-services", nil).json(t)
+	assert.EqualValues(t, 3, page["up_count"])
+	for _, row := range list(page["services"]) {
+		want := "up"
+		if row["slug"] == "unread" {
+			want = "no_data"
+		}
+		assert.Equal(t, want, row["status"], row["slug"])
+	}
+	status := admin.expect(200, "GET", fmt.Sprintf("/api/views/v1/services/%d/status", unread), nil).json(t)
+	assert.Equal(t, "no_data", status["status"])
+	for _, d := range list(status["days"]) {
+		assert.Equal(t, "no_data", d["status"], d["date"])
+	}
+}

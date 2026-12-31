@@ -4609,7 +4609,7 @@ components:
           $ref: '#/components/schemas/ServiceRef'
         status:
           type: string
-          description: up, partial or down
+          description: up, partial, down or no_data
         uptime_90d:
           type: number
           format: double
@@ -4679,7 +4679,7 @@ components:
           description: URL-friendly slug of the service
         status:
           type: string
-          description: 'Aggregated status of the service: up, partial or down'
+          description: 'Aggregated status of the service: up, partial, down or no_data'
         last_incident:
           type: string
           description: Active incident description (empty string if none)

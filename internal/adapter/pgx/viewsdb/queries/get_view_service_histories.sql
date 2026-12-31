@@ -4,6 +4,10 @@ SELECT
   s.slug AS service_slug,
   s.created_at,
   (SELECT MIN(provider_created_at) FROM incidents WHERE service_id = s.id AND deleted_at IS NULL) AS first_incident_at,
+  NOT EXISTS (SELECT 1 FROM components WHERE service_id = s.id AND deleted_at IS NULL)
+    AND NOT EXISTS (SELECT 1 FROM incidents WHERE service_id = s.id AND deleted_at IS NULL)
+    AND NOT EXISTS (SELECT 1 FROM scheduled_maintenances WHERE service_id = s.id AND deleted_at IS NULL)
+    AS no_data,
   h.started_at,
   h.resolved_at,
   COALESCE(h.severity, '') AS severity,

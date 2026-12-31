@@ -14,7 +14,7 @@ model ViewServiceStatus {
   @doc("URL-friendly slug of the service")
   slug: string;
 
-  @doc("Aggregated status of the service: up, partial or down")
+  @doc("Aggregated status of the service: up, partial, down or no_data")
   status: string;
 
   @doc("Active incident description (empty string if none)")
@@ -505,7 +505,7 @@ model HistoryDay {
 model ViewServiceHistory {
   service: ServiceRef;
 
-  @doc("up, partial or down")
+  @doc("up, partial, down or no_data")
   status: string;
 
   uptime_90d: float64;

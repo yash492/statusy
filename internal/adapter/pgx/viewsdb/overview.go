@@ -53,6 +53,7 @@ type serviceHistoryDto struct {
 	Severity        incidents.Severity `db:"severity"`
 	Groups          []int              `db:"groups"`
 	GroupCount      int                `db:"group_count"`
+	NoData          bool               `db:"no_data"`
 }
 
 func queryRows[T any](ctx context.Context, r *PostgresViewsRepository, what, query string, args pgx.NamedArgs) ([]T, error) {
@@ -144,6 +145,7 @@ func (r *PostgresViewsRepository) serviceHistories(ctx context.Context, args pgx
 				Service:         views.ServiceRef{ID: d.ServiceID, Name: d.ServiceName, Slug: d.ServiceSlug},
 				CreatedAt:       d.CreatedAt,
 				FirstIncidentAt: d.FirstIncidentAt,
+				NoData:          d.NoData,
 			})
 		}
 		if d.StartedAt != nil {
