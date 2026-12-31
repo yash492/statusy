@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/yash492/statusy/internal/adapter/collector/incidentio"
@@ -233,4 +234,31 @@ func TestFetchIncidentsHelperSeverity(t *testing.T) {
 		result := incidentio.FetchIncidentsHelper(incidentio.IncidentsReq{Incidents: []incidentio.Incident{incident}}, "")
 		assert.Equal(t, test.expected, result[0].Severity, "statuses %q", test.worst)
 	}
+}
+
+func TestFetchScheduledMaintenancesHelperWindow(t *testing.T) {
+	// One maintenance can be split over several summaries, not always in order.
+	raw := `{"incidents": [
+		{"id": "split", "type": "maintenance", "published_at": "2026-11-01T00:00:00Z", "status_summaries": [
+			{"start_at": "2026-12-01T12:00:42Z", "end_at": "2026-12-01T13:57:59Z"},
+			{"start_at": "2026-12-01T12:00:00Z", "end_at": "2026-12-01T12:00:42Z"}
+		]},
+		{"id": "open", "type": "maintenance", "published_at": "2026-11-01T00:00:00Z", "status_summaries": [
+			{"start_at": "2026-12-01T12:00:00Z", "end_at": "2026-12-01T12:00:42Z"},
+			{"start_at": "2026-12-01T12:00:42Z"}
+		]}
+	]}`
+
+	var req incidentio.IncidentsReq
+	assert.NoError(t, json.Unmarshal([]byte(raw), &req))
+
+	result := incidentio.FetchScheduledMaintenancesHelper(req, "")
+	start := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+
+	assert.Equal(t, start, result[0].StartsAt)
+	assert.Equal(t, time.Date(2026, 12, 1, 13, 57, 59, 0, time.UTC), result[0].EndsAt)
+
+	// an end that is not known yet falls back to two hours after the start
+	assert.Equal(t, start, result[1].StartsAt)
+	assert.Equal(t, start.Add(2*time.Hour), result[1].EndsAt)
 }

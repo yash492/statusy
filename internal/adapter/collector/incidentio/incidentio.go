@@ -213,12 +213,20 @@ func FetchScheduledMaintenancesHelper(req IncidentsReq, statusPageUrl string) []
 		var startsAt time.Time
 		var endsAt time.Time
 
-		if len(incidentReq.StatusSummaries) > 0 {
-			summary := incidentReq.StatusSummaries[0]
-			startsAt = summary.StartAt
-			if summary.EndAt != nil {
+		// A window can be split over several summaries, and its end is unknown while one of them is open.
+		openEnded := false
+		for _, summary := range incidentReq.StatusSummaries {
+			if startsAt.IsZero() || summary.StartAt.Before(startsAt) {
+				startsAt = summary.StartAt
+			}
+			if summary.EndAt == nil {
+				openEnded = true
+			} else if summary.EndAt.After(endsAt) {
 				endsAt = *summary.EndAt
 			}
+		}
+		if openEnded {
+			endsAt = time.Time{}
 		}
 
 		if startsAt.IsZero() {
