@@ -4,6 +4,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import Settings from '@lucide/svelte/icons/settings';
 	import Shield from '@lucide/svelte/icons/shield';
 	import User from '@lucide/svelte/icons/user';
 	import Users from '@lucide/svelte/icons/users';
@@ -51,9 +52,9 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
-			<Button variant="ghost" aria-label="Account menu" {...props}>
-				<User class="sm:hidden" />
-				<span class="hidden max-w-40 truncate sm:inline">{session.me?.name}</span>
+			<Button variant="ghost" aria-label="Settings" {...props}>
+				<Settings />
+				<span class="hidden sm:inline">Settings</span>
 				<ChevronDown class="hidden sm:block" />
 			</Button>
 		{/snippet}
