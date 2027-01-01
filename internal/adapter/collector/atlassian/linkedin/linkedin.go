@@ -14,10 +14,10 @@ const slug = "linkedin"
 const name = "LinkedIn"
 
 const (
-	incidentsUrl            = "https://linkedin.statuspage.io/api/v2/incidents.json"
-	componentsUrl           = "https://linkedin.statuspage.io/api/v2/components.json"
-	scheduledMaintenanceUrl = "https://linkedin.statuspage.io/api/v2/scheduled-maintenances.json"
-	statusPageUrl           = "https://linkedin.statuspage.io"
+	incidentsUrl            = "https://linkedin-apistatus.com/api/v2/incidents.json"
+	componentsUrl           = "https://linkedin-apistatus.com/api/v2/components.json"
+	scheduledMaintenanceUrl = "https://linkedin-apistatus.com/api/v2/scheduled-maintenances.json"
+	statusPageUrl           = "https://linkedin-apistatus.com"
 )
 
 type provider struct {
