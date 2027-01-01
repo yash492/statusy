@@ -14,6 +14,7 @@
 	import Monogram from '#lib/components/app/views/Monogram.svelte';
 	import Pager from '#lib/components/app/views/Pager.svelte';
 	import StatusDot from '#lib/components/app/views/StatusDot.svelte';
+	import UptimeInfo from '#lib/components/app/views/UptimeInfo.svelte';
 	import ViewHeader from '#lib/components/app/views/ViewHeader.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -180,16 +181,21 @@
 		<LoadState error={overview.error} onretry={overview.reload} />
 	{/if}
 
-	<div class="relative sm:max-w-xs">
-		<Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-		<Input
-			type="search"
-			class="pl-9"
-			placeholder="Search services"
-			aria-label="Search services"
-			bind:value={search}
-			oninput={onSearch}
-		/>
+	<div class="flex items-end gap-3">
+		<div class="relative flex-1 sm:max-w-xs">
+			<Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+			<Input
+				type="search"
+				class="pl-9"
+				placeholder="Search services"
+				aria-label="Search services"
+				bind:value={search}
+				oninput={onSearch}
+			/>
+		</div>
+		<p class="ml-auto hidden items-center gap-1.5 text-sm text-muted-foreground sm:flex">
+			Uptime <UptimeInfo />
+		</p>
 	</div>
 
 	{#if !services.data}
@@ -223,10 +229,7 @@
 							{/if}
 						</span>
 						<StatusDot status={service.status} />
-						<span
-							class="hidden w-20 text-right text-muted-foreground sm:block"
-							title="Uptime excluding minor incidents"
-						>
+						<span class="hidden w-20 text-right text-muted-foreground sm:block">
 							{#if service.status === 'no_data'}
 								–
 							{:else}

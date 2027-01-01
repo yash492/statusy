@@ -39,6 +39,9 @@ export function isResolved(status: string): boolean {
 	return status === 'resolved' || status === 'postmortem';
 }
 
+/** The longest an uptime covers. */
+export const HISTORY_DAYS = 90;
+
 /** The days an uptime covers, in words. */
 export function lastDays(days: number): string {
 	return days === 1 ? 'today' : `last ${days} days`;

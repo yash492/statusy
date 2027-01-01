@@ -11,6 +11,7 @@
 	import Monogram from '#lib/components/app/views/Monogram.svelte';
 	import Pager from '#lib/components/app/views/Pager.svelte';
 	import StatusDot from '#lib/components/app/views/StatusDot.svelte';
+	import UptimeInfo from '#lib/components/app/views/UptimeInfo.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDateTime, formatDuration, isResolved, lastDays } from '#lib/format.js';
 	import { poll } from '#lib/poll.js';
@@ -136,6 +137,7 @@
 					<span>
 						<span class="font-mono">{uptime_90d.toFixed(2)}%</span>
 						uptime excluding minor incidents, {lastDays(uptime_days)}
+						<UptimeInfo uptimeDays={uptime_days} {days} />
 					</span>
 				{/if}
 			</div>
