@@ -15,7 +15,7 @@ Ships as a single Go binary with the SvelteKit UI embedded — PostgreSQL (with 
 - **Auth & RBAC** — First-run setup, email/password sign-in, session management, custom roles and permissions, and Bearer-token API users.
 - **SSO, 2FA & passkeys** — OpenID Connect SSO (**Settings → SSO settings** on desktop, requires `settings:get` / Super Admin to edit), TOTP two-factor, and WebAuthn passkeys (**Settings → Profile**; passkeys require `auth.root_url`).
 - **RSS & Atom feeds** — One feed per provider at `/api/statuspages/{slug}/feed.rss` and `feed.atom`, open without sign-in.
-- **MCP server** — Lets AI assistants such as Claude Code and Cursor read your views, statuses and incidents at `/mcp`. Read-only, with an API user's token. **Settings → MCP** has the setup steps.
+- **MCP server** — Ask Claude Code, Cursor or another AI assistant what is down. See [Connect an AI assistant](#connect-an-ai-assistant-mcp).
 - **REST API** — OpenAPI-generated API defined in TypeSpec ([resources/api/tsp](resources/api/tsp)).
 - **230+ status pages** — Atlassian Statuspage, incident.io, and AWS Health Dashboard collectors (see [internal/adapter/collector](internal/adapter/collector)).
 
@@ -28,6 +28,24 @@ Ships as a single Go binary with the SvelteKit UI embedded — PostgreSQL (with 
 | Users, roles & API bots |
 | --- |
 | ![Users](docs/screenshots/users.png) |
+
+## Connect an AI assistant (MCP)
+
+Statusy has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server at `/mcp`. Once connected, an assistant can answer questions from your own Statusy, such as:
+
+- “Is anything we depend on down right now?”
+- “What is GitHub's uptime over the last 90 days?”
+- “Is any maintenance planned this week?”
+
+To set it up, open **Settings → MCP**, create a token, and copy the steps for your assistant. For Claude Code it is one command:
+
+```bash
+claude mcp add --transport http --scope user statusy https://status.example.com/mcp --header "Authorization: Bearer <token>"
+```
+
+- **Read-only.** It can read views, statuses, uptime, incidents and maintenance. It cannot change anything, and it never sees notification settings.
+- **Tokens belong to API users.** Give the API user a role that can only see views (`views:get`). Disabling the user or regenerating its token ends access at once.
+- **What can connect.** Any client that supports MCP over HTTP and can send a header. Claude on the web, desktop and mobile mostly needs an OAuth sign-in, which Statusy does not have.
 
 ## Running locally
 

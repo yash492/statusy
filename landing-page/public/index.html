@@ -38,6 +38,11 @@ figcaption{margin-top:12px;font-size:15px;color:var(--muted)}
 dl{margin:72px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px}
 dt{font-weight:600;font-size:19px;margin-bottom:6px}
 dd{margin:0;color:var(--muted)}
+.ask{border-top:1px solid var(--line);padding-block:56px}
+.ask p{max-width:66ch}
+.ask ul{list-style:none;margin:24px 0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
+.ask li{padding:10px 16px;border:1px solid var(--line);border-radius:12px}
+.ask a{color:var(--ink)}
 .host{border-top:1px solid var(--line);padding-block:56px 72px}
 h2{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px}
 .host p{max-width:66ch}.host p+p{margin-top:14px}
@@ -70,6 +75,16 @@ footer{border-top:1px solid var(--line);padding-block:24px 40px;font-size:15px;c
 <div><dt>Alerts</dt><dd>Send incidents to Slack, Discord, Microsoft Teams, PagerDuty, SolarWinds Incident Response or a webhook.</dd></div>
 <div><dt>Feeds</dt><dd>Follow any supported service from a feed reader with RSS or Atom.</dd></div>
 </dl>
+<section class="ask">
+<h2>Ask your AI assistant</h2>
+<p>Statusy has a built-in MCP server, the standard way to connect tools to AI assistants. Connect Claude Code, Cursor or another MCP client, then ask in plain words:</p>
+<ul>
+<li>“Is anything we depend on down?”</li>
+<li>“What is GitHub’s 90-day uptime?”</li>
+<li>“Is any maintenance planned this week?”</li>
+</ul>
+<p>The answers come from your own Statusy. Access is read-only and needs a token that you create and can turn off. <a href="https://github.com/yash492/statusy#connect-an-ai-assistant-mcp">How to connect</a></p>
+</section>
 <section class="host">
 <h2>Run it yourself</h2>
 <p>Statusy is one Go program with a PostgreSQL database. The <a href="https://github.com/yash492/statusy#running-locally">README</a> shows how to start both with Docker Compose.</p>
