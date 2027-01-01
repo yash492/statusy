@@ -225,6 +225,10 @@ func (s ServerApplication) Router() http.Handler {
 	}
 	r.HandleFunc("/api", apiNotFound)
 	r.HandleFunc("/api/*", apiNotFound)
+	// MCP clients look here for OAuth, which Statusy does not have.
+	r.HandleFunc("/.well-known/*", apiNotFound)
+
+	r.Handle("/mcp", s.HttpHandler.MCP(writeError))
 
 	r.Get("/*", serveStatic(statusy.FrontendFs, "_ui/build"))
 	return r

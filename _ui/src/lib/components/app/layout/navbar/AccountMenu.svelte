@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Bot from '@lucide/svelte/icons/bot';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -15,6 +16,13 @@
 	const links = $derived(
 		[
 			{ href: resolve('/profile'), label: 'Profile', icon: User, show: true, desktopOnly: false },
+			{
+				href: resolve('/settings/mcp'),
+				label: 'MCP',
+				icon: Bot,
+				show: can('views:get'),
+				desktopOnly: false
+			},
 			{
 				href: resolve('/users'),
 				label: 'Users',
