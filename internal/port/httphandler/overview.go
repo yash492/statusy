@@ -86,7 +86,15 @@ func (h Handler) GetViewServiceStatus(ctx context.Context, request api.GetViewSe
 		Days:      make([]api.HistoryDay, 0, len(result.Days)),
 	}
 	for _, d := range result.Days {
-		resp.Days = append(resp.Days, api.HistoryDay{Date: d.Date.Format(time.DateOnly), Status: d.Status})
+		day := api.HistoryDay{
+			Date:      d.Date.Format(time.DateOnly),
+			Status:    d.Status,
+			Incidents: make([]api.HistoryIncident, 0, len(d.Incidents)),
+		}
+		for _, i := range d.Incidents {
+			day.Incidents = append(day.Incidents, api.HistoryIncident{Id: int(i.ID), Title: i.Title})
+		}
+		resp.Days = append(resp.Days, day)
 	}
 	return resp, nil
 }

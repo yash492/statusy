@@ -256,8 +256,7 @@ func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
 	for name, want := range map[string]struct {
 		status string
 		active int
-		day5   string
-	}{"cloudfront": {"up", 0, "up"}, "ec2": {"down", 1, "down"}} {
+	}{"cloudfront": {"up", 0}, "ec2": {"down", 1}} {
 		overview := admin.expect(200, "GET", "/api/views/"+name+"/overview", nil).json(t)
 		assert.Len(t, list(overview["active_incidents"]), want.active, name)
 		assert.EqualValues(t, want.active, overview["down_count"], name)
@@ -266,8 +265,10 @@ func TestRecoveredComponentsEndAnIncidentForTheirViews(t *testing.T) {
 		status := admin.expect(200, "GET", fmt.Sprintf("/api/views/%s/services/%d/status", name, service), nil).json(t)
 		assert.Equal(t, want.status, status["status"], name)
 		days := list(status["days"])
-		assert.Equal(t, "down", days[len(days)-1-15]["status"], name)
-		assert.Equal(t, want.day5, days[len(days)-1-5]["status"], name)
+		assert.Equal(t, "down", days[len(days)-1-20]["status"], name)
+		assert.Equal(t, []map[string]any{{"id": float64(incident), "title": "region"}}, list(days[len(days)-1-20]["incidents"]), name)
+		assert.Equal(t, "up", days[len(days)-1-15]["status"], name)
+		assert.Empty(t, days[len(days)-1-15]["incidents"], name)
 	}
 }
 
@@ -330,7 +331,7 @@ func TestIncidentSeverityWeighsStatusAndUptime(t *testing.T) {
 		assert.InDelta(t, want.uptime, row["uptime_90d"], 0.01, name)
 		status := admin.expect(200, "GET", fmt.Sprintf("%s/services/%d/status", path, service), nil).json(t)
 		assert.Equal(t, want.status, status["status"], name)
-		assert.Equal(t, want.status, list(status["days"])[89]["status"], name)
+		assert.Equal(t, "up", list(status["days"])[89]["status"], name)
 		none := admin.expect(200, "GET", path+"/view-services?search=nope", nil).json(t)
 		assert.EqualValues(t, 0, none["total_count"], name)
 	}
@@ -364,7 +365,7 @@ func TestIncidentsWithEveryComponentRecoveredStillWeighTheirGroups(t *testing.T)
 
 	status := admin.expect(200, "GET", fmt.Sprintf("/api/views/all/services/%d/status", service), nil).json(t)
 	assert.Equal(t, "partial", status["status"], "open")
-	assert.Equal(t, "partial", list(status["days"])[89-15]["status"], "resolved")
+	assert.Equal(t, "partial", list(status["days"])[89-20]["status"], "resolved")
 }
 
 func TestUpdatesAtTheSameTimeListAnEventOnce(t *testing.T) {

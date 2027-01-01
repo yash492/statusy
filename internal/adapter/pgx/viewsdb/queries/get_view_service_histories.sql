@@ -8,6 +8,8 @@ SELECT
     AND NOT EXISTS (SELECT 1 FROM incidents WHERE service_id = s.id AND deleted_at IS NULL)
     AND NOT EXISTS (SELECT 1 FROM scheduled_maintenances WHERE service_id = s.id AND deleted_at IS NULL)
     AS no_data,
+  COALESCE(h.id, 0) AS incident_id,
+  COALESCE(h.title, '') AS title,
   h.started_at,
   h.resolved_at,
   COALESCE(h.severity, '') AS severity,
@@ -27,7 +29,7 @@ SELECT
 FROM view_services vs
 JOIN services s ON s.id = vs.service_id AND s.deleted_at IS NULL
 LEFT JOIN LATERAL (
-  SELECT i.provider_created_at AS started_at, e.ended_at AS resolved_at, i.severity, a.groups
+  SELECT i.id, i.title, i.provider_created_at AS started_at, e.ended_at AS resolved_at, i.severity, a.groups
   FROM incidents i
   LEFT JOIN LATERAL (
     -- The first of the trailing resolved updates: a later postmortem does not move it.

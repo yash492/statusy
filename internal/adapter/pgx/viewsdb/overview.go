@@ -48,6 +48,8 @@ type serviceHistoryDto struct {
 	ServiceSlug     string             `db:"service_slug"`
 	CreatedAt       time.Time          `db:"created_at"`
 	FirstIncidentAt *time.Time         `db:"first_incident_at"`
+	IncidentID      uint               `db:"incident_id"`
+	Title           string             `db:"title"`
 	StartedAt       *time.Time         `db:"started_at"`
 	ResolvedAt      *time.Time         `db:"resolved_at"`
 	Severity        incidents.Severity `db:"severity"`
@@ -151,6 +153,8 @@ func (r *PostgresViewsRepository) serviceHistories(ctx context.Context, args pgx
 		if d.StartedAt != nil {
 			result[at].GroupCount = max(result[at].GroupCount, d.GroupCount)
 			result[at].Incidents = append(result[at].Incidents, views.Interval{
+				ID:       d.IncidentID,
+				Title:    d.Title,
 				Start:    *d.StartedAt,
 				End:      d.ResolvedAt,
 				Severity: d.Severity,

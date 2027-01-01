@@ -155,7 +155,12 @@ export type ViewServicePage = {
 	down_count: number;
 };
 
-export type Day = { date: string; status: 'up' | 'partial' | 'down' | 'no_data' };
+export type Day = {
+	date: string;
+	status: 'up' | 'partial' | 'down' | 'no_data';
+	/** Those that started on this day. */
+	incidents: { id: number; title: string }[];
+};
 
 export type ServiceStatus = {
 	service: ServiceRef;

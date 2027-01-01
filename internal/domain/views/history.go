@@ -21,6 +21,8 @@ const (
 
 // Interval is the time an incident was open. A nil End means it still is.
 type Interval struct {
+	ID       uint
+	Title    string
 	Start    time.Time
 	End      *time.Time
 	Severity incidents.Severity
@@ -43,9 +45,11 @@ type ServiceHistory struct {
 	Incidents []Interval
 }
 
+// Day has the status of the incidents that started on it, earliest first.
 type Day struct {
-	Date   time.Time
-	Status string
+	Date      time.Time
+	Status    string
+	Incidents []Interval
 }
 
 // HistoryStart is the first instant of the window that ends at now.
@@ -132,25 +136,25 @@ func (h ServiceHistory) closed(now time.Time) []Interval {
 	return spans
 }
 
-// Days lists the window, oldest first.
+// Days lists the window, oldest first. An incident counts only on the day it started.
 func (h ServiceHistory) Days(now time.Time) []Day {
-	spans := h.closed(now)
+	started := map[time.Time][]Interval{}
+	for _, i := range h.Incidents {
+		if !i.Start.After(now) {
+			day := startOfDay(i.Start)
+			started[day] = append(started[day], i)
+		}
+	}
 	covered := h.coveredFrom()
 	days := make([]Day, 0, HistoryDays)
 	for day := HistoryStart(now); len(days) < HistoryDays; day = day.AddDate(0, 0, 1) {
-		next := day.AddDate(0, 0, 1)
-		var during []Interval
-		for _, s := range spans {
-			// An incident resolved at midnight does not count against the new day.
-			if s.Start.Before(next) && (s.End.After(day) || !s.Start.Before(day)) {
-				during = append(during, s)
-			}
-		}
-		status := h.statusOf(during)
-		if h.NoData || len(during) == 0 && day.Before(covered) {
+		today := started[day]
+		slices.SortFunc(today, func(a, b Interval) int { return a.Start.Compare(b.Start) })
+		status := h.statusOf(today)
+		if h.NoData || len(today) == 0 && day.Before(covered) {
 			status = StatusNoData
 		}
-		days = append(days, Day{Date: day, Status: status})
+		days = append(days, Day{Date: day, Status: status, Incidents: today})
 	}
 	return days
 }
