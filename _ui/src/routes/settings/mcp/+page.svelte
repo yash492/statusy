@@ -26,6 +26,23 @@
 	type Client = { name: string; where: string; code: string };
 	const clients = $derived<Client[]>([
 		{
+			name: 'Prompt',
+			where: 'Paste this into an assistant that can run commands. It connects itself.',
+			code: `Connect yourself to my Statusy MCP server, so you can tell me which services are down.
+
+Name: statusy
+URL: ${url}
+Transport: Streamable HTTP
+Header: Authorization: Bearer ${token}
+${created ? '' : '\nI have not given you the token yet. Ask me for it first.\n'}
+Add it to my user settings, not to this project, so the token stays out of the repository.
+- Claude Code: run claude mcp add --transport http --scope user statusy ${url} --header "Authorization: Bearer ${token}"
+- Cursor: add it under mcpServers in ~/.cursor/mcp.json as "statusy", with "url" and "headers". Keep the servers already there.
+- Anything else: use your own way to add a remote MCP server.
+
+Then check that it connects, and tell me if I need to restart you. Don't repeat the token in your answer.`
+		},
+		{
 			name: 'Claude Code',
 			where: 'Run this in a terminal, then type /mcp in Claude Code to check the connection.',
 			code: `claude mcp add --transport http --scope user statusy ${url} --header "Authorization: Bearer ${token}"`

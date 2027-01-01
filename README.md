@@ -37,7 +37,7 @@ Statusy has a built-in [Model Context Protocol](https://modelcontextprotocol.io)
 - “What is GitHub's uptime over the last 90 days?”
 - “Is any maintenance planned this week?”
 
-To set it up, open **Settings → MCP**, create a token, and copy the steps for your assistant. For Claude Code it is one command:
+To set it up, open **Settings → MCP** and create a token. Then copy the prompt there and paste it into your assistant, which connects itself. To do it by hand in Claude Code, run:
 
 ```bash
 claude mcp add --transport http --scope user statusy https://status.example.com/mcp --header "Authorization: Bearer <token>"
