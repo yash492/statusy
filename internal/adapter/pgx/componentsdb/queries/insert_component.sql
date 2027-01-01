@@ -5,7 +5,7 @@ WITH updated AS (
   SET
     name = @name::text,
     component_group_id = @component_group_id::int
-  WHERE provider_id = @provider_id::text
+  WHERE service_id = @service_id::int AND provider_id = @provider_id::text
   RETURNING id, name, provider_id, service_id, component_group_id, created_at, updated_at, deleted_at
 ), inserted AS (
   INSERT INTO components (
@@ -20,7 +20,7 @@ WITH updated AS (
     @service_id::int,
     @component_group_id::int
   WHERE NOT EXISTS (SELECT 1 FROM updated)
-  ON CONFLICT (provider_id) DO UPDATE
+  ON CONFLICT (service_id, provider_id) DO UPDATE
   SET
     name = EXCLUDED.name,
     component_group_id = EXCLUDED.component_group_id

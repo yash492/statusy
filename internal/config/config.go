@@ -14,6 +14,14 @@ type Config struct {
 	ScrappingInterval int        `mapstructure:"scrapping_interval"`
 	ServerPort        int        `mapstructure:"server_port"` //:8081
 	Auth              AuthConfig `mapstructure:"auth"`
+
+	Notifications NotificationsConfig `mapstructure:"notifications"`
+}
+
+type NotificationsConfig struct {
+	// AllowPrivateAddresses lets notifications reach this machine and private
+	// networks, for a webhook receiver of your own. Default false.
+	AllowPrivateAddresses bool `mapstructure:"allow_private_addresses"`
 }
 
 type AuthConfig struct {

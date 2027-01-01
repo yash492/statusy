@@ -77,7 +77,7 @@ func main() {
 
 	notificationsRepo := notificationsdb.NewPostgresNotificationsRepository(logger, readDB, writeDB)
 	q := queue.NewPGMQQueue(writeDB)
-	notifier := notification.NewHttpNotifier(logger)
+	notifier := notification.NewHttpNotifier(logger, cfg.Notifications.AllowPrivateAddresses)
 	dispatcherApp := applications.NewDispatcherApplication(q, notificationsRepo, notifier, logger)
 
 	errGroup := new(errgroup.Group)

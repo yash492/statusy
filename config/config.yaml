@@ -17,3 +17,5 @@ server_port: 8081
 #   secure_cookies: true # set to false only if you serve Statusy over plain HTTP
 #   session_duration: 168h
 #   root_url: "https://status.example.com" # where users reach Statusy; turns on passkeys
+# notifications:
+#   allow_private_addresses: false # set to true to send alerts to receivers on your own network

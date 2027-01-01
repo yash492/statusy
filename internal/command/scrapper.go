@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math/rand/v2"
 	"slices"
 	"sort"
 	"time"
@@ -24,6 +25,9 @@ import (
 // database counts as news, which includes a provider's whole history when its
 // first scrape failed.
 const maxAlertAge = 24 * time.Hour
+
+// maxOpenIncidentFetches limits the requests one page can cause in a cycle.
+const maxOpenIncidentFetches = 20
 
 type ScrapperCmd struct {
 	registeredStatuspages              map[string]statuspage.StatusPageProvider
@@ -201,10 +205,14 @@ func (s ScrapperCmd) addUnlistedOpenIncidents(
 	for _, incident := range scrappedIncidents {
 		listed[incident.ProviderID] = true
 	}
-	for _, id := range openIDs {
-		if listed[id] {
-			continue
-		}
+	unlisted := slices.DeleteFunc(openIDs, func(id string) bool { return listed[id] })
+	// Over the limit, a different few are read each cycle, so that those that can no
+	// longer be read do not hold up the rest.
+	if len(unlisted) > maxOpenIncidentFetches {
+		rand.Shuffle(len(unlisted), func(i, j int) { unlisted[i], unlisted[j] = unlisted[j], unlisted[i] })
+		unlisted = unlisted[:maxOpenIncidentFetches]
+	}
+	for _, id := range unlisted {
 		// A deleted incident stays as it is.
 		incident, err := fetcher.ScrapIncident(id)
 		if err != nil {

@@ -7,7 +7,7 @@
 	import type { EventDetail } from '#lib/api.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDateTime, statusLabel } from '#lib/format.js';
-	import { linkify, type Part } from '#lib/linkify.js';
+	import { linkify, revealHosts, type Part } from '#lib/linkify.js';
 	import { views } from '#lib/views.svelte.js';
 	import Crumbs from './Crumbs.svelte';
 	import Monogram from './Monogram.svelte';
@@ -29,7 +29,9 @@
 
 	/** The text of an update with its web links, whether it was written as HTML, Markdown or plain. */
 	function parts(description: string): Part[] {
-		return htmlParts(description).flatMap((part) => (part.href ? [part] : linkify(part.text)));
+		return revealHosts(
+			htmlParts(description).flatMap((part) => (part.href ? [part] : linkify(part.text)))
+		);
 	}
 
 	/** Some providers send HTML. Only its text and web links are shown. */
@@ -38,7 +40,7 @@
 		const escaped = html.replace(/</g, (bracket, at) =>
 			TAG.test(html.slice(at, at + 16)) ? bracket : '&lt;'
 		);
-		const spaced = escaped.replace(/<(br|\/p|\/li|\/div)[^>]*>/gi, '$&\n');
+		const spaced = escaped.replace(/<(br|\/p|\/li|\/div)[^<>]*>/gi, '$&\n');
 		const { body } = new DOMParser().parseFromString(spaced, 'text/html');
 
 		const result: Part[] = [];

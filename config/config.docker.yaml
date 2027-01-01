@@ -16,3 +16,5 @@ server_port: 8081
 # auth:
 #   secure_cookies: true # set to false only if you serve Statusy over plain HTTP
 #   session_duration: 168h
+# notifications:
+#   allow_private_addresses: false # set to true to send alerts to receivers on your own network

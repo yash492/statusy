@@ -102,7 +102,7 @@ func NewScrapperApplication(deps ScrapperDeps) ScrapperApplication {
 
 	q := queue.NewPGMQQueue(deps.writeDB)
 
-	registeredStatusPage := collector.RegisterAll(collector.NewClient())
+	registeredStatusPage := collector.RegisterAll(collector.PublicOnly(collector.NewClient()))
 	return ScrapperApplication{
 		lg:                   deps.lg,
 		registeredStatusPage: registeredStatusPage,

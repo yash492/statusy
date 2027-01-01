@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"time"
 
 	goteamsnotify "github.com/atc0005/go-teams-notify/v2"
@@ -17,7 +18,8 @@ type MsTeamsConfig struct {
 }
 
 type MsTeamsDispatcher struct {
-	lg *slog.Logger
+	client *http.Client // nil for the library's own
+	lg     *slog.Logger
 }
 
 func newMsTeamsDispatcher(lg *slog.Logger) *MsTeamsDispatcher {
@@ -93,6 +95,9 @@ func (m *MsTeamsDispatcher) Send(
 	}
 
 	mstClient := goteamsnotify.NewTeamsClient()
+	if m.client != nil {
+		mstClient.SetHTTPClient(m.client)
+	}
 	if err := mstClient.SendWithContext(ctx, cfg.WebhookURL, msg); err != nil {
 		return "", fmt.Errorf("failed to send Teams message: %w", err)
 	}

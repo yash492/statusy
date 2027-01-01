@@ -11,7 +11,7 @@ WITH updated AS (
     ends_at = @ends_at::timestamptz,
     components_unmatched = @components_unmatched::boolean,
     updated_at = NOW()
-  WHERE provider_id = @provider_id::text
+  WHERE service_id = @service_id::int AND provider_id = @provider_id::text
   RETURNING id, title, link, provider_impact, impact, starts_at, ends_at, service_id, provider_id, provider_created_at, created_at, updated_at, deleted_at
 ), inserted AS (
   INSERT INTO scheduled_maintenances (
@@ -38,7 +38,7 @@ WITH updated AS (
     @provider_created_at::timestamptz,
     @components_unmatched::boolean
   WHERE NOT EXISTS (SELECT 1 FROM updated)
-  ON CONFLICT (provider_id) DO UPDATE
+  ON CONFLICT (service_id, provider_id) DO UPDATE
   SET
     title = EXCLUDED.title,
     link = EXCLUDED.link,
