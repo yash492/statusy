@@ -6,6 +6,7 @@
 	import FormError from '#lib/components/app/shared/FormError.svelte';
 	import LoadState from '#lib/components/app/shared/LoadState.svelte';
 	import Crumbs from '#lib/components/app/views/Crumbs.svelte';
+	import FeedsDialog from '#lib/components/app/views/FeedsDialog.svelte';
 	import Monogram from '#lib/components/app/views/Monogram.svelte';
 	import Pager from '#lib/components/app/views/Pager.svelte';
 	import StatusDot from '#lib/components/app/views/StatusDot.svelte';
@@ -144,6 +145,7 @@
 				>
 			</div>
 		</div>
+		<FeedsDialog name={service.name} slug={service.slug} />
 		{#if can('views:manage')}
 			<Button
 				variant="outline"
