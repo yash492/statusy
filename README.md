@@ -33,6 +33,8 @@ docker compose up --build
 
 Statusy runs on `http://localhost:8081`. Note that `auth.secure_cookies` defaults to `true` — set it to `false` in `config/config.yaml` when serving over plain HTTP.
 
+Notifications are sent only to public addresses. To reach a webhook receiver on your own machine or network, set `notifications.allow_private_addresses` to `true`.
+
 For hot-reload development (requires [air](https://github.com/air-verse/air) and [just](https://github.com/casey/just)):
 
 ```bash

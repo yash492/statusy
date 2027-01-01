@@ -6,24 +6,16 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestOnlyPublicAddressesAreDialled(t *testing.T) {
-	for _, address := range []string{"127.0.0.1:80", "10.0.0.1:443", "192.168.1.1:80", "169.254.169.254:80", "100.64.0.1:80", "0.0.0.0:80", "[::1]:80", "[fd00::1]:80", "[fe80::1]:80", "[::ffff:127.0.0.1]:80"} {
-		assert.Error(t, refusePrivate("tcp", address, nil), address)
-	}
-	for _, address := range []string{"93.184.216.34:443", "[2606:4700::1111]:443"} {
-		assert.NoError(t, refusePrivate("tcp", address, nil), address)
-	}
-
+func TestLocalAddressesAreRefused(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		t.Error("the local server was reached")
 	}))
 	defer server.Close()
 	_, err := PublicOnly(NewClient().SetRetryCount(0)).R().Get(server.URL)
-	require.ErrorContains(t, err, "not a public address")
+	require.ErrorContains(t, err, "not an allowed address")
 }
 
 func TestHugeResponsesAreRefused(t *testing.T) {

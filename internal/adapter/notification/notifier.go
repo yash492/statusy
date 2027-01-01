@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/yash492/statusy/internal/common/netguard"
 	"github.com/yash492/statusy/internal/common/statusnormalizer"
 	"github.com/yash492/statusy/internal/domain/notifications"
 	"resty.dev/v3"
@@ -27,8 +29,17 @@ type HttpNotifier struct {
 	dispatchers map[notifications.NotificationType]ChannelDispatcher
 }
 
-func NewHttpNotifier(lg *slog.Logger) *HttpNotifier {
+// NewHttpNotifier sends only to public addresses, unless allowPrivate is set,
+// because anyone who can add a notification chooses where it goes.
+func NewHttpNotifier(lg *slog.Logger, allowPrivate bool) *HttpNotifier {
+	transport := netguard.Transport(allowPrivate)
+	slackDispatcher := newSlackDispatcher()
+	slackDispatcher.client.Transport = transport
+	msTeamsDispatcher := newMsTeamsDispatcher(lg)
+	msTeamsDispatcher.client = &http.Client{Transport: transport}
+
 	client := resty.New()
+	client.SetTransport(transport)
 	client.SetTimeout(sendTimeout)
 	client.SetRetryCount(3)
 	client.SetRetryWaitTime(1 * time.Second)
@@ -43,9 +54,9 @@ func NewHttpNotifier(lg *slog.Logger) *HttpNotifier {
 	}
 
 	h.dispatchers = map[notifications.NotificationType]ChannelDispatcher{
-		notifications.NotificationTypeSlack:                      newSlackDispatcher(),
+		notifications.NotificationTypeSlack:                      slackDispatcher,
 		notifications.NotificationTypeDiscord:                    newDiscordDispatcher(client, lg),
-		notifications.NotificationTypeMsTeams:                    newMsTeamsDispatcher(lg),
+		notifications.NotificationTypeMsTeams:                    msTeamsDispatcher,
 		notifications.NotificationTypePagerDuty:                  newPagerDutyDispatcher(client),
 		notifications.NotificationTypeSolarwindsIncidentResponse: newSolarwindsDispatcher(client),
 		notifications.NotificationTypeWebhook:                    newWebhookDispatcher(client),
