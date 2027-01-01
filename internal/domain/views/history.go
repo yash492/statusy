@@ -159,6 +159,12 @@ func (h ServiceHistory) Days(now time.Time) []Day {
 	return days
 }
 
+// UptimeDays is how many days of the window Uptime covers, today included.
+func (h ServiceHistory) UptimeDays(now time.Time) int {
+	days := int(startOfDay(now).Sub(h.coveredFrom())/(24*time.Hour)) + 1
+	return min(max(days, 1), HistoryDays)
+}
+
 // Uptime is the percentage of the covered part of the window with no outage, to two decimals.
 // Overlapping incidents count once, and one that affects some groups counts for that share.
 func (h ServiceHistory) Uptime(now time.Time) float64 {

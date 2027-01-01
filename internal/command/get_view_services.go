@@ -77,6 +77,7 @@ func (c GetViewServicesCmd) Execute(ctx context.Context, params GetViewServicesP
 		history := byService[services[i].ID]
 		services[i].Status = history.Status()
 		services[i].Uptime90d = history.Uptime(now)
+		services[i].UptimeDays = history.UptimeDays(now)
 	}
 
 	return GetViewServicesResult{

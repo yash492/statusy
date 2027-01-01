@@ -120,10 +120,12 @@ func TestViewScreens(t *testing.T) {
 	assert.NotEmpty(t, services[0]["last_incident_started_at"])
 	assert.Less(t, services[0]["uptime_90d"].(float64), 100.0)
 	assert.EqualValues(t, 100, services[1]["uptime_90d"])
+	assert.EqualValues(t, 90, services[0]["uptime_days"])
 
 	status := admin.expect(200, "GET", fmt.Sprintf("/api/views/v1/services/%d/status", alpha), nil).json(t)
 	assert.Equal(t, "down", status["status"])
 	assert.InDelta(t, services[0]["uptime_90d"], status["uptime_90d"], 0.01)
+	assert.EqualValues(t, 90, status["uptime_days"])
 	days := list(status["days"])
 	require.Len(t, days, 90)
 	dayStatus := map[any]any{}

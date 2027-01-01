@@ -80,10 +80,11 @@ func (h Handler) GetViewServiceStatus(ctx context.Context, request api.GetViewSe
 	}
 
 	resp := api.GetViewServiceStatus200JSONResponse{
-		Service:   serviceRef(result.Service),
-		Status:    result.Status,
-		Uptime90d: result.Uptime,
-		Days:      make([]api.HistoryDay, 0, len(result.Days)),
+		Service:    serviceRef(result.Service),
+		Status:     result.Status,
+		Uptime90d:  result.Uptime,
+		UptimeDays: result.UptimeDays,
+		Days:       make([]api.HistoryDay, 0, len(result.Days)),
 	}
 	for _, d := range result.Days {
 		day := api.HistoryDay{

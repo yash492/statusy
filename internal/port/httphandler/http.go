@@ -537,6 +537,7 @@ func (h Handler) GetViewServices(ctx context.Context, request api.GetViewService
 			ComponentIds:                 &compIDs,
 			ComponentGroupIds:            &compGroupIDs,
 			Uptime90d:                    s.Uptime90d,
+			UptimeDays:                   s.UptimeDays,
 			LastIncidentId:               optionalID(s.LastIncidentID),
 			LastIncidentStartedAt:        s.LastIncidentStartedAt,
 			UpcomingMaintenanceId:        optionalID(s.UpcomingMaintenanceID),

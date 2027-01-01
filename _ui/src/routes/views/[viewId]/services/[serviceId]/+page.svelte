@@ -12,7 +12,7 @@
 	import Pager from '#lib/components/app/views/Pager.svelte';
 	import StatusDot from '#lib/components/app/views/StatusDot.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { formatDateTime, formatDuration, isResolved } from '#lib/format.js';
+	import { formatDateTime, formatDuration, isResolved, lastDays } from '#lib/format.js';
 	import { poll } from '#lib/poll.js';
 	import { resource } from '#lib/resource.svelte.js';
 	import { can } from '#lib/session.svelte.js';
@@ -117,7 +117,7 @@
 {#if !status.data}
 	<LoadState error={status.error} onretry={status.reload} />
 {:else}
-	{@const { service, uptime_90d, days } = status.data}
+	{@const { service, uptime_90d, uptime_days, days } = status.data}
 	<FormError message={status.error} />
 	<Crumbs
 		items={[
@@ -132,11 +132,12 @@
 			<h1 class="text-xl font-semibold wrap-anywhere">{service.name}</h1>
 			<div class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
 				<StatusDot status={status.data.status} />
-				<span
-					>90-day uptime <span class="font-mono"
-						>{status.data.status === 'no_data' ? '–' : `${uptime_90d.toFixed(2)}%`}</span
-					></span
-				>
+				{#if status.data.status !== 'no_data'}
+					<span>
+						<span class="font-mono">{uptime_90d.toFixed(2)}%</span>
+						uptime excluding minor incidents, {lastDays(uptime_days)}
+					</span>
+				{/if}
 			</div>
 		</div>
 		<FeedsDialog name={service.name} slug={service.slug} />

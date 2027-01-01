@@ -4619,6 +4619,7 @@ components:
         - service
         - status
         - uptime_90d
+        - uptime_days
         - days
       properties:
         service:
@@ -4629,6 +4630,10 @@ components:
         uptime_90d:
           type: number
           format: double
+          description: Uptime percentage over the last 90 days, or since data starts. Minor incidents do not lower it
+        uptime_days:
+          type: integer
+          description: How many days uptime_90d covers, today included, at most 90
         days:
           type: array
           items:
@@ -4683,6 +4688,7 @@ components:
         - last_incident_link
         - upcoming_maintenance_link
         - uptime_90d
+        - uptime_days
       properties:
         id:
           type: integer
@@ -4731,6 +4737,9 @@ components:
           type: number
           format: double
           description: Percentage of the last 90 days without an open incident, two decimals
+        uptime_days:
+          type: integer
+          description: How many days uptime_90d covers, today included, at most 90
         last_incident_id:
           type: integer
           description: ID of the active incident in last_incident

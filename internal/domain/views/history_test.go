@@ -32,6 +32,8 @@ func TestServiceHistory(t *testing.T) {
 
 	quiet := history()
 	assert.Equal(t, 100.0, quiet.Uptime(now))
+	assert.Equal(t, 10, quiet.UptimeDays(now))
+	assert.Equal(t, 1, ServiceHistory{CreatedAt: now}.UptimeDays(now))
 	assert.Equal(t, StatusUp, quiet.Status())
 	assert.Equal(t, StatusNoData, statuses(quiet)["06-20"])
 	assert.Equal(t, StatusUp, statuses(quiet)["06-21"])
@@ -64,6 +66,7 @@ func TestServiceHistory(t *testing.T) {
 	assert.Equal(t, StatusUp, statuses(long)["04-02"])
 	assert.Equal(t, StatusUp, statuses(long)["04-03"])
 	assert.Equal(t, 98.88, long.Uptime(now))
+	assert.Equal(t, 90, long.UptimeDays(now))
 }
 
 func TestServiceHistoryWithoutData(t *testing.T) {

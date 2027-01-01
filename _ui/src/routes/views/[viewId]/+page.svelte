@@ -20,7 +20,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { formatDateTime, formatDuration } from '#lib/format.js';
+	import { lastDays, formatDateTime, formatDuration } from '#lib/format.js';
 	import { poll } from '#lib/poll.js';
 	import { resource } from '#lib/resource.svelte.js';
 	import { can } from '#lib/session.svelte.js';
@@ -223,8 +223,16 @@
 							{/if}
 						</span>
 						<StatusDot status={service.status} />
-						<span class="hidden w-20 text-right font-mono text-sm text-muted-foreground sm:block">
-							{service.status === 'no_data' ? '–' : `${service.uptime_90d.toFixed(2)}%`}
+						<span
+							class="hidden w-20 text-right text-muted-foreground sm:block"
+							title="Uptime excluding minor incidents"
+						>
+							{#if service.status === 'no_data'}
+								–
+							{:else}
+								<span class="block font-mono text-sm">{service.uptime_90d.toFixed(2)}%</span>
+								<span class="block text-xs">{lastDays(service.uptime_days)}</span>
+							{/if}
 						</span>
 					</a>
 					{#if can('views:manage')}

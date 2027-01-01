@@ -142,6 +142,8 @@ export type ViewServiceRow = ViewServiceConfig &
 		last_incident: string;
 		upcoming_maintenance: string;
 		uptime_90d: number;
+		/** How many days the uptime covers. */
+		uptime_days: number;
 		last_incident_id?: number;
 		upcoming_maintenance_id?: number;
 		last_incident_started_at?: string;
@@ -166,6 +168,8 @@ export type ServiceStatus = {
 	service: ServiceRef;
 	status: 'up' | 'partial' | 'down' | 'no_data';
 	uptime_90d: number;
+	/** How many days the uptime covers. */
+	uptime_days: number;
 	days: Day[];
 };
 

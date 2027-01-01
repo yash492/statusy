@@ -45,7 +45,11 @@ model ViewServiceStatus {
   component_group_ids?: integer[];
 
   @doc("Percentage of the last 90 days without an open incident, two decimals")
+  @doc("Uptime percentage over the last 90 days, or since data starts. Minor incidents do not lower it")
   uptime_90d: float64;
+
+  @doc("How many days uptime_90d covers, today included, at most 90")
+  uptime_days: integer;
 
   @doc("ID of the active incident in last_incident")
   last_incident_id?: integer;
@@ -516,7 +520,11 @@ model ViewServiceHistory {
   @doc("up, partial, down or no_data")
   status: string;
 
+  @doc("Uptime percentage over the last 90 days, or since data starts. Minor incidents do not lower it")
   uptime_90d: float64;
+
+  @doc("How many days uptime_90d covers, today included, at most 90")
+  uptime_days: integer;
 
   @doc("90 entries, oldest first")
   days: HistoryDay[];

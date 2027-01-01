@@ -17,10 +17,11 @@ func NewGetViewServiceStatusCmd(viewsRepo views.Repository) GetViewServiceStatus
 }
 
 type GetViewServiceStatusResult struct {
-	Service views.ServiceRef
-	Status  string
-	Uptime  float64
-	Days    []views.Day
+	Service    views.ServiceRef
+	Status     string
+	Uptime     float64
+	UptimeDays int
+	Days       []views.Day
 }
 
 func (c GetViewServiceStatusCmd) Execute(ctx context.Context, publicID string, serviceID uint) (GetViewServiceStatusResult, error) {
@@ -40,9 +41,10 @@ func (c GetViewServiceStatusCmd) Execute(ctx context.Context, publicID string, s
 
 	history := histories[0]
 	return GetViewServiceStatusResult{
-		Service: history.Service,
-		Status:  history.Status(),
-		Uptime:  history.Uptime(now),
-		Days:    history.Days(now),
+		Service:    history.Service,
+		Status:     history.Status(),
+		Uptime:     history.Uptime(now),
+		UptimeDays: history.UptimeDays(now),
+		Days:       history.Days(now),
 	}, nil
 }

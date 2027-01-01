@@ -30,6 +30,7 @@ type ViewServiceStatus struct {
 	LastIncidentStartedAt        *time.Time
 	UpcomingMaintenanceID        *uint
 	Uptime90d                    float64
+	UptimeDays                   int
 }
 
 type ViewService struct {
