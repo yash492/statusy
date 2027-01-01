@@ -4,10 +4,9 @@
 	import type { Day } from '#lib/api.js';
 	import { HISTORY_DAYS } from '#lib/format.js';
 
-	/** With a service's history, the text also says what happened to that service. */
-	let { uptimeDays, days }: { uptimeDays?: number; days?: Day[] } = $props();
+	let { uptimeDays, days }: { uptimeDays: number; days: Day[] } = $props();
 
-	const affected = $derived(days?.filter((day) => day.incidents.length > 0).length ?? 0);
+	const affected = $derived(days.filter((day) => day.incidents.length > 0).length);
 </script>
 
 <Popover.Root>
@@ -28,7 +27,7 @@
 			class="z-50 w-80 max-w-[calc(100vw-2rem)] space-y-2 rounded-md bg-popover p-3 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none"
 		>
 			<p class="font-medium">How uptime is counted</p>
-			{#if uptimeDays && affected > 0}
+			{#if affected > 0}
 				<p>
 					Incidents started on {affected} of the {uptimeDays === 1
 						? 'one day'
@@ -41,11 +40,7 @@
 				Every other incident counts for as long as it was open. A major one that affects only some
 				component groups counts for that share.
 			</p>
-			{#if !uptimeDays}
-				<p class="text-muted-foreground">
-					It covers up to {HISTORY_DAYS} days, or fewer if Statusy's data starts later.
-				</p>
-			{:else if uptimeDays < HISTORY_DAYS}
+			{#if uptimeDays < HISTORY_DAYS}
 				<p class="text-muted-foreground">
 					Statusy has no earlier data for this service, so the gray days are left out.
 				</p>

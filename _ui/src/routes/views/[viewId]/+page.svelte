@@ -14,14 +14,13 @@
 	import Monogram from '#lib/components/app/views/Monogram.svelte';
 	import Pager from '#lib/components/app/views/Pager.svelte';
 	import StatusDot from '#lib/components/app/views/StatusDot.svelte';
-	import UptimeInfo from '#lib/components/app/views/UptimeInfo.svelte';
 	import ViewHeader from '#lib/components/app/views/ViewHeader.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { lastDays, formatDateTime, formatDuration } from '#lib/format.js';
+	import { formatDateTime, formatDuration } from '#lib/format.js';
 	import { poll } from '#lib/poll.js';
 	import { resource } from '#lib/resource.svelte.js';
 	import { can } from '#lib/session.svelte.js';
@@ -181,21 +180,16 @@
 		<LoadState error={overview.error} onretry={overview.reload} />
 	{/if}
 
-	<div class="flex items-end gap-3">
-		<div class="relative flex-1 sm:max-w-xs">
-			<Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-			<Input
-				type="search"
-				class="pl-9"
-				placeholder="Search services"
-				aria-label="Search services"
-				bind:value={search}
-				oninput={onSearch}
-			/>
-		</div>
-		<p class="ml-auto hidden items-center gap-1.5 text-sm text-muted-foreground sm:flex">
-			Uptime <UptimeInfo />
-		</p>
+	<div class="relative sm:max-w-xs">
+		<Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+		<Input
+			type="search"
+			class="pl-9"
+			placeholder="Search services"
+			aria-label="Search services"
+			bind:value={search}
+			oninput={onSearch}
+		/>
 	</div>
 
 	{#if !services.data}
@@ -229,14 +223,6 @@
 							{/if}
 						</span>
 						<StatusDot status={service.status} />
-						<span class="hidden w-20 text-right text-muted-foreground sm:block">
-							{#if service.status === 'no_data'}
-								–
-							{:else}
-								<span class="block font-mono text-sm">{service.uptime_90d.toFixed(2)}%</span>
-								<span class="block text-xs">{lastDays(service.uptime_days)}</span>
-							{/if}
-						</span>
 					</a>
 					{#if can('views:manage')}
 						<div class="hidden sm:block">
