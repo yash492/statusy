@@ -59,7 +59,7 @@ func TestFeeds(t *testing.T) {
 	assert.Equal(t, "Incident: API <errors> & timeouts", first.Title)
 	assert.Equal(t, "https://status.acme.test/i/1", first.Link)
 	assert.Equal(t, "Sun, 01 Mar 2026 10:00:00 +0000", first.PubDate)
-	assert.Equal(t, "<p>Affected components: Gateway</p>"+
+	assert.Equal(t, "<p><strong>Affected components</strong></p><ul><li>Gateway</li></ul>"+
 		"<p><strong>Resolved</strong> (1 Mar 2026 13:00 UTC)<br>Fixed in v1.2<br>Thanks</p>"+
 		"<p><strong>Investigating</strong> (1 Mar 2026 10:00 UTC)<br>&lt;script&gt;alert(1)&lt;/script&gt;</p>", first.Description)
 	assert.Equal(t, "Maintenance: Database upgrade", rss.Items[1].Title)

@@ -96,7 +96,11 @@ func describe(e command.FeedEntry) string {
 		fmt.Fprintf(&b, "<p>Window: %s to %s</p>", m.StartsAt.UTC().Format(layout), m.EndsAt.UTC().Format(layout))
 	}
 	if len(e.Components) > 0 {
-		fmt.Fprintf(&b, "<p>Affected components: %s</p>", html.EscapeString(strings.Join(e.Components, ", ")))
+		b.WriteString("<p><strong>Affected components</strong></p><ul>")
+		for _, name := range e.Components {
+			fmt.Fprintf(&b, "<li>%s</li>", html.EscapeString(name))
+		}
+		b.WriteString("</ul>")
 	}
 	for _, u := range e.Updates {
 		status := statusnormalizer.ParseIncidentStatus(u.Status).ForDisplay()
