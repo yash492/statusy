@@ -1,6 +1,7 @@
 package views
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -40,22 +41,27 @@ func TestServiceHistory(t *testing.T) {
 	assert.Equal(t, 96.49, overlapping.Uptime(now))
 	assert.Equal(t, StatusDown, statuses(overlapping)["06-22"])
 	assert.Equal(t, StatusDown, statuses(overlapping)["06-23"])
+	assert.Equal(t, []Interval{overlapping.Incidents[0], overlapping.Incidents[2]}, overlapping.Days(now)[HistoryDays-8].Incidents)
 	assert.Equal(t, StatusUp, statuses(overlapping)["06-24"])
 
-	// Resolved at midnight leaves the new day alone.
-	midnight := history(span(at(24, 23), at(25, 0)))
-	assert.Equal(t, StatusUp, statuses(midnight)["06-25"])
+	// An incident marks only the day it started, however long it stays open.
+	for _, days := range []ServiceHistory{history(span(at(24, 23), at(27, 5))), history(Interval{Start: at(24, 23)})} {
+		assert.Equal(t, StatusDown, statuses(days)["06-24"])
+		for _, later := range []string{"06-25", "06-26", "06-27", "06-30"} {
+			assert.Equal(t, StatusUp, statuses(days)[later], later)
+		}
+	}
 
 	open := history(Interval{Start: at(30, 0)})
 	assert.Equal(t, StatusDown, open.Status())
 	assert.Equal(t, 94.74, open.Uptime(now))
 
 	// An incident older than the service extends what is covered, and one
-	// that began before the window only counts from its start.
+	// that began before the window lowers the uptime but marks no day.
 	old := at(1, 0).AddDate(-1, 0, 0)
 	long := history(span(old, HistoryStart(now).Add(24*time.Hour)))
 	long.FirstIncidentAt = &old
-	assert.Equal(t, StatusDown, statuses(long)["04-02"])
+	assert.Equal(t, StatusUp, statuses(long)["04-02"])
 	assert.Equal(t, StatusUp, statuses(long)["04-03"])
 	assert.Equal(t, 98.88, long.Uptime(now))
 }
@@ -87,10 +93,10 @@ func TestServiceHistoryWithSeverity(t *testing.T) {
 		return ServiceHistory{CreatedAt: ago(10), GroupCount: groups, Incidents: intervals}
 	}
 	for name, tt := range map[string]struct {
-		history   ServiceHistory
-		status    string
-		yesterday string
-		uptime    float64
+		history  ServiceHistory
+		status   string
+		firstDay string
+		uptime   float64
 	}{
 		"minor":                       {history(4, incident(incidents.SeverityMinor, 5, 0, 1)), StatusPartial, StatusPartial, 100},
 		"one of four regions":         {history(4, incident(incidents.SeverityMajor, 10, 0, 1)), StatusPartial, StatusPartial, 75},
@@ -100,11 +106,12 @@ func TestServiceHistoryWithSeverity(t *testing.T) {
 		"all regions":                 {history(2, incident(incidents.SeverityMajor, 10, 0, 1), incident(incidents.SeverityMajor, 10, 0, 2)), StatusDown, StatusDown, 0},
 		"unknown severity":            {history(4, incident("", 5, 0, 1)), StatusDown, StatusDown, 50},
 		"no components listed":        {history(4, incident(incidents.SeverityMajor, 5, 0)), StatusDown, StatusDown, 50},
-		"over":                        {history(4, incident(incidents.SeverityMajor, 6, 4, 1)), StatusUp, StatusUp, 95},
+		"over":                        {history(4, incident(incidents.SeverityMajor, 6, 4, 1)), StatusUp, StatusPartial, 95},
 	} {
 		assert.Equal(t, tt.status, tt.history.Status(), name)
 		days := tt.history.Days(now)
-		assert.Equal(t, tt.yesterday, days[HistoryDays-2].Status, name)
+		first := slices.IndexFunc(days, func(d Day) bool { return len(d.Incidents) > 0 })
+		assert.Equal(t, tt.firstDay, days[first].Status, name)
 		assert.Equal(t, tt.uptime, tt.history.Uptime(now), name)
 	}
 }

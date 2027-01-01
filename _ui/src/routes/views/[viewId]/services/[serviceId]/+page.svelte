@@ -2,10 +2,11 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { api, type Day } from '#lib/api.js';
+	import { api } from '#lib/api.js';
 	import FormError from '#lib/components/app/shared/FormError.svelte';
 	import LoadState from '#lib/components/app/shared/LoadState.svelte';
 	import Crumbs from '#lib/components/app/views/Crumbs.svelte';
+	import DayBars from '#lib/components/app/views/DayBars.svelte';
 	import FeedsDialog from '#lib/components/app/views/FeedsDialog.svelte';
 	import Monogram from '#lib/components/app/views/Monogram.svelte';
 	import Pager from '#lib/components/app/views/Pager.svelte';
@@ -16,7 +17,6 @@
 	import { resource } from '#lib/resource.svelte.js';
 	import { can } from '#lib/session.svelte.js';
 	import { views } from '#lib/views.svelte.js';
-	import { cn } from '#lib/utils.js';
 
 	const viewId = page.params.viewId!;
 	const serviceId = Number(page.params.serviceId);
@@ -102,12 +102,6 @@
 		return poll(events.reload);
 	});
 
-	/** The bars in words, for screen readers. */
-	function summary(days: Day[]): string {
-		const count = (state: Day['status']) => days.filter((day) => day.status === state).length;
-		return `Last ${days.length} days: ${count('down')} down, ${count('partial')} partly affected, ${count('up')} without incidents, ${count('no_data')} with no data`;
-	}
-
 	function goToPage(next: number) {
 		pages[tab] = next;
 		void events.reload();
@@ -165,22 +159,7 @@
 	{/if}
 
 	<section aria-label="Daily status, last 90 days">
-		<!-- Phones show the last 30 days; 90 bars would be too thin to read. -->
-		<div class="flex h-9 gap-px sm:gap-0.5" role="img" aria-label={summary(days)}>
-			{#each days as day, i (day.date)}
-				<span
-					class={cn(
-						'flex-1 rounded-sm',
-						i < days.length - 30 && 'hidden sm:block',
-						day.status === 'up' && 'bg-success',
-						day.status === 'partial' && 'bg-warning',
-						day.status === 'down' && 'bg-destructive',
-						day.status === 'no_data' && 'bg-muted-foreground/30'
-					)}
-					title="{day.date}: {day.status === 'no_data' ? 'no data' : day.status}"
-				></span>
-			{/each}
-		</div>
+		<DayBars {days} {viewId} />
 		<div class="mt-1 flex justify-between text-xs text-muted-foreground">
 			<span><span class="sm:hidden">30</span><span class="hidden sm:inline">90</span> days ago</span
 			>

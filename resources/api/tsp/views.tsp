@@ -494,12 +494,20 @@ op getViewOverview(
   publicId: string,
 ): ViewOverview | StandardErrors;
 
+model HistoryIncident {
+  id: integer;
+  title: string;
+}
+
 model HistoryDay {
   @doc("UTC date, YYYY-MM-DD")
   date: string;
 
   @doc("up, partial, down or no_data")
   status: string;
+
+  @doc("Incidents that started on this day, earliest first")
+  incidents: HistoryIncident[];
 }
 
 model ViewServiceHistory {

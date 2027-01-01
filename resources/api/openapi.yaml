@@ -3797,6 +3797,7 @@ components:
       required:
         - date
         - status
+        - incidents
       properties:
         date:
           type: string
@@ -3804,6 +3805,21 @@ components:
         status:
           type: string
           description: up, partial, down or no_data
+        incidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryIncident'
+          description: Incidents that started on this day, earliest first
+    HistoryIncident:
+      type: object
+      required:
+        - id
+        - title
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
     Incident:
       type: object
       required:
