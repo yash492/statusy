@@ -201,3 +201,31 @@ func TestAlertsCarryTheTimeTheCompanyGaveTheUpdate(t *testing.T) {
 	require.NoError(t, err)
 	assert.WithinDuration(t, given, maintenance.UpdatedAt, 0)
 }
+
+// A provider ID is chosen by the page, so it must not reach what another service stored.
+func TestOneServiceCannotRewriteAnother(t *testing.T) {
+	e := newEnv(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	page := &atlassianPage{}
+	scrape := scraper(e, page)
+	incident := func(name, body, updateID string) []atlassian.Incident {
+		return []atlassian.Incident{{ID: "shared", Name: name, CreatedAt: now, IncidentUpdates: []atlassian.IncidentUpdate{
+			{ID: updateID, Body: body, Status: "investigating", CreatedAt: now},
+		}}}
+	}
+	page.incidents = incident("first", "from the first", "update")
+	scrape()
+	var first int
+	require.NoError(t, e.db.QueryRow(t.Context(), "SELECT id FROM incidents").Scan(&first))
+
+	e.exec("UPDATE incidents SET service_id = $1", e.insert("INSERT INTO services (name, slug) VALUES ('other', 'other')"))
+	page.incidents = incident("second", "from the second", "update")
+	assert.Equal(t, []string{"update"}, scrape())
+
+	var title, description string
+	require.NoError(t, e.db.QueryRow(t.Context(),
+		"SELECT i.title, u.description FROM incidents i JOIN incident_updates u ON u.incident_id = i.id WHERE i.id = $1", first,
+	).Scan(&title, &description))
+	assert.Equal(t, "first", title)
+	assert.Equal(t, "from the first", description)
+}

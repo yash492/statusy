@@ -9,7 +9,7 @@ WITH edited AS (
     status = @status::text,
     status_time = @status_time::timestamptz,
     updated_at = NOW()
-  WHERE provider_id = @provider_id::text
+  WHERE incident_id = @incident_id::int AND provider_id = @provider_id::text
     AND (description, provider_status, status, status_time)
       IS DISTINCT FROM (@description::text, @provider_status::text, @status::text, @status_time::timestamptz)
 )
@@ -28,6 +28,6 @@ SELECT
   @provider_status::text,
   @status::text,
   @status_time::timestamptz
-WHERE NOT EXISTS (SELECT 1 FROM incident_updates WHERE provider_id = @provider_id::text)
-ON CONFLICT (provider_id) DO NOTHING
+WHERE NOT EXISTS (SELECT 1 FROM incident_updates WHERE incident_id = @incident_id::int AND provider_id = @provider_id::text)
+ON CONFLICT (incident_id, provider_id) DO NOTHING
 RETURNING id, incident_id, description, provider_id, provider_status, status, status_time, created_at, updated_at, deleted_at;

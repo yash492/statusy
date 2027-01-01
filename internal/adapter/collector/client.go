@@ -8,6 +8,10 @@ import (
 	"resty.dev/v3"
 )
 
+// maxResponseBytes is far above the feeds of a status page, and keeps one from
+// exhausting the memory.
+const maxResponseBytes = 20 << 20
+
 // NewClient returns the HTTP client shared by every collector. A request that
 // is not answered with JSON fails, so a broken page is not mistaken for one
 // without incidents.
@@ -17,6 +21,7 @@ func NewClient() *resty.Client {
 		SetRetryCount(3).
 		SetRetryWaitTime(2 * time.Second).
 		SetRetryMaxWaitTime(8 * time.Second).
+		SetResponseBodyLimit(maxResponseBytes).
 		AddResponseMiddleware(requireJSON)
 }
 

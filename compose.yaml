@@ -11,7 +11,7 @@ services:
     volumes:
       - psql:/var/lib/postgresql # save data between restarts
     ports:
-      - 5432:5432
+      - 127.0.0.1:5432:5432 # this machine only
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U statusy -d statusy"]
       interval: 5s

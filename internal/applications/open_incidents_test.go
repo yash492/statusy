@@ -4,6 +4,7 @@ package applications_test
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 	"time"
@@ -124,4 +125,13 @@ func TestOpenIncidentsThatLeftTheListAreResolved(t *testing.T) {
 	scrape(shortList{byID: byID}, false)
 	assert.Equal(t, []string{"deleted"}, asked)
 	assert.Equal(t, 1, count(alerts))
+
+	// A page that drops many at once is asked for only some of them each cycle.
+	many := make([]incidents.Incident, 25)
+	for i := range many {
+		many[i] = incident(fmt.Sprintf("many-%d", i), "investigating")
+	}
+	scrape(shortList{list: many}, true)
+	scrape(shortList{}, true)
+	assert.Len(t, asked, 20)
 }

@@ -11,7 +11,7 @@ WITH updated AS (
     provider_created_at = @provider_created_at::timestamptz,
     components_unmatched = @components_unmatched::boolean,
     updated_at = NOW()
-  WHERE provider_id = @provider_id::text
+  WHERE service_id = @service_id::int AND provider_id = @provider_id::text
   RETURNING id, title, link, provider_impact, impact, service_id, provider_id, provider_created_at, is_resolved, created_at, updated_at, deleted_at
 ), inserted AS (
   INSERT INTO incidents (
@@ -36,7 +36,7 @@ WITH updated AS (
     @severity::text,
     @components_unmatched::boolean
   WHERE NOT EXISTS (SELECT 1 FROM updated)
-  ON CONFLICT (provider_id) DO UPDATE
+  ON CONFLICT (service_id, provider_id) DO UPDATE
   SET
     title = EXCLUDED.title,
     link = EXCLUDED.link,

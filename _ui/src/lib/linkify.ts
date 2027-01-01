@@ -46,6 +46,26 @@ function plain(text: string, result: Part[]) {
 	result.push({ text: unescapeText(text.slice(done)) });
 }
 
+/** Text that reads as a web address, and the host it names. */
+const LOOKS_LIKE_ADDRESS = /^\s*(?:https?:\/\/)?((?:[\p{L}\p{N}-]+\.)+\p{L}{2,})(?=[/:?#\s]|$)/iu;
+
+const bareHost = (address: string) => new URL(address).hostname.replace(/^www\./, '');
+
+/** Names the real host after a link whose text reads as an address somewhere else. */
+export function revealHosts(parts: Part[]): Part[] {
+	return parts.flatMap((part) => {
+		if (!part.href || !URL.canParse(part.href)) return [part];
+		const claimed = LOOKS_LIKE_ADDRESS.exec(part.text)?.[1];
+		// A name before an `@` reads like the host, but is not.
+		const misleading =
+			new URL(part.href).username !== '' ||
+			(claimed !== undefined &&
+				URL.canParse(`https://${claimed}`) &&
+				bareHost(`https://${claimed}`) !== bareHost(part.href));
+		return misleading ? [part, { text: ` (${new URL(part.href).hostname})` }] : [part];
+	});
+}
+
 /**
  * Splits text into plain parts and links: Markdown `[label](address)` and bare web addresses.
  * Other Markdown is left as it is. Only `http://` and `https://` become links.
