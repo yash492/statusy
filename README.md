@@ -47,6 +47,17 @@ claude mcp add --transport http --scope user statusy https://status.example.com/
 - **Tokens belong to API users.** Give the API user a role that can only see views (`views:get`). Disabling the user or regenerating its token ends access at once.
 - **What can connect.** Any client that supports MCP over HTTP and can send a header. Claude on the web, desktop and mobile mostly needs an OAuth sign-in, which Statusy does not have.
 
+## Install a release
+
+Each [release](https://github.com/yash492/statusy/releases) has downloads for Linux and macOS with the UI built in. You need a PostgreSQL database with [PGMQ](https://github.com/pgmq/pgmq) 1.9.0 installed as plain SQL:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/pgmq/pgmq/v1.9.0/pgmq-extension/sql/pgmq.sql
+psql "postgres://statusy:password@localhost:5432/statusy" -v ON_ERROR_STOP=1 -f pgmq.sql
+```
+
+Unpack the download, set the database in `config/config.yaml`, and run `./statusy` from that folder. It creates its tables on first start.
+
 ## Running locally
 
 ```bash
