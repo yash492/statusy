@@ -155,6 +155,7 @@ func NewServerApplication(deps ServerDeps) (ServerApplication, error) {
 		GetViewServiceStatusCmd:             command.NewGetViewServiceStatusCmd(viewsRepo),
 		GetIncidentCmd:                      command.NewGetIncidentCmd(incidentsRepo),
 		GetScheduledMaintenanceCmd:          command.NewGetScheduledMaintenanceCmd(scheduledMaintenancesRepo),
+		GetFeedCmd:                          command.NewGetFeedCmd(servicesRepo, incidentsRepo, scheduledMaintenancesRepo),
 	}
 	return ServerApplication{
 		HttpHandler: handler,

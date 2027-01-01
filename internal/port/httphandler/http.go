@@ -47,6 +47,7 @@ type Handler struct {
 	GetViewServiceStatusCmd    command.GetViewServiceStatusCmd
 	GetIncidentCmd             command.GetIncidentCmd
 	GetScheduledMaintenanceCmd command.GetScheduledMaintenanceCmd
+	GetFeedCmd                 command.GetFeedCmd
 }
 
 // (GET /statuspages)
@@ -74,16 +75,6 @@ func (h Handler) ListStatuspages(ctx context.Context, request api.ListStatuspage
 	}
 
 	return statuspages, nil
-}
-
-// (GET /statuspages/{statuspageSlug}/feed.atom)
-func (h Handler) GetAtomFeed(ctx context.Context, request api.GetAtomFeedRequestObject) (api.GetAtomFeedResponseObject, error) {
-	return nil, nil
-}
-
-// (GET /statuspages/{statuspageSlug}/feed.rss)
-func (h Handler) GetRssFeed(ctx context.Context, request api.GetRssFeedRequestObject) (api.GetRssFeedResponseObject, error) {
-	return nil, nil
 }
 
 // (GET /statuspages/{statuspageSlug}/incidents)

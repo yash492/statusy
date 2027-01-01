@@ -78,10 +78,11 @@ var routePermissions = map[string]string{
 	"PUT /api/roles/{roleId}":    roles.RolesManage,
 	"DELETE /api/roles/{roleId}": roles.RolesManage,
 
-	"GET /api/statuspages":                                        signedIn,
-	"GET /api/statuspages/{statuspageSlug}":                       signedIn,
-	"GET /api/statuspages/{statuspageSlug}/feed.atom":             signedIn,
-	"GET /api/statuspages/{statuspageSlug}/feed.rss":              signedIn,
+	"GET /api/statuspages":                  signedIn,
+	"GET /api/statuspages/{statuspageSlug}": signedIn,
+	// Feed readers cannot sign in. Feeds hold only what providers publish.
+	"GET /api/statuspages/{statuspageSlug}/feed.atom":             public,
+	"GET /api/statuspages/{statuspageSlug}/feed.rss":              public,
 	"GET /api/statuspages/{statuspageSlug}/incidents":             signedIn,
 	"GET /api/statuspages/{statuspageSlug}/schedule-maintenances": signedIn,
 	"GET /api/services/{serviceSlug}/components":                  signedIn,

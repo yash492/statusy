@@ -212,6 +212,9 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/login/totp":     true,
 	"POST /api/auth/passkey/begin":  true,
 	"POST /api/auth/passkey/finish": true,
+
+	"GET /api/statuspages/{statuspageSlug}/feed.atom": true,
+	"GET /api/statuspages/{statuspageSlug}/feed.rss":  true,
 }
 
 // permissionFor is written out independently of the server's own table.

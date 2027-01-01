@@ -95,6 +95,7 @@ type Repository interface {
 	GetByService(ctx context.Context, params IncidentByServiceParams) ([]IncidentByServiceResult, error)
 	UpdateResolutionStatus(ctx context.Context, serviceIDs []uint) error
 	GetByID(ctx context.Context, id uint) (Detail, error)
+	GetLatestByService(ctx context.Context, serviceID uint, limit int) ([]Detail, error)
 	// GetOpenProviderIDs returns the provider IDs of the unresolved incidents of a service.
 	GetOpenProviderIDs(ctx context.Context, serviceID uint) ([]string, error)
 }
