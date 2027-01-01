@@ -1,0 +1,6 @@
+{
+  "name": "statusy-landing",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "statusy.app", "custom_domain": true }]
+}
