@@ -21,7 +21,6 @@ Bitso	https://status.bitso.com
 Blackboard	https://status.blackboard.com
 Boomi	https://status.boomi.com
 Box	https://status.box.com
-Brave	https://brave.statuspage.io
 Brex	https://status.brex.com
 BrowserStack	https://status.browserstack.com
 Buildkite	https://www.buildkitestatus.com
@@ -30,8 +29,7 @@ Canva	https://www.canvastatus.com
 Cash App	https://status.cash.app
 Fivetran Activations (Census)	https://status.getcensus.com
 Chime	https://status.chime.com
-Circle	https://circle.statuspage.io
-circle	https://status.circle.com
+Circle	https://status.circle.com
 CircleCI	https://status.circleci.com
 Close	https://status.close.com
 Cloudflare	https://www.cloudflarestatus.com
@@ -45,7 +43,6 @@ Contentsquare	https://contentsquare.statuspage.io
 Copper	https://status.copper.com
 Courier	https://status.courier.com
 Coursera	https://status.coursera.org
-Crisp	https://crisp.statuspage.io
 Criteo	https://criteo.statuspage.io
 Dailymotion	https://status.dailymotion.com
 DigiCert	https://digicert.statuspage.io
@@ -54,7 +51,6 @@ Discord	https://status.discord.com
 Dropbox	https://status.dropbox.com
 Duolingo	https://status.duolingo.com
 Elastic	https://status.elastic.co
-Elastic Email	https://elasticemail.statuspage.io
 Epic Games	https://status.epicgames.com
 Expo	https://status.expo.dev
 Factorial	https://factorial.statuspage.io
@@ -98,7 +94,7 @@ LaunchDarkly	https://status.launchdarkly.com
 Ledger	https://status.ledger.com
 Lever	https://lever.statuspage.io
 Lightspeed	https://status.lightspeedhq.com
-LinkedIn	https://linkedin.statuspage.io
+LinkedIn	https://linkedin-apistatus.com
 Linode	https://status.linode.com
 Lithic	https://lithic.statuspage.io
 LiveChat	https://livechat.statuspage.io
@@ -115,7 +111,6 @@ MoonPay	https://moonpay.statuspage.io
 Mozilla	https://mozilla.statuspage.io
 Mux	https://status.mux.com
 MyFitnessPal	https://status.myfitnesspal.com
-n8n	https://n8n.statuspage.io
 Namely	https://status.namely.com
 Netlify	https://www.netlifystatus.com
 New Relic	https://status.newrelic.com
@@ -144,7 +139,6 @@ Render	https://status.render.com
 Retool	https://status.retool.com
 Ring	https://status.ring.com
 Rippling	https://status.rippling.com
-Robinhood	https://status.robinhood.com
 RudderStack	https://status.rudderstack.com
 SailPoint	https://status.sailpoint.com
 Sauce Labs	https://status.saucelabs.com
@@ -165,7 +159,6 @@ Smartsheet	https://status.smartsheet.com
 SMTP2GO	https://status.smtp2go.com
 Snowflake	https://status.snowflake.com
 Snyk	https://status.snyk.io
-SoFi	https://sofi.statuspage.io
 Sonos	https://status.sonos.com
 SproutSocial	https://sproutsocial.statuspage.io
 Squarespace	https://status.squarespace.com
@@ -175,7 +168,6 @@ Stream	https://status.getstream.io
 Sumo Logic	https://status.sumologic.com
 Sumsub	https://status.sumsub.com
 Sync	https://status.sync.com
-Telekom	https://telekom.statuspage.io
 Travis CI	https://www.traviscistatus.com
 Tray.ai	https://status.tray.io
 Trello	https://trello.status.atlassian.com
@@ -183,7 +175,6 @@ Twilio	https://status.twilio.com
 Typeform	https://status.typeform.com
 Udemy	https://status.udemy.com
 Upstash	https://status.upstash.com
-Velocity	https://velocity.statuspage.io
 Vercel	https://www.vercel-status.com
 Vimeo	https://vimeo.statuspage.io
 Wasabi	https://status.wasabi.com

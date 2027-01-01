@@ -23,7 +23,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/blackboard"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/boomi"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/box"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/brave"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/brex"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/browserstack"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/buildkite"
@@ -47,7 +46,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/copper"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/courier"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/coursera"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/crisp"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/criteo"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/cursor"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/dailymotion"
@@ -58,7 +56,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/dropbox"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/duolingo"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/elastic"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/elasticemail"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/epic"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/expo"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/factorial"
@@ -118,7 +115,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/mozilla"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/mux"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/myfitnesspal"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/n8n"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/namely"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/netlify"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/newrelic"
@@ -148,7 +144,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/retool"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/ring"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/rippling"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/robinhood"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/rudderstack"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/sailpoint"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/saucelabs"
@@ -169,7 +164,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/smtp2go"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/snowflake"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/snyk"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/sofi"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/solarwindsobservability"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/sonos"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/sproutsocial"
@@ -180,7 +174,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/sumologic"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/sumsub"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/sync"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/telekom"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/travisci"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/tray"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/trello"
@@ -188,7 +181,6 @@ import (
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/typeform"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/udemy"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/upstash"
-	"github.com/yash492/statusy/internal/adapter/collector/atlassian/velocity"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/vercel"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/vimeo"
 	"github.com/yash492/statusy/internal/adapter/collector/atlassian/wasabi"
@@ -286,7 +278,6 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	blackboard.Register(client)
 	boomi.Register(client)
 	box.Register(client)
-	brave.Register(client)
 	brex.Register(client)
 	browserstack.Register(client)
 	buildkite.Register(client)
@@ -307,13 +298,11 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	copper.Register(client)
 	courier.Register(client)
 	coursera.Register(client)
-	crisp.Register(client)
 	criteo.Register(client)
 	dailymotion.Register(client)
 	digicert.Register(client)
 	duolingo.Register(client)
 	elastic.Register(client)
-	elasticemail.Register(client)
 	epic.Register(client)
 	expo.Register(client)
 	factorial.Register(client)
@@ -372,7 +361,6 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	mozilla.Register(client)
 	mux.Register(client)
 	myfitnesspal.Register(client)
-	n8n.Register(client)
 	namely.Register(client)
 	netlify.Register(client)
 	ngrok.Register(client)
@@ -401,7 +389,6 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	retool.Register(client)
 	ring.Register(client)
 	rippling.Register(client)
-	robinhood.Register(client)
 	rudderstack.Register(client)
 	sailpoint.Register(client)
 	saucelabs.Register(client)
@@ -422,7 +409,6 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	smtp2go.Register(client)
 	snowflake.Register(client)
 	snyk.Register(client)
-	sofi.Register(client)
 	sonos.Register(client)
 	sproutsocial.Register(client)
 	squarespace.Register(client)
@@ -432,14 +418,12 @@ func RegisterAll(client *resty.Client) map[string]statuspage.StatusPageProvider 
 	sumologic.Register(client)
 	sumsub.Register(client)
 	sync.Register(client)
-	telekom.Register(client)
 	travisci.Register(client)
 	tray.Register(client)
 	trello.Register(client)
 	typeform.Register(client)
 	udemy.Register(client)
 	upstash.Register(client)
-	velocity.Register(client)
 	vercel.Register(client)
 	vimeo.Register(client)
 	wasabi.Register(client)

@@ -14,10 +14,10 @@ const slug = "circle"
 const name = "Circle"
 
 const (
-	incidentsUrl            = "https://circle.statuspage.io/api/v2/incidents.json"
-	componentsUrl           = "https://circle.statuspage.io/api/v2/components.json"
-	scheduledMaintenanceUrl = "https://circle.statuspage.io/api/v2/scheduled-maintenances.json"
-	statusPageUrl           = "https://circle.statuspage.io"
+	incidentsUrl            = "https://status.circle.com/api/v2/incidents.json"
+	componentsUrl           = "https://status.circle.com/api/v2/components.json"
+	scheduledMaintenanceUrl = "https://status.circle.com/api/v2/scheduled-maintenances.json"
+	statusPageUrl           = "https://status.circle.com"
 )
 
 type provider struct {

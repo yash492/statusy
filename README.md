@@ -1,6 +1,6 @@
 # Statusy
 
-Self-hosted aggregator for third-party status pages. Statusy scrapes 240+ providers into PostgreSQL, tracks 90-day uptime and incident history, groups services into custom views, and sends alerts through [PGMQ](https://github.com/tembo-io/pgmq).
+Self-hosted aggregator for third-party status pages. Statusy scrapes 230+ providers into PostgreSQL, tracks 90-day uptime and incident history, groups services into custom views, and sends alerts through [PGMQ](https://github.com/tembo-io/pgmq).
 
 Ships as a single Go binary with the SvelteKit UI embedded — PostgreSQL (with `pgmq`) is the only external dependency.
 
@@ -13,7 +13,7 @@ Ships as a single Go binary with the SvelteKit UI embedded — PostgreSQL (with 
 - **Auth & RBAC** — First-run setup, email/password sign-in, session management, custom roles and permissions, and Bearer-token API users.
 - **SSO, 2FA & passkeys** — OpenID Connect SSO (**Account menu → SSO settings** on desktop, requires `settings:get` / Super Admin to edit), TOTP two-factor, and WebAuthn passkeys (**Account menu → Profile**; passkeys require `auth.root_url`).
 - **REST API** — OpenAPI-generated API defined in TypeSpec ([resources/api/tsp](resources/api/tsp)).
-- **240+ status pages** — Atlassian Statuspage, incident.io, and AWS Health Dashboard collectors (see [internal/adapter/collector](internal/adapter/collector)).
+- **230+ status pages** — Atlassian Statuspage, incident.io, and AWS Health Dashboard collectors (see [internal/adapter/collector](internal/adapter/collector)).
 
 ## Screenshots
 
