@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
-	import favicon from '#lib/assets/favicon.svg';
+	import { asset } from '$app/paths';
 	import Navbar from '#lib/components/app/layout/navbar/Navbar.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -16,7 +16,7 @@
 
 <svelte:head>
 	<title>Statusy</title>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={asset('logos/statusy.svg')} type="image/svg+xml" />
 </svelte:head>
 
 {#if data.loadError}
