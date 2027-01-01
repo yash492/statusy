@@ -15,6 +15,7 @@ Ships as a single Go binary with the SvelteKit UI embedded — PostgreSQL (with 
 - **Auth & RBAC** — First-run setup, email/password sign-in, session management, custom roles and permissions, and Bearer-token API users.
 - **SSO, 2FA & passkeys** — OpenID Connect SSO (**Account menu → SSO settings** on desktop, requires `settings:get` / Super Admin to edit), TOTP two-factor, and WebAuthn passkeys (**Account menu → Profile**; passkeys require `auth.root_url`).
 - **RSS & Atom feeds** — One feed per provider at `/api/statuspages/{slug}/feed.rss` and `feed.atom`, open without sign-in.
+- **MCP server** — Lets AI assistants such as Claude Code and Cursor read your views, statuses and incidents at `/mcp`. Read-only, with an API user's token. **Account menu → MCP** has the setup steps.
 - **REST API** — OpenAPI-generated API defined in TypeSpec ([resources/api/tsp](resources/api/tsp)).
 - **230+ status pages** — Atlassian Statuspage, incident.io, and AWS Health Dashboard collectors (see [internal/adapter/collector](internal/adapter/collector)).
 

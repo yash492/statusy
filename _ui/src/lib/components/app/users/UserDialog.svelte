@@ -26,6 +26,7 @@
 		lastSuperAdmin = false,
 		ssoEnabled = false,
 		passwordsOff = false,
+		newType = 'user',
 		onsaved,
 		ontoken,
 		onclose
@@ -38,6 +39,8 @@
 		ssoEnabled?: boolean;
 		/** With password sign-in off, the server refuses passwords. */
 		passwordsOff?: boolean;
+		/** What kind of user the dialog starts on. */
+		newType?: UserType;
 		onsaved: () => void;
 		/** A new API user's token, which can't be read again. */
 		ontoken: (name: string, token: string) => void;
@@ -49,7 +52,8 @@
 	const initial = user;
 	const isSelf = initial?.id === session.me?.id;
 
-	let type = $state<UserType>(initial?.type ?? 'user');
+	// svelte-ignore state_referenced_locally
+	let type = $state<UserType>(initial?.type ?? newType);
 	const isApi = $derived(type === 'api');
 	const typeItems: { value: UserType; label: string }[] = [
 		{ value: 'user', label: 'Person' },
