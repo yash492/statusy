@@ -1,0 +1,70 @@
+name: Release
+
+# Run by hand from main: builds the downloads, then creates the tag and the release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, such as v0.1.0"
+        required: true
+      notes:
+        description: "Release notes in Markdown. Empty lists the merged pull requests."
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Use a version such as v0.1.0"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.3.x"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.x"
+
+      # The Go binary embeds the built UI.
+      - name: Build the UI
+        working-directory: _ui
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Build the downloads
+        run: |
+          mkdir dist
+          for platform in linux/amd64 linux/arm64 darwin/arm64; do
+            name="statusy_${VERSION}_${platform/\//_}"
+            mkdir -p "build/$name/config"
+            CGO_ENABLED=0 GOOS="${platform%/*}" GOARCH="${platform#*/}" go build -trimpath -ldflags "-s -w" -o "build/$name/statusy" ./cmd
+            cp config/config.yaml "build/$name/config/"
+            cp LICENSE README.md "build/$name/"
+            tar -C build -czf "dist/$name.tar.gz" "$name"
+          done
+          cd dist && sha256sum -- *.tar.gz > checksums.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if [ -n "$NOTES" ]; then notes=(--notes "$NOTES"); else notes=(--generate-notes); fi
+          gh release create "$VERSION" dist/* --target "$GITHUB_SHA" --title "$VERSION" "${notes[@]}"
