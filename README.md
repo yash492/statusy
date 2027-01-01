@@ -4,7 +4,7 @@ Self-hosted aggregator for third-party status pages. Statusy scrapes 230+ provid
 
 Ships as a single Go binary with the SvelteKit UI embedded — PostgreSQL (with `pgmq`) is the only external dependency.
 
-**[Try the live demo](https://demo.statusy.app)** — view-only, no sign-up. It sleeps when idle, so the first load can take up to a minute.
+**[Website](https://statusy.app)** · **[Try the live demo](https://demo.statusy.app)** — view-only, no sign-up. The demo sleeps when idle, so the first load can take up to a minute.
 
 ![View overview](docs/screenshots/view-overview.png)
 
